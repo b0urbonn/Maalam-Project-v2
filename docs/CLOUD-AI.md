@@ -2,8 +2,15 @@
 
 The cloud provider calls Gemini's REST API directly from `src/ai/gemini.ts`;
 it does not use a Gemini SDK. On Android, `expo/fetch` streams the response
-using server-sent events. The provider also supports image and audio inline
-content.
+using server-sent events. The provider supports image, audio and video
+inline content.
+
+Cloud AI is the only provider that can analyse video. It backs the
+assistant chat, all five manual scan modes (Live, Image, Video, Audio,
+Text), live monitor frames in the headless task, and the monitor overlay's
+quick-chat replies — including prompts that reference a public web link,
+which the app fetches itself (no cookies or login session) and attaches to
+the request.
 
 ## API key and model selection
 
@@ -33,10 +40,15 @@ families such as cloud Gemma.
 
 ## Attachments and offline behavior
 
-Images and recordings are copied to the app's private attachment folder. For
-Gemini, the files are read as base64 and sent as inline data with the message.
-Local AI uses native local encoders instead. Gemini requests need an internet
-connection; chat storage and local inference do not.
+Chat images and recordings are copied to the app's private attachment
+folder; scan media goes to a separate scans folder so clearing the chat
+does not remove scan history. For Gemini, files are read as base64 and
+sent as inline data with the message. Each attachment is limited to 14 MB
+and the whole request to roughly 18 MB of encoded content
+(`src/attachments/limits.ts`), so long or high-resolution videos may need
+trimming. Local AI uses native local encoders instead and does not accept
+video. Gemini requests need an internet connection; chat storage, scan
+history and local inference do not.
 
 ## Error handling
 

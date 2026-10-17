@@ -16,20 +16,29 @@ An Android app built with **React Native + Expo** that already has:
 
 | Feature | Where |
 | --- | --- |
-| Onboarding slides + nickname setup (first launch only) | `src/app/onboarding.tsx` |
-| Home screen with a greeting, AI status card and buttons | `src/app/(tabs)/index.tsx` |
-| Empty "Your feature" buttons for your own features | `ACTIONS` in `src/app/(tabs)/index.tsx` |
-| One AI chat screen (streaming replies, retry, stop) | `src/app/(tabs)/chat.tsx` |
+| Onboarding slides + nickname/avatar + protected-apps + accessibility steps (first launch only) | `src/app/onboarding.tsx` |
+| Home with greeting, fox mascot scene, streak pill, alerts bell, weekly activity chart and quick actions | `src/app/(tabs)/index.tsx` |
+| Scan tab: Live (app monitor or screen share), Image, Video, Audio, Text | `src/app/(tabs)/scan.tsx` |
+| Verdict reports with confidence, findings and AI-localized region crops | `src/components/VerdictReport.tsx`, `src/app/scans/[id].tsx` |
+| Protected-app monitoring with a floating overlay (Live/Manual modes) | `modules/app-monitor/`, `src/monitor/` |
+| History tab: scan + detection timeline, streak, coverage rings, filters | `src/app/(tabs)/history.tsx` |
+| Learn tab: offline deepfake-safety lessons | `src/app/(tabs)/learn.tsx`, `src/learn/lessons.ts` |
+| AI chat screen (streaming replies, retry, stop), opened from a floating button | `src/app/(tabs)/chat.tsx`, `src/components/FloatingChatButton.tsx` |
 | Context ring that shows how much the AI still remembers | `src/components/ContextRing.tsx` |
-| System settings (nickname, light/dark theme, backup/restore, about, reset all data) | `src/app/settings.tsx` |
-| Chatbot settings (AI provider, API key, model, local model, saved system prompt) | `src/app/chat-settings.tsx` |
+| Alerts inbox for monitor detections | `src/app/alerts.tsx` |
+| Protected-apps dashboard + allow-list editor | `src/app/apps/`, `src/app/protected-apps.tsx` |
+| Profile: avatar, nickname, join date, protection summary | `src/app/profile.tsx` |
+| System settings (theme, app lock, backup/restore, about, reset all data) | `src/app/settings.tsx` |
+| Detector settings (AI provider, API key, model, local model, detection prompt) | `src/app/chat-settings.tsx` |
 | Offline storage (SQLite database on the phone) | `src/db/` |
 | Cloud AI: Google Gemini (free API key) | `src/ai/gemini.ts` |
 | Local AI: Gemma 4 E2B running on the phone, no internet | `src/ai/local.ts` |
 
 **Offline-first** means the app saves everything on the device. It works
-without internet; Gemini replies and the initial local-model download need a connection. Image
-and voice attachments can be sent to either provider.
+without internet; Gemini replies, public-link lookups and the initial
+local-model download need a connection. Image, video and voice attachments
+can be sent to the cloud provider; the local provider takes text, images
+and voice.
 
 ---
 
@@ -116,25 +125,35 @@ Everything below is installed **automatically by `npm install`** from
 | `expo-router` | ~57.0 | File-based screens (`src/app/`) and tabs |
 | `react-native-screens` | ~4.26 | Native screen containers for navigation |
 | `react-native-safe-area-context` | ~5.7 | Keeps content away from the notch/status bar |
+| `react-native-reanimated` | 4.5 | Animations (floating tab bar, mascot scene) |
+| `react-native-worklets` | 0.10 | Shared worklet runtime required by Reanimated 4 |
+| `react-native-gesture-handler` | ~2.32 | Draggable floating chat button |
 | `@expo/vector-icons` | ^15.0 | Icons (Ionicons) |
-| `react-native-svg` | 15.15.4 | Draws the context ring |
+| `react-native-svg` | 15.15.4 | Draws the context ring and coverage rings |
+| `expo-blur` | ~57.0 | Blur behind the tab bar and popup dialogs |
 | `expo-font` | ~57.0 | Loads fonts/icons |
 | `expo-splash-screen` | ~57.0 | Splash screen while the app starts |
 | `expo-status-bar` | ~57.0 | Phone status bar style |
 | `expo-system-ui` | ~57.0 | Background colour behind the app |
 | `expo-linking` | ~57.0 | Opening links (e.g. the API key page) |
 | `expo-constants` | ~57.0 | Reads the app name/version for Settings > About |
+| `expo-asset` | ~57.0 | Bundles the mascot animation |
+| `expo-image-picker` | ~57.0 | Picks images/videos for scans and chat attachments |
+| `expo-audio` | ~57.0 | Records voice clips for scans and chat |
+| `expo-local-authentication` | ~57.0 | Biometric / screen-lock app lock |
+| `@dicebear/core` + `@dicebear/micah` | ^9.4 | Offline avatar generation for the profile |
 
 **Offline storage**
 
 | Package | Version | What it's for |
 | --- | --- | --- |
-| `expo-sqlite` | ~57.0 | Local database for chat messages; also stores settings (`kv-store`) |
+| `expo-sqlite` | ~57.0 | Local database for chat, scans and detections; also stores settings (`kv-store`) |
 | `expo-secure-store` | ~57.0 | Encrypted storage for the Gemini API key |
-| `expo-file-system` | ~57.0 | Downloads and stores the local AI model file |
-| `expo-sharing` | 57.0.22 | Shares/saves the backup file |
-| `expo-document-picker` | 57.0.3 | Picks a backup file to restore |
+| `expo-file-system` | ~57.0 | Downloads and stores the local AI model file; manages scan/attachment media |
+| `expo-sharing` | ~57.0 | Shares/saves the backup file |
+| `expo-document-picker` | ~57.0 | Picks a backup file or audio file to restore/scan |
 | `@react-native-community/netinfo` | 12.0.1 | Detects online/offline |
+| `base64-js` | ^1.5 | Encodes small images for the Gemini REST API |
 
 **AI**
 
@@ -142,6 +161,7 @@ Everything below is installed **automatically by `npm install`** from
 | --- | --- | --- |
 | `react-native-litert-lm` | ^0.7.0 | Runs Gemma 4 E2B on the phone (LiteRT-LM). Android only |
 | `react-native-nitro-modules` | ^0.37 | Native bridge that `react-native-litert-lm` needs |
+| `htmlparser2` | ^12.0 | Extracts text and preview media from public web links |
 | *(none for Gemini)* | | Gemini is called with plain `fetch` over HTTPS; no SDK |
 
 **Dev tools** (only used on your computer)
@@ -151,6 +171,7 @@ Everything below is installed **automatically by `npm install`** from
 | `typescript` | ~6.0 | Type checking (`npx tsc --noEmit`) |
 | `@types/react` | ~19.2 | React types for TypeScript |
 | `eslint` + `eslint-config-expo` | ^9 / ~57.0 | Code style checks (`npm run lint`) |
+| `@expo/ngrok` | ^4.1 | Tunnel mode for `expo start --tunnel` |
 
 **Downloaded later, not by npm**
 
@@ -267,9 +288,13 @@ npx expo start --web
 Open <http://localhost:8081>. Changes reload automatically.
 
 In the browser:
-- Onboarding, Home, Settings and **Gemini** chat work.
+- Onboarding, Home, Scan, History, Learn, Settings and **Gemini** chat and
+  manual scans work.
 - **Local AI does not work** (it needs the phone's hardware). Detector settings
   shows a note instead.
+- **Protected-app monitoring, screen share, app lock and usage stats do not
+  work** — they're native Android features. Home's monitor card opens an
+  in-app preview instead.
 - The Gemini key is only kept for the current browser tab.
 
 ### 6.2 On your Android phone (with Expo, no Android Studio)
@@ -422,11 +447,14 @@ details. Clear the chat in Detector settings to start fresh.
 
 ### 8.1 Change onboarding
 
-Edit the `SLIDES` array in `src/app/onboarding.tsx` (icon, title, body).
-Icons are Ionicons names: <https://icons.expo.fyi>.
+Edit the `SLIDES` array in `src/app/onboarding.tsx` (image, title, body).
+The flow then asks for a nickname and avatar, lets the user pick protected
+apps, and offers a shortcut to Android accessibility settings — skip those
+steps by simplifying `onboarding.tsx` if your project doesn't need them.
 
-To see onboarding again: **Home** > gear > **Reset all data**.
-This deletes everything (chat, settings, API key, local model).
+To see onboarding again: **Settings > Reset all data** (at the bottom).
+This deletes everything (chat, scans, detections, settings, API key,
+local model).
 
 ### 8.2 Add a screen and a Home button
 
@@ -446,11 +474,12 @@ This deletes everything (chat, settings, API key, local model).
 
    The file name is the route: `notes.tsx` → `/notes`.
 
-2. In `src/app/(tabs)/index.tsx`, replace one empty item in `ACTIONS`:
-
-   ```tsx
-   { label: 'Notes', icon: 'document-text-outline', onPress: (router) => router.push('/notes') },
-   ```
+2. Link to it from an existing screen, e.g. add a quick action in
+   `src/app/(tabs)/index.tsx` that calls `router.push('/notes')`. To make it
+   a real tab instead, move the file into `src/app/(tabs)/` and give its
+   `Tabs.Screen` in `src/app/(tabs)/_layout.tsx` a `title` and `tabBarIcon` —
+   `FloatingTabBar` renders them automatically. (Keep the center protection
+   button in mind: it is inserted after the `scan` route.)
 
 ### 8.3 Change how the AI behaves
 
@@ -487,19 +516,36 @@ build (`eas build --profile development --platform android`).
 ```
 app.json                 App name, package ID, icons, plugins
 src/app/                 Screens (file name = route)
-  _layout.tsx            Startup: database, settings, onboarding gate
-  onboarding.tsx         Intro slides + nickname
-  (tabs)/index.tsx       Home
-  (tabs)/chat.tsx        Chat
+  _layout.tsx            Startup: database, settings, onboarding gate, app lock
+  onboarding.tsx         Intro slides + nickname/avatar + protection setup
+  (tabs)/index.tsx       Home (streak, activity chart, quick actions)
+  (tabs)/scan.tsx        Scan: Live, Image, Video, Audio, Text
+  (tabs)/history.tsx     History timeline, streak, coverage rings
+  (tabs)/learn.tsx       Offline safety lessons
+  (tabs)/chat.tsx        Assistant chat (opened by the floating button)
+  apps/                  Protection dashboard + per-app history
+  protected-apps.tsx     Allow-list editor
+  alerts.tsx             Detection inbox
+  detections/[id].tsx    Detection detail (maalam://detections/<id>)
+  scans/[id].tsx         Manual scan report
+  learn/[id].tsx         Lesson reader
   settings.tsx           System settings
-  chat-settings.tsx      Chatbot settings
-src/ai/                  Gemini + local AI providers
-src/db/                  SQLite database
+  chat-settings.tsx      Detector/AI settings
+  profile.tsx            Avatar, nickname, summary
+  monitor-preview.tsx    In-app preview of the overlay
+src/ai/                  Gemini + local AI providers, device capabilities
+src/detection/           Verdict pipeline, quick chat, public links, headless task
+src/db/                  SQLite database (conversations, messages, scans, detections)
+src/monitor/             Bridge to the app-monitor native module
+src/attachments/         File/image/audio staging, region crops, clipboard
 src/backup/              Backup/restore to a JSON file
 src/settings/            Saved settings + useSettings()
-src/components/          Reusable UI pieces
+src/components/          Reusable UI pieces (FloatingTabBar, VerdictReport, ...)
 src/hooks/               useNetwork, useAiStatus
+src/learn/               Lesson content
+src/security/            App lock (device authentication)
 src/theme.ts             Colours
+modules/                 Local Expo modules (app-monitor, local-ai-device)
 ```
 
 See the [documentation index](README.md) for the architecture, local model,
@@ -576,4 +622,8 @@ project.
 | Local AI unavailable in browser | Expected. Local AI only works in the Android app. |
 | Local model won't load / app closes | Check the total-RAM compatibility status, confirm the model finished downloading and retry with **Auto** or **CPU**. A runtime memory allocation can still fail. |
 | Local AI on emulator fails | Emulators on x86 PCs aren't supported. Use a real phone. |
-| Want a clean start | Home > gear > **Reset all data**. |
+| "Video scan requires Cloud AI" | The local model can't take video. Switch to Gemini or attach a screenshot instead. |
+| Monitor bubble doesn't appear | Enable Maalam in Android Settings > Accessibility, check the app is in the allow list (Protected apps), and that monitoring isn't paused. |
+| Screen share won't start | Pick a window or display in the Android consent prompt. A persistent notification with a Stop action means sharing is already running. |
+| App keeps asking to unlock | App lock is on; change the delay or turn it off in Settings > Security. |
+| Want a clean start | **Settings > Reset all data** (at the bottom). |

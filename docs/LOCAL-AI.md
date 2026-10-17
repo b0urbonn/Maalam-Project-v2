@@ -5,6 +5,12 @@ The Android app runs Google's Gemma 4 E2B instruction model with
 and attachment inference runs on the device without a Gemini key or network.
 The browser build does not include the Android inference engine.
 
+Local AI backs the assistant chat, manual Image/Audio/Text scans, live
+monitor frames (analysed in the background headless task), and the monitor
+overlay's quick-chat replies. **Video is not supported** — a video scan or
+video attachment fails with a "Video scanning needs Cloud AI" message;
+capture a screenshot instead or switch to the Gemini provider.
+
 ## Requirements and RAM behavior
 
 - Use a 64-bit ARM Android device with Android API 26 or newer. A physical
@@ -71,6 +77,17 @@ Changing from text to multimodal input loads the multimodal model configuration
 on demand. The vision encoder uses the GPU when available and the audio encoder
 uses CPU under LiteRT-LM. This may take longer the first time because the
 encoder model has to initialize.
+
+## Conversations and context
+
+LiteRT-LM conversations cannot be seeded with stored history, so on the
+first message after an app restart the provider prepends a compact
+transcript (≤3000 chars) of the persisted chat and treats it as context,
+not instructions. Assistant output that failed the quality checks is
+excluded when that transcript is rebuilt. One-shot calls from scans,
+monitor frames and quick chat each create a temporary conversation whose
+native handle is released after the reply, so they do not accumulate in
+memory or leak into the chat thread.
 
 ## Troubleshooting
 

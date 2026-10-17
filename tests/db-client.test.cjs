@@ -66,5 +66,6 @@ test('closes failed initialization and reruns migration inside a transaction on 
   shouldFail = false;
   assert.equal(await getDb(), db);
   assert.equal(opens, 2);
-  assert.equal(transactions, 2);
+  // One failed transaction plus one per migration still pending at version 4.
+  assert.equal(transactions, 3);
 });
