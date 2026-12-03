@@ -41,7 +41,7 @@ class MaalamProjectionService : Service() {
     private const val EXTRA_RESULT_DATA = "resultData"
     private const val EXTRA_SINGLE_CAPTURE = "singleCapture"
     @Volatile private var singleCaptureCallback: ((Result<String>) -> Unit)? = null
-    private const val MIN_FRAME_INTERVAL_MS = 15_000L
+    private const val MIN_FRAME_INTERVAL_MS = 1_800L
     const val SHARED_SCREEN_PACKAGE = "com.maalam.app.sharedscreen"
     const val SHARED_SCREEN_LABEL = "Shared screen"
 

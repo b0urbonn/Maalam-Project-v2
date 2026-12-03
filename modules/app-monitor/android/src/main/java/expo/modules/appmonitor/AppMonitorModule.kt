@@ -85,6 +85,18 @@ class AppMonitorModule : Module() {
       ScreenRegionCropper.crop(context, uri, regions)
     }
 
+    AsyncFunction("extractImageSignals") { uri: String, includeOcr: Boolean ->
+      ScrollShieldMediaExtractor.extractImageSignals(context, uri, includeOcr)
+    }
+
+    AsyncFunction("extractVideoSignals") { uri: String ->
+      ScrollShieldMediaExtractor.extractVideoSignals(context, uri)
+    }
+
+    AsyncFunction("extractAudioSignals") { uri: String ->
+      ScrollShieldMediaExtractor.extractAudioSignals(context, uri)
+    }
+
     Function("supportsScreenshots") { Build.VERSION.SDK_INT >= 30 }
 
     Function("openAccessibilitySettings") {

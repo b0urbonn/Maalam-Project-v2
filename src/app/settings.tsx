@@ -3,7 +3,6 @@ import Constants from 'expo-constants';
 import { useRouter, type Href } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { deleteModel } from '@/ai/local';
 import { exportBackup, pickBackup, restoreBackup } from '@/backup/backup';
 import { Button } from '@/components/Button';
 import { AnimatedSwitch } from '@/components/AnimatedSwitch';
@@ -138,12 +137,9 @@ export default function SettingsScreen() {
   const resetAllData = () =>
     confirmAction(
       'Reset all data?',
-      'This deletes your scans, nickname, settings, API key and the downloaded local model. The app will start again from onboarding.',
+      'This deletes your scans, detections, chat history, nickname, settings, and saved API key. The app will start again from onboarding.',
       'Reset',
       async () => {
-        // Each step is best-effort and bounded: a failed or hung store must
-        // not abort the rest or block the settings reset (a wedged web OPFS
-        // db throws or stalls here).
         const bounded = (job: () => Promise<unknown>, label: string) =>
           Promise.race([
             job().then(() => 'ok' as const),
@@ -154,9 +150,6 @@ export default function SettingsScreen() {
         await bounded(clearAllConversations, 'conversations');
         await bounded(clearAllDetections, 'detections');
         await bounded(clearAllScans, 'scans');
-        await bounded(deleteModel, 'model');
-        // Settings go back to defaults (onboarded = false), so the root
-        // layout switches to the onboarding screen.
         await reset();
       }
     );
@@ -283,8 +276,8 @@ export default function SettingsScreen() {
 
       <Section title="Data" theme={theme}>
         <Text style={{ color: theme.textSecondary, fontSize: 13 }}>
-          Save your scans and settings to a file, or restore them later. Your
-          Gemini API key and the downloaded local model are not included.
+          Save your chat and settings to a file, or restore them later. Your
+          Gemini API key is never included in a backup.
         </Text>
         <Button label="Back up data" icon="cloud-upload-outline" onPress={backup} disabled={busy} style={{ marginTop: 12 }} />
         <Button label="Restore from backup" icon="cloud-download-outline" variant="secondary" onPress={restore} disabled={busy} style={{ marginTop: 10 }} />

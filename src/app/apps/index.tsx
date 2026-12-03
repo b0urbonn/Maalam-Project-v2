@@ -5,7 +5,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { detectionStatsByApp, type AppDetectionStats } from '@/db/detections';
-import { useAiStatus } from '@/hooks/useAiStatus';
+import { useDetectorStatus } from '@/hooks/useAiStatus';
 import {
   appIconUri,
   launchApp,
@@ -24,7 +24,7 @@ export default function ProtectedAppsScreen() {
   const theme = useTheme();
   const router = useRouter();
   const { settings, update } = useSettings();
-  const { problem } = useAiStatus();
+  const { problem } = useDetectorStatus();
   const [stats, setStats] = useState<Record<string, AppDetectionStats>>({});
   const { enabled: serviceOn, connected } = useMonitorService();
   const apps = settings.monitoredApps;
@@ -46,7 +46,7 @@ export default function ProtectedAppsScreen() {
     !settings.monitoringEnabled ? 'paused'
     : serviceOn && connected && appCount > 0 && !problem ? 'protected'
     : 'setup';
-  const providerLabel = settings.provider === 'cloud' ? 'Gemini' : 'Local AI';
+  const providerLabel = 'ScrollShield';
   const statusLine =
     state === 'protected' ? `Watching ${appCount} app${appCount === 1 ? '' : 's'} · ${providerLabel}`
     : state === 'paused' ? 'Paused'

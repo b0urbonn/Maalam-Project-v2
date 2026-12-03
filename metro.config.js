@@ -1,7 +1,7 @@
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
-config.resolver.assetExts.push('wasm');
+config.resolver.assetExts.push('wasm', 'tflite');
 
 // SQLite's web worker requires an isolated context for SharedArrayBuffer.
 const enhanceMiddleware = config.server.enhanceMiddleware;

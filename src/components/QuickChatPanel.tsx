@@ -80,7 +80,6 @@ export function QuickChatPanel({ visible, onClose }: { visible: boolean; onClose
     setCapturing(kind === 'screen');
     setError('');
     try {
-      if (kind === 'video' && settings.provider === 'local') throw new Error('Use Cloud AI for video clips, or attach a screenshot for Local AI.');
       const uri = kind === 'image' ? await pickImage() : kind === 'screen' ? await captureScreen() : (kind === 'video' ? await pickVideo() : await pickAudioFile())?.uri;
       setCapturing(false);
       if (uri && visibleRef.current) {

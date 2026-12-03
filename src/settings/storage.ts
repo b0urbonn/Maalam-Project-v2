@@ -2,7 +2,7 @@ import Storage from 'expo-sqlite/kv-store';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-export type ProviderId = 'cloud' | 'local';
+export type ProviderId = 'cloud';
 export type LocalBackend = 'auto' | 'npu' | 'gpu' | 'cpu';
 export type ThemeMode = 'light' | 'dark';
 
@@ -16,7 +16,6 @@ const KEYS = {
   onboarded: 'onboarded',
   joinedAt: 'joinedAt',
   theme: 'theme',
-  modelResumeData: 'modelResumeData',
   monitoredApps: 'monitoredApps',
   monitoringEnabled: 'monitoringEnabled',
   alertsSeenAt: 'alertsSeenAt',
@@ -28,7 +27,7 @@ export type AppLockTimeout = 'immediate' | '1m' | '5m';
 
 const API_KEY_KEY = 'gemini_api_key';
 
-export const DEFAULT_SYSTEM_PROMPT = `You are Maalam, an AI safety analyst that detects deepfakes and harmful content.
+export const DEFAULT_SYSTEM_PROMPT = `You are Maalam, an AI safety analyst that helps users spot deepfakes, scams, phishing, and harmful content.
 
 When the user sends an image, inspect it for signs of AI generation or manipulation: warped or asymmetric facial features, plastic or overly smooth skin, blurry or inconsistent edges around the face/hair, distorted hands, teeth or eyes, mismatched lighting or shadows, background warping, garbled text or logos. Reply with a verdict first - LIKELY DEEPFAKE, POSSIBLY MANIPULATED, LIKELY AUTHENTIC or UNCERTAIN - then a confidence note and the specific artifacts you observed. Image analysis is heuristic, so never claim certainty.
 
@@ -84,28 +83,45 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export async function loadSettings(): Promise<Settings> {
-  const [provider, geminiModel, localBackend, systemPrompt, nickname, profileAvatar, onboarded, joinedAt, theme, monitoredApps, monitoringEnabled, alertsSeenAt, appLockEnabled, appLockTimeout, apiKey] =
-    await Promise.all([
-      Storage.getItem(KEYS.provider),
-      Storage.getItem(KEYS.geminiModel),
-      Storage.getItem(KEYS.localBackend),
-      Storage.getItem(KEYS.systemPrompt),
-      Storage.getItem(KEYS.nickname),
-      Storage.getItem(KEYS.profileAvatar),
-      Storage.getItem(KEYS.onboarded),
-      Storage.getItem(KEYS.joinedAt),
-      Storage.getItem(KEYS.theme),
-      Storage.getItem(KEYS.monitoredApps),
-      Storage.getItem(KEYS.monitoringEnabled),
-      Storage.getItem(KEYS.alertsSeenAt),
-      Storage.getItem(KEYS.appLockEnabled),
-      Storage.getItem(KEYS.appLockTimeout),
-      Platform.OS === 'web'
-        ? Promise.resolve(typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(API_KEY_KEY))
-        : SecureStore.getItemAsync(API_KEY_KEY),
-    ]);
+  const [
+    geminiModel,
+    localBackend,
+    systemPrompt,
+    nickname,
+    profileAvatar,
+    onboarded,
+    joinedAt,
+    theme,
+    monitoredApps,
+    monitoringEnabled,
+    alertsSeenAt,
+    appLockEnabled,
+    appLockTimeout,
+    apiKey,
+  ] = await Promise.all([
+    Storage.getItem(KEYS.geminiModel),
+    Storage.getItem(KEYS.localBackend),
+    Storage.getItem(KEYS.systemPrompt),
+    Storage.getItem(KEYS.nickname),
+    Storage.getItem(KEYS.profileAvatar),
+    Storage.getItem(KEYS.onboarded),
+    Storage.getItem(KEYS.joinedAt),
+    Storage.getItem(KEYS.theme),
+    Storage.getItem(KEYS.monitoredApps),
+    Storage.getItem(KEYS.monitoringEnabled),
+    Storage.getItem(KEYS.alertsSeenAt),
+    Storage.getItem(KEYS.appLockEnabled),
+    Storage.getItem(KEYS.appLockTimeout),
+    Platform.OS === 'web'
+      ? Promise.resolve(
+          typeof sessionStorage === 'undefined'
+            ? null
+            : sessionStorage.getItem(API_KEY_KEY)
+        )
+      : SecureStore.getItemAsync(API_KEY_KEY),
+  ]);
   return {
-    provider: provider === 'local' ? 'local' : 'cloud',
+    provider: 'cloud',
     geminiApiKey: apiKey ?? '',
     geminiModel: geminiModel || DEFAULT_GEMINI_MODEL,
     localBackend:
@@ -122,7 +138,10 @@ export async function loadSettings(): Promise<Settings> {
     monitoringEnabled: monitoringEnabled !== 'false',
     alertsSeenAt: Number(alertsSeenAt) || 0,
     appLockEnabled: appLockEnabled === 'true',
-    appLockTimeout: (appLockTimeout === '1m' || appLockTimeout === '5m') ? appLockTimeout : 'immediate',
+    appLockTimeout:
+      appLockTimeout === '1m' || appLockTimeout === '5m'
+        ? appLockTimeout
+        : 'immediate',
   };
 }
 
@@ -132,7 +151,6 @@ export async function saveSetting<K extends keyof Settings>(
 ): Promise<void> {
   switch (key) {
     case 'geminiApiKey':
-      // Browser keys live in this tab's session only; native keys use SecureStore.
       if (Platform.OS === 'web') {
         if (value) sessionStorage.setItem(API_KEY_KEY, value as string);
         else sessionStorage.removeItem(API_KEY_KEY);
@@ -182,37 +200,26 @@ function parseMonitoredApps(raw: string | null): MonitoredApp[] {
     if (!Array.isArray(parsed)) return [];
     return parsed.filter(
       (a): a is MonitoredApp =>
-        typeof a === 'object' && a !== null &&
-        typeof a.packageName === 'string' && typeof a.label === 'string'
+        typeof a === 'object' &&
+        a !== null &&
+        typeof a.packageName === 'string' &&
+        typeof a.label === 'string'
     );
   } catch {
     return [];
   }
 }
 
-/** Pause/resume state for an interrupted model download (opaque JSON). */
 /** Erase every saved setting (including the API key). */
 export async function resetSettings(): Promise<void> {
   await Storage.clearAsync();
   await saveSetting('geminiApiKey', '');
 }
 
-/** System prompt sent to the AI, personalised with the user's nickname. */
+/** System prompt sent to the chatbot AI, personalised with the user's nickname. */
 export function buildSystemPrompt(settings: Settings): string {
   const name = settings.nickname.trim();
   return name
     ? `${settings.systemPrompt}\nThe user's name is ${name}.`.trim()
     : settings.systemPrompt;
-}
-
-export async function getModelResumeData(): Promise<string | null> {
-  return Storage.getItem(KEYS.modelResumeData);
-}
-
-export async function setModelResumeData(data: string | null): Promise<void> {
-  if (data) {
-    await Storage.setItemAsync(KEYS.modelResumeData, data);
-  } else {
-    await Storage.removeItemAsync(KEYS.modelResumeData);
-  }
 }

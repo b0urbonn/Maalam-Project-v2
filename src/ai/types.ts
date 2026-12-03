@@ -3,11 +3,11 @@ export type ChatRole = 'user' | 'assistant';
 export interface ChatMessage {
   role: ChatRole;
   content: string;
-  /** Local file URI of an attached image (local or cloud provider). */
+  /** Local file URI of an attached image. */
   imageUri?: string;
-  /** Local file URI of a voice-message recording (local or cloud provider). */
+  /** Local file URI of a voice-message recording. */
   audioUri?: string;
-  /** Local file URI of a video clip (cloud provider only). */
+  /** Local file URI of a video clip. */
   videoUri?: string;
 }
 
@@ -26,7 +26,7 @@ export interface GenerateOptions {
   /** Called once per streamed token/chunk. */
   onToken: (t: string) => void;
   conversationId: string;
-  /** Clear a failed streamed attempt before an automatic local retry. */
+  /** Clear a failed streamed attempt before a retry. */
   onReset?: () => void;
   /** Called after a reply with the provider's real token usage, if known. */
   onContext?: (usage: ContextUsage) => void;
@@ -35,14 +35,11 @@ export interface GenerateOptions {
 }
 
 /**
- * An AI provider. `history` contains the whole conversation so far,
- * with the new user message last.
- *
- * To add a third provider: implement this interface in a new file under
- * src/ai/ and add one line in src/ai/index.ts -> getProvider().
+ * Conversational chatbot provider (Gemini Cloud).
+ * Detection & scanning run exclusively on-device via ScrollShieldEngine.
  */
 export interface ChatProvider {
-  id: 'cloud' | 'local';
+  id: 'cloud';
   label: string;
   requiresNetwork: boolean;
   generate(

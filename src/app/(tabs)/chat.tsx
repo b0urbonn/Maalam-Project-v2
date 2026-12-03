@@ -17,10 +17,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getProvider } from '@/ai';
-import {
-  LOCAL_CONTEXT_TOKENS,
-  releaseLocalConversation,
-} from '@/ai/local';
 import type { ChatMessage, ContextUsage } from '@/ai/types';
 import { pickImage } from '@/attachments/files';
 import { Banner } from '@/components/Banner';
@@ -74,7 +70,7 @@ export default function ChatScreen() {
   // ?prompt=... pre-fills the input.
   const params = useLocalSearchParams<{ attach?: string; prompt?: string }>();
   const { settings, ready } = useSettings();
-  const { problem, modelStatus } = useAiStatus();
+  const { problem } = useAiStatus();
 
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [input, setInput] = useState('');
@@ -348,11 +344,9 @@ export default function ChatScreen() {
   }, []);
 
   const clearChat = useCallback(() => {
-    confirmAction('Clear scans?', 'All messages will be deleted and the AI memory reset.', 'Clear', async () => {
+    confirmAction('Clear chat?', 'All messages will be deleted and the AI memory reset.', 'Clear', async () => {
       await clearAllConversations();
-      await releaseLocalConversation(id);
       await ensureConversation(id);
-      // Reset only after the engine has released its memory.
       setMessages([]);
       setPendingImage(null);
       setPendingAudio(null);
@@ -377,7 +371,6 @@ export default function ChatScreen() {
     reported && reported.provider === provider?.id
       ? reported.usage
       : {
-          // A fresh chat means an empty memory, so nothing is used yet.
           usedTokens:
             messages.length === 0
               ? 0
@@ -385,34 +378,17 @@ export default function ChatScreen() {
                   (buildSystemPrompt(settings).length +
                     messages.reduce((n, m) => n + m.content.length, 0)) / 4
                 ),
-          maxTokens: provider?.id === 'local' ? LOCAL_CONTEXT_TOKENS : undefined,
+          maxTokens: undefined,
           estimated: true,
         };
 
-  const pendingLabel =
-    provider?.id === 'local' && modelStatus.state !== 'loaded'
-      ? 'Loading model...'
-      : 'Analyzing...';
+  const pendingLabel = 'Analyzing...';
 
-  // Status dot + line under the title: green when ready, amber while the
-  // local model is loading/downloading, red otherwise.
-  const providerLabel =
-    settings.provider === 'cloud'
-      ? lastModel
-        ? `Gemini · ${lastModel}`
-        : 'Gemini · Cloud'
-      : 'Local AI';
-  const modelLoading =
-    problem === 'Loading the local model...' || modelStatus.state === 'loading';
-  let statusColor = theme.danger;
-  let statusText = `${providerLabel} · not ready`;
-  if (problem === null) {
-    statusColor = theme.success;
-    statusText = providerLabel;
-  } else if (modelLoading || modelStatus.state === 'downloading') {
-    statusColor = theme.warning;
-    statusText = modelLoading ? 'Loading model...' : `${providerLabel} · not ready`;
-  }
+  const providerLabel = lastModel
+    ? `Gemini · ${lastModel}`
+    : 'Gemini · Cloud';
+  const statusColor = problem === null ? theme.success : theme.danger;
+  const statusText = problem === null ? providerLabel : `${providerLabel} · not ready`;
 
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={insets.top} style={[styles.container, { backgroundColor: theme.background }]}>

@@ -4,12 +4,11 @@ import * as SystemUI from 'expo-system-ui';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, type AppStateStatus, Platform, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { preloadScrollShieldEngine } from '@/ai/ScrollShieldEngine';
 import { Button } from '@/components/Button';
 import { AppLockScreen } from '@/components/AppLockScreen';
 import { preloadMascotAssets } from '@/components/MascotImage';
 import { getDb } from '@/db/client';
-import { refreshModelStatus } from '@/ai/local';
-import { DownloadStatusIndicator } from '@/components/DownloadStatusIndicator';
 import { FloatingChatButton } from '@/components/FloatingChatButton';
 import { PopupProvider } from '@/components/Popup';
 import { AccessibilityPreferences, useReduceMotion } from '@/components/AccessibilityPreferences';
@@ -20,8 +19,6 @@ import { useTheme } from '@/theme';
 export default function RootLayout() {
   useEffect(() => {
     preloadMascotAssets();
-    // File/model discovery is independent of navigation and must not delay settings.
-    void refreshModelStatus().catch(() => console.warn('Model status refresh failed.'));
   }, []);
 
   return (
@@ -53,6 +50,13 @@ function RootNavigator() {
     }).finally(() => clearTimeout(timer));
     return () => { active = false; clearTimeout(timer); };
   }, [databaseAttempt]);
+
+  // Warm up bundled ScrollShield FP16 TFLite models in the background once settings load.
+  useEffect(() => {
+    if (!ready) return;
+    preloadScrollShieldEngine(settings.localBackend);
+  }, [ready, settings.localBackend]);
+
   const reduceMotion = useReduceMotion();
   const [isLocked, setIsLocked] = useState(false);
   const [lockReady, setLockReady] = useState(false);
@@ -60,8 +64,6 @@ function RootNavigator() {
   const lastBackgroundTime = useRef<number | null>(null);
   useMonitorSync();
 
-  // A cold launch starts locked when app lock is enabled. Keep the loading
-  // view up until this decision is made so protected screens never flash first.
   useEffect(() => {
     if (!ready || lockInitialized.current) return;
     lockInitialized.current = true;
@@ -69,7 +71,6 @@ function RootNavigator() {
     setLockReady(true);
   }, [ready, settings.appLockEnabled, settings.onboarded]);
 
-  // Lock again when the app returns from the background after the selected delay.
   useEffect(() => {
     if (!ready || Platform.OS !== 'android') return;
 
@@ -86,7 +87,7 @@ function RootNavigator() {
               ? 60 * 1000
               : settings.appLockTimeout === '5m'
               ? 5 * 60 * 1000
-              : 0; // 'immediate'
+              : 0;
           if (elapsed >= timeoutMs) {
             setIsLocked(true);
           }
@@ -104,7 +105,6 @@ function RootNavigator() {
     setIsLocked(false);
   }, []);
 
-  // Keep the OS background colour (keyboard area, splash fade) in sync.
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(theme.background);
   }, [theme.background]);
@@ -143,7 +143,6 @@ function RootNavigator() {
           headerStyle: { backgroundColor: theme.card },
           headerTintColor: theme.text,
           contentStyle: { backgroundColor: theme.background },
-          // Parallax push: the new screen slides in while the old one drifts and dims.
           animation: reduceMotion || Platform.OS === 'web' ? 'none' : 'ios_from_right',
         }}
       >
@@ -154,7 +153,7 @@ function RootNavigator() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: reduceMotion || Platform.OS === 'web' ? 'none' : 'fade' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
           <Stack.Screen name="profile" options={{ title: 'Profile' }} />
-          <Stack.Screen name="chat-settings" options={{ title: 'Detector settings' }} />
+          <Stack.Screen name="chat-settings" options={{ title: 'Detector & AI settings' }} />
           <Stack.Screen name="privacy" options={{ title: 'Privacy Policy' }} />
           <Stack.Screen name="terms" options={{ title: 'Terms & Conditions' }} />
           <Stack.Screen name="protected-apps" options={{ title: 'Choose apps' }} />
@@ -167,7 +166,6 @@ function RootNavigator() {
           <Stack.Screen name="scans/[id]" options={{ title: 'Scan result' }} />
         </Stack.Protected>
       </Stack>
-      <DownloadStatusIndicator />
       </View>
       {settings.onboarded && !isLocked && <FloatingChatButton />}
       {isLocked && Platform.OS === 'android' && (

@@ -1,22 +1,12 @@
 import type { Settings } from '../settings/storage';
 import { createGeminiProvider } from './gemini';
-import { createLocalProvider, getModelStatus } from './local';
 import type { ChatProvider } from './types';
 
 /**
- * Pick the active provider from settings.
- * Adding a third provider = one new file in src/ai/ + one line here.
+ * Chatbot provider (Gemini Cloud).
+ * All scans and live screen/app monitoring use the built-in ScrollShield TFLite engine.
  */
 export function getProvider(settings: Settings): ChatProvider {
-  if (settings.provider === 'local') {
-    return createLocalProvider({
-      backend: settings.localBackend,
-      isModelDownloaded: () => {
-        const s = getModelStatus();
-        return s.state === 'downloaded' || s.state === 'loading' || s.state === 'loaded';
-      },
-    });
-  }
   return createGeminiProvider({
     apiKey: settings.geminiApiKey,
     model: settings.geminiModel,

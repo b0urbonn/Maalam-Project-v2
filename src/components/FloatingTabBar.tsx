@@ -20,7 +20,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PulseRing } from '@/components/PulseRing';
 import { SmoothPressable } from '@/components/SmoothPressable';
-import { useAiStatus } from '@/hooks/useAiStatus';
+import { useDetectorStatus } from '@/hooks/useAiStatus';
 import { useMonitorService } from '@/monitor/useMonitorService';
 import { EASE_OUT, pop, SPRING, SPRING_BOUNCY } from '@/motion';
 import { useSettings } from '@/settings/SettingsContext';
@@ -47,7 +47,7 @@ export function FloatingTabBar({ state, descriptors, navigation }: TabBarProps) 
   const theme = useTheme();
   const router = useRouter();
   const { settings } = useSettings();
-  const { problem } = useAiStatus();
+  const { problem } = useDetectorStatus();
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const { enabled: serviceOn, connected } = useMonitorService();

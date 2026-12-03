@@ -1,0 +1,487 @@
+{
+  "pipeline": "ScrollShield 2-Stage Cascaded Mobile AI Pipeline",
+  "runtime": "react-native-fast-tflite (100% TFLITE_BUILTINS, zero Flex ops)",
+  "combined_bundle_size_mb": {
+    "fp16": 5.739,
+    "int8": 3.288
+  },
+  "stage1_detector": {
+    "purpose": "Real-time scrolling video gate: detects Real vs AI_Generated_Video vs Face_Deepfake",
+    "trigger_rule": "Trigger Stage 2 when (1.0 - P(Real)) >= 0.50 (EMA-smoothed across 2-3 scroll ticks)",
+    "classes": [
+      "Real",
+      "AI_Generated_Video",
+      "Face_Deepfake"
+    ],
+    "fp16": {
+      "file": "scrollshield_stage1_detector_fp16.tflite",
+      "size_mb": 3.211,
+      "cpu_2thread_latency_ms": 20.83,
+      "estimated_tensor_footprint_mb": 100.99,
+      "builtin_ops": [
+        "ADD",
+        "CONCATENATION",
+        "CONV_2D",
+        "DELEGATE",
+        "DEPTHWISE_CONV_2D",
+        "DEQUANTIZE",
+        "FULLY_CONNECTED",
+        "HARD_SWISH",
+        "MEAN",
+        "MINIMUM",
+        "MUL",
+        "REDUCE_MAX",
+        "RELU",
+        "RESHAPE",
+        "SOFTMAX",
+        "STRIDED_SLICE",
+        "SUB"
+      ],
+      "inputs": [
+        {
+          "slot": 0,
+          "name": "serving_default_frames:0",
+          "shape": [
+            1,
+            4,
+            192,
+            192,
+            3
+          ],
+          "dtype": "float32"
+        }
+      ],
+      "outputs": [
+        {
+          "slot": 0,
+          "name": "StatefulPartitionedCall_1:0",
+          "shape": [
+            1,
+            3
+          ],
+          "dtype": "float32"
+        }
+      ],
+      "tflite_test_acc": 0.7143,
+      "tflite_test_macro_f1": 0.7275
+    },
+    "int8": {
+      "file": "scrollshield_stage1_detector_int8.tflite",
+      "size_mb": 1.862,
+      "cpu_2thread_latency_ms": 34.81,
+      "estimated_tensor_footprint_mb": 94.53,
+      "builtin_ops": [
+        "ADD",
+        "CONCATENATION",
+        "CONV_2D",
+        "DELEGATE",
+        "DEPTHWISE_CONV_2D",
+        "FULLY_CONNECTED",
+        "HARD_SWISH",
+        "MEAN",
+        "MINIMUM",
+        "MUL",
+        "REDUCE_MAX",
+        "RELU",
+        "RESHAPE",
+        "SOFTMAX",
+        "STRIDED_SLICE",
+        "SUB"
+      ],
+      "inputs": [
+        {
+          "slot": 0,
+          "name": "serving_default_frames:0",
+          "shape": [
+            1,
+            4,
+            192,
+            192,
+            3
+          ],
+          "dtype": "float32"
+        }
+      ],
+      "outputs": [
+        {
+          "slot": 0,
+          "name": "StatefulPartitionedCall_1:0",
+          "shape": [
+            1,
+            3
+          ],
+          "dtype": "float32"
+        }
+      ],
+      "tflite_test_acc": 0.7302,
+      "tflite_test_macro_f1": 0.7446
+    },
+    "metrics": {
+      "test_accuracy": 0.7142857142857143,
+      "test_macro_f1": 0.7275132275132274,
+      "test_roc_auc_macro": 0.8727884784894243,
+      "gate_roc_auc": 0.7941787941787942,
+      "gate_f1": 0.7764705882352941,
+      "confusion_matrix": [
+        [
+          12,
+          2,
+          12
+        ],
+        [
+          0,
+          17,
+          0
+        ],
+        [
+          4,
+          0,
+          16
+        ]
+      ],
+      "per_source": {
+        "ai_HunyuanVideo-1.5": {
+          "count": 3,
+          "true_class": 1,
+          "accuracy": 1.0,
+          "mean_fake_prob": 0.9763
+        },
+        "ai_LTX-2": {
+          "count": 3,
+          "true_class": 1,
+          "accuracy": 1.0,
+          "mean_fake_prob": 0.9772
+        },
+        "ai_Sora": {
+          "count": 2,
+          "true_class": 1,
+          "accuracy": 1.0,
+          "mean_fake_prob": 0.8391
+        },
+        "ai_Sora2": {
+          "count": 3,
+          "true_class": 1,
+          "accuracy": 1.0,
+          "mean_fake_prob": 0.9954
+        },
+        "ai_Veo3_1": {
+          "count": 3,
+          "true_class": 1,
+          "accuracy": 1.0,
+          "mean_fake_prob": 0.968
+        },
+        "ai_Wan2_6": {
+          "count": 3,
+          "true_class": 1,
+          "accuracy": 1.0,
+          "mean_fake_prob": 0.9218
+        },
+        "df_actors": {
+          "count": 4,
+          "true_class": 2,
+          "accuracy": 1.0,
+          "mean_fake_prob": 0.864
+        },
+        "df_celeb_synth": {
+          "count": 9,
+          "true_class": 2,
+          "accuracy": 0.6667,
+          "mean_fake_prob": 0.6956
+        },
+        "df_google_dfd": {
+          "count": 7,
+          "true_class": 2,
+          "accuracy": 0.8571,
+          "mean_fake_prob": 0.7916
+        },
+        "real_celeb": {
+          "count": 4,
+          "true_class": 0,
+          "accuracy": 0.25,
+          "mean_fake_prob": 0.7984
+        },
+        "real_dfd": {
+          "count": 4,
+          "true_class": 0,
+          "accuracy": 0.25,
+          "mean_fake_prob": 0.6391
+        },
+        "real_pexels": {
+          "count": 2,
+          "true_class": 0,
+          "accuracy": 0.5,
+          "mean_fake_prob": 0.4271
+        },
+        "real_ucf101": {
+          "count": 4,
+          "true_class": 0,
+          "accuracy": 0.25,
+          "mean_fake_prob": 0.7182
+        },
+        "real_youtube": {
+          "count": 5,
+          "true_class": 0,
+          "accuracy": 0.4,
+          "mean_fake_prob": 0.5552
+        },
+        "ui_legitimate": {
+          "count": 7,
+          "true_class": 0,
+          "accuracy": 0.8571,
+          "mean_fake_prob": 0.1451
+        }
+      },
+      "params": 1577606
+    }
+  },
+  "stage2_harm_extractor": {
+    "purpose": "Conditional multimodal analyzer on flagged AI/Deepfake video (Keyframe + Audio Speech-to-Text + Frame OCR in English & Tagalog/Taglish)",
+    "classes": [
+      "Harmless_AI_Entertainment",
+      "Scam_Financial_Fraud",
+      "Phishing_Malicious_Link",
+      "Impersonation_FakeNews",
+      "Unsafe_Harmful_Content"
+    ],
+    "utf8_max_bytes": 320,
+    "fp16": {
+      "file": "scrollshield_stage2_harm_fp16.tflite",
+      "size_mb": 2.528,
+      "cpu_2thread_latency_ms": 4.23,
+      "estimated_tensor_footprint_mb": 17.67,
+      "builtin_ops": [
+        "ADD",
+        "CONCATENATION",
+        "CONV_2D",
+        "DELEGATE",
+        "DEPTHWISE_CONV_2D",
+        "DEQUANTIZE",
+        "FULLY_CONNECTED",
+        "GATHER",
+        "HARD_SWISH",
+        "LESS",
+        "LOGISTIC",
+        "MEAN",
+        "MUL",
+        "REDUCE_MAX",
+        "RESHAPE",
+        "SELECT",
+        "SOFTMAX"
+      ],
+      "inputs": [
+        {
+          "slot": 0,
+          "name": "serving_default_utf8_bytes:0",
+          "shape": [
+            1,
+            320
+          ],
+          "dtype": "int32"
+        },
+        {
+          "slot": 1,
+          "name": "serving_default_video_frame:0",
+          "shape": [
+            1,
+            192,
+            192,
+            3
+          ],
+          "dtype": "float32"
+        }
+      ],
+      "outputs": [
+        {
+          "slot": 0,
+          "name": "StatefulPartitionedCall_1:0",
+          "shape": [
+            1,
+            5
+          ],
+          "dtype": "float32"
+        }
+      ],
+      "tflite_test_acc": 0.944,
+      "tflite_test_macro_f1": 0.9526
+    },
+    "int8": {
+      "file": "scrollshield_stage2_harm_int8.tflite",
+      "size_mb": 1.426,
+      "cpu_2thread_latency_ms": 7.0,
+      "estimated_tensor_footprint_mb": 12.0,
+      "builtin_ops": [
+        "ADD",
+        "CONCATENATION",
+        "CONV_2D",
+        "DELEGATE",
+        "DEPTHWISE_CONV_2D",
+        "DEQUANTIZE",
+        "FULLY_CONNECTED",
+        "GATHER",
+        "HARD_SWISH",
+        "LESS",
+        "LOGISTIC",
+        "MEAN",
+        "MUL",
+        "REDUCE_MAX",
+        "RESHAPE",
+        "SELECT",
+        "SOFTMAX"
+      ],
+      "inputs": [
+        {
+          "slot": 0,
+          "name": "serving_default_utf8_bytes:0",
+          "shape": [
+            1,
+            320
+          ],
+          "dtype": "int32"
+        },
+        {
+          "slot": 1,
+          "name": "serving_default_video_frame:0",
+          "shape": [
+            1,
+            192,
+            192,
+            3
+          ],
+          "dtype": "float32"
+        }
+      ],
+      "outputs": [
+        {
+          "slot": 0,
+          "name": "StatefulPartitionedCall_1:0",
+          "shape": [
+            1,
+            5
+          ],
+          "dtype": "float32"
+        }
+      ],
+      "tflite_test_acc": 0.944,
+      "tflite_test_macro_f1": 0.9526
+    },
+    "metrics": {
+      "test_accuracy": 0.9596079596079596,
+      "test_macro_f1": 0.9624255515656351,
+      "test_roc_auc_macro": 0.9974552863650137,
+      "binary_harm_roc_auc": 0.9924444159770905,
+      "binary_harm_f1": 0.9740911829684675,
+      "class_names": [
+        "Harmless_AI_Entertainment",
+        "Scam_Financial_Fraud",
+        "Phishing_Malicious_Link",
+        "Impersonation_FakeNews",
+        "Unsafe_Harmful_Content"
+      ],
+      "confusion_matrix": [
+        [
+          814,
+          42,
+          3,
+          29,
+          0
+        ],
+        [
+          21,
+          603,
+          0,
+          5,
+          1
+        ],
+        [
+          21,
+          0,
+          603,
+          0,
+          0
+        ],
+        [
+          13,
+          1,
+          0,
+          587,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          624
+        ]
+      ],
+      "params": 1267357
+    }
+  },
+  "cascade_simulation": [
+    {
+      "scenario": "Real Camera Video while Scrolling",
+      "stage1_pred": "Face_Deepfake",
+      "stage1_fake_confidence": 0.7859,
+      "stage1_probs": {
+        "Real": 0.2141,
+        "AI_Generated_Video": 0.0696,
+        "Face_Deepfake": 0.7164
+      },
+      "stage2_triggered": true,
+      "stage2_pred": "Harmless_AI_Entertainment",
+      "stage2_harmful_confidence": 0.001
+    },
+    {
+      "scenario": "Harmless AI Video (Taglish Entertainment)",
+      "stage1_pred": "AI_Generated_Video",
+      "stage1_fake_confidence": 0.9975,
+      "stage1_probs": {
+        "Real": 0.0025,
+        "AI_Generated_Video": 0.9963,
+        "Face_Deepfake": 0.0012
+      },
+      "stage2_triggered": true,
+      "stage2_pred": "Harmless_AI_Entertainment",
+      "stage2_harmful_confidence": 0.0
+    },
+    {
+      "scenario": "Deepfake Celebrity Scam Video",
+      "stage1_pred": "Face_Deepfake",
+      "stage1_fake_confidence": 0.9548,
+      "stage1_probs": {
+        "Real": 0.0452,
+        "AI_Generated_Video": 0.019,
+        "Face_Deepfake": 0.9358
+      },
+      "stage2_triggered": true,
+      "stage2_pred": "Scam_Financial_Fraud",
+      "stage2_harmful_confidence": 0.999
+    },
+    {
+      "scenario": "AI Video with Phishing Login Overlay",
+      "stage1_pred": "AI_Generated_Video",
+      "stage1_fake_confidence": 0.9975,
+      "stage1_probs": {
+        "Real": 0.0025,
+        "AI_Generated_Video": 0.9963,
+        "Face_Deepfake": 0.0012
+      },
+      "stage2_triggered": true,
+      "stage2_pred": "Phishing_Malicious_Link",
+      "stage2_harmful_confidence": 1.0
+    },
+    {
+      "scenario": "Deepfake Tagalog Fake News Video",
+      "stage1_pred": "Face_Deepfake",
+      "stage1_fake_confidence": 0.9548,
+      "stage1_probs": {
+        "Real": 0.0452,
+        "AI_Generated_Video": 0.019,
+        "Face_Deepfake": 0.9358
+      },
+      "stage2_triggered": true,
+      "stage2_pred": "Harmless_AI_Entertainment",
+      "stage2_harmful_confidence": 0.0002
+    }
+  ]
+}

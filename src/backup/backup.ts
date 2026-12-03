@@ -1,7 +1,6 @@
 // Back up / restore the whole app state (chat + settings) as one JSON file.
 // The Gemini API key is never included in a backup.
 import * as DocumentPicker from 'expo-document-picker';
-import { releaseLocalConversation } from '@/ai/local';
 import { deleteAllAttachments } from '@/attachments/files';
 import { getDb } from '@/db/client';
 import type { Conversation } from '@/db/conversations';
@@ -36,7 +35,12 @@ export async function exportBackup(settings: Settings): Promise<number> {
     'SELECT * FROM messages ORDER BY created_at'
   );
   const {
-    provider, geminiModel, localBackend, systemPrompt, nickname, theme,
+    provider,
+    geminiModel,
+    localBackend,
+    systemPrompt,
+    nickname,
+    theme,
   } = settings;
   const backup: BackupFile = {
     format: BACKUP_FORMAT,
@@ -46,7 +50,7 @@ export async function exportBackup(settings: Settings): Promise<number> {
     conversations,
     messages,
   };
-  const date = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
+  const date = new Date().toLocaleDateString('en-CA');
   await saveFile(
     `maalam-backup-${date}.json`,
     JSON.stringify(backup, null, 2)
@@ -81,7 +85,6 @@ export function parseBackup(text: string): BackupFile {
 }
 
 export async function pickBackup(): Promise<BackupFile | null> {
-  // '*/*' because Android file managers often mislabel .json files.
   const result = await DocumentPicker.getDocumentAsync({
     type: '*/*',
     copyToCacheDirectory: true,
@@ -114,7 +117,6 @@ export async function restoreBackup(
       );
     }
     for (const m of backup.messages) {
-      // A 'pending' message can never resume — store it as an error.
       const interrupted = m.status === 'pending';
       await db.runAsync(
         `INSERT INTO messages
@@ -127,7 +129,6 @@ export async function restoreBackup(
         interrupted ? 'error' : m.status,
         interrupted ? 'Generation interrupted.' : m.error,
         m.provider,
-        // Attachments are not part of a backup; old backups lack the columns.
         null,
         null,
         m.created_at
@@ -135,23 +136,20 @@ export async function restoreBackup(
     }
   });
 
-  // Image files are not backed up - drop any left over from before.
   await deleteAllAttachments();
 
-  // The restored chat is 'main' — drop its in-memory engine conversation.
-  await releaseLocalConversation('main');
-
-  // Apply only keys that look sane for their type.
   const s = backup.settings;
   const is = <K extends keyof BackupSettings>(
     key: K,
     valid: (v: BackupSettings[K]) => boolean
   ) => typeof s[key] === typeof DEFAULT_SETTINGS[key] && valid(s[key]);
-  if (is('provider', (v) => v === 'cloud' || v === 'local')) {
-    update('provider', s.provider);
-  }
   if (is('geminiModel', (v) => v.length > 0)) update('geminiModel', s.geminiModel);
-  if (is('localBackend', (v) => v === 'cpu' || v === 'gpu')) {
+  if (
+    is(
+      'localBackend',
+      (v) => v === 'auto' || v === 'cpu' || v === 'gpu' || v === 'npu'
+    )
+  ) {
     update('localBackend', s.localBackend);
   }
   if (is('systemPrompt', () => true)) update('systemPrompt', s.systemPrompt);

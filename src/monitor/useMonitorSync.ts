@@ -1,5 +1,5 @@
 // Keeps the native monitor service's SharedPreferences config in sync with
-// the persisted settings (protected apps, master switch, provider rate).
+// the persisted settings (protected apps, master switch, ScrollShield rate).
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { setMonitorConfig } from '@/monitor/native';
@@ -15,7 +15,7 @@ export function useMonitorSync() {
       enabled: settings.onboarded && settings.monitoringEnabled && apps.length > 0,
       packages: apps.map((a) => a.packageName),
       labels: Object.fromEntries(apps.map((a) => [a.packageName, a.label])),
-      minIntervalMs: settings.provider === 'local' ? 15000 : 8000,
+      minIntervalMs: 2500,
       darkTheme: settings.theme === 'dark',
     });
   }, [
@@ -23,7 +23,6 @@ export function useMonitorSync() {
     settings.onboarded,
     settings.monitoringEnabled,
     settings.monitoredApps,
-    settings.provider,
     settings.theme,
   ]);
 }

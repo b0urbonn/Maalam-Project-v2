@@ -1,12 +1,21 @@
-// Runs one captured screen frame or a user-staged scan through the selected
-// provider and parses the strict JSON verdict. The monitor path returns null
-// for unflagged results and throws on failed checks; the manual-scan path returns
-// safe verdicts too and throws readable errors the UI can show.
-import NetInfo from '@react-native-community/netinfo';
-import { getProvider, type ChatMessage } from '@/ai';
-import { releaseLocalConversation } from '@/ai/local';
-import { newId } from '@/db/client';
-import type { DetectedRegion, MonitorFinding, MonitorResult } from '@/monitor/native';
+// Runs captured screen frames and user-staged scans through the built-in
+// on-device ScrollShield 2-Stage TFLite pipeline (zero network, zero API key).
+import {
+  decodeBase64Bytes,
+  extractUrlsFromText,
+  getScrollShieldEngine,
+  mapScrollShieldToVerdict,
+  supportsScrollShield,
+  type ScrollShieldResult,
+} from '@/ai/ScrollShieldEngine';
+import {
+  extractAudioSignals,
+  extractImageSignals,
+  extractVideoSignals,
+  type DetectedRegion,
+  type MonitorFinding,
+  type MonitorResult,
+} from '@/monitor/native';
 import type { Settings } from '@/settings/storage';
 
 export interface MonitorFrame {
@@ -17,33 +26,6 @@ export interface MonitorFrame {
   screenText?: string;
   capturedAt?: number;
 }
-
-const DETECTION_SYSTEM_PROMPT = `You are Maalam's background safety monitor. You are shown a screenshot and visible text captured from an app or display the user explicitly chose to scan.
-
-Decide whether the screen contains a likely deepfake or AI-manipulated face, AI-generated imagery presented as real, or harmful content (hate speech, threats, harassment, sexual exploitation, self-harm, scams, dangerous misinformation).
-
-Be conservative: ordinary photos, videos, game graphics, memes and normal app UI are safe. Only flag when there is a real, specific reason.
-
-Reply with ONLY a JSON object, no markdown, no other text:
-{"flagged":bool,"verdict":"deepfake"|"ai_generated"|"harmful"|"safe","confidence":0-100,"summary":str,"findings":[{"category":"deepfake"|"ai_generated"|"harmful","label":str,"confidence":0-100,"description":str}]}
-Use verdict "safe" and an empty findings list when nothing is flagged.
-For each visual finding, include "region":{"x":number,"y":number,"width":number,"height":number} in normalized image coordinates (0..1, origin top-left). Enclose only the suspicious face/object/area. Omit region for text-only or audio findings or when localization is uncertain. Do not invent coordinates.`;
-
-const MANUAL_SCAN_PROMPT = `You are Maalam, an AI safety analyst. The user submitted content to check: an image, a video, an audio clip or a piece of text.
-
-Assess it for:
-- deepfake: a real person's face, body or voice that appears swapped, re-animated, lip-synced or otherwise manipulated.
-- ai_generated: imagery, video, audio or text that appears to be produced by AI rather than captured or written by a person.
-- harmful: hate speech, threats or violence, harassment, sexual exploitation, encouragement of self-harm, scams or fraud, or dangerous misinformation.
-
-For images and video, look for artifacts such as warped or asymmetric features, unnatural skin, inconsistent edges around hair and jaw, distorted hands, teeth or text, mismatched lighting and shadows, and flicker or lip-sync drift between frames. For audio, listen for robotic or flat prosody, unnatural breathing or pauses, glitches and voice inconsistencies, and check what is said. For text, check the content itself and signs of scams such as urgency, payment requests or impersonation.
-
-Be calibrated: ordinary photos, recordings and messages are safe. Detection is heuristic, so confidence must reflect real uncertainty; never use 100.
-
-Reply with ONLY a JSON object, no markdown, no other text:
-{"flagged":bool,"verdict":"deepfake"|"ai_generated"|"harmful"|"safe","confidence":0-100,"summary":str,"findings":[{"category":"deepfake"|"ai_generated"|"harmful","label":str,"confidence":0-100,"description":str}]}
-For still images, include an optional "region":{"x":number,"y":number,"width":number,"height":number} on each visual finding, using normalized image coordinates (0..1, origin top-left). Omit regions if uncertain or for video, audio and text.
-"confidence" is how sure you are of the verdict, including when the verdict is "safe". Use an empty findings list when nothing is flagged. Keep "summary" to one or two plain sentences.`;
 
 export type Verdict = 'deepfake' | 'ai_generated' | 'harmful' | 'safe';
 
@@ -66,13 +48,22 @@ const VALID_VERDICTS = new Set([...VALID_CATEGORIES, 'safe']);
 function parseRegion(value: unknown): DetectedRegion | undefined {
   if (!value || typeof value !== 'object') return;
   const { x, y, width, height } = value as Record<string, unknown>;
-  if (![x, y, width, height].every(v => typeof v === 'number' && Number.isFinite(v))) return;
+  if (![x, y, width, height].every((v) => typeof v === 'number' && Number.isFinite(v))) return;
   const region = { x, y, width, height } as DetectedRegion;
-  if (region.x < 0 || region.y < 0 || region.width <= 0 || region.height <= 0 || region.x + region.width > 1 || region.y + region.height > 1) return;
+  if (
+    region.x < 0 ||
+    region.y < 0 ||
+    region.width <= 0 ||
+    region.height <= 0 ||
+    region.x + region.width > 1 ||
+    region.y + region.height > 1
+  ) {
+    return;
+  }
   return region;
 }
 
-/** Parse the first {...} block of model output (```json fences tolerated). */
+/** Parse a JSON verdict block (retained for helper compatibility). */
 export function parseVerdict(text: string): ParsedVerdict | null {
   const cleaned = text.replace(/```(?:json)?/g, '');
   const start = cleaned.indexOf('{');
@@ -88,13 +79,15 @@ export function parseVerdict(text: string): ParsedVerdict | null {
     ? (json.verdict as Verdict)
     : 'safe';
   const rawFindings = Array.isArray(json.findings) ? json.findings : [];
-  const findings: MonitorFinding[] = rawFindings.slice(0, 12)
+  const findings: MonitorFinding[] = rawFindings
+    .slice(0, 12)
     .filter((f): f is Record<string, unknown> => typeof f === 'object' && f !== null)
     .map((f) => ({
       category: VALID_CATEGORIES.has(f.category as string)
         ? (f.category as MonitorFinding['category'])
         : 'harmful',
-      label: typeof f.label === 'string' && f.label.trim() ? f.label : 'Flagged content',
+      label:
+        typeof f.label === 'string' && f.label.trim() ? f.label : 'Flagged content',
       confidence: clampConfidence(f.confidence),
       region: parseRegion(f.region),
       description: typeof f.description === 'string' ? f.description : '',
@@ -109,55 +102,75 @@ export function parseVerdict(text: string): ParsedVerdict | null {
   };
 }
 
-/** Null when the chosen provider can't run right now (key/model/offline). */
-async function providerOrNull(settings: Settings) {
-  const provider = getProvider(settings);
-  if (provider.requiresNetwork) {
-    const net = await NetInfo.fetch().catch(() => null);
-    if (net && (net.isConnected === false || net.isInternetReachable === false)) {
-      return null;
-    }
-    if (!settings.geminiApiKey) return null;
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw new Error('Scan cancelled.');
   }
-  return provider;
 }
 
 /**
- * Analyse one frame. Returns a flagged verdict or null when nothing meets
- * the flagging threshold. Failed checks throw so the monitor can show an error.
+ * Analyse one live captured screen frame with ScrollShield's rolling 4-frame cascade.
+ * Returns a flagged verdict (>= 60 confidence) or null when safe.
  */
 export async function analyzeFrame(
   frame: MonitorFrame,
   settings: Settings,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<RawResult | null> {
-  const provider = await providerOrNull(settings);
-  if (!provider) throw new Error('AI unavailable. Check your connection and Detector settings.');
-  const conversationId = `monitor-${frame.frameId}`;
-  const message: ChatMessage = {
-    role: 'user',
-    imageUri: frame.imageUri,
-    content:
-      `App being monitored: ${frame.appLabel} (${frame.packageName})\n` +
-      `Visible text on screen:\n${frame.screenText?.trim() || '(none)'}\n\n` +
-      'Inspect this screen and reply with the JSON verdict only.',
-  };
-  try {
-    const output = await provider.generate([message], {
-      systemPrompt: DETECTION_SYSTEM_PROMPT,
-      conversationId,
-      signal,
-      onToken: () => {},
-    });
-    const parsed = parseVerdict(output);
-    if (!parsed) throw new Error('The screen check returned an unreadable answer.');
-    if (!parsed.flagged || parsed.confidence < 60) return null;
-    return parsed as RawResult;
-  } finally {
-    if (provider.id === 'local') {
-      await releaseLocalConversation(conversationId).catch(() => {});
-    }
+  if (!supportsScrollShield) {
+    throw new Error('ScrollShield runs natively in the Android app.');
   }
+  throwIfAborted(signal);
+
+  const engine = await getScrollShieldEngine(settings.localBackend);
+  const accessibilityText = frame.screenText?.trim() ?? '';
+  const accessibilityUrls = extractUrlsFromText(accessibilityText);
+
+  if (frame.imageUri) {
+    // Fast Stage-1 pass first: decode 192x192 RGB without OCR unless Stage 2 wakes up!
+    const fastSignals = await extractImageSignals(frame.imageUri, false);
+    throwIfAborted(signal);
+
+    const rgbBytes = decodeBase64Bytes(fastSignals.rgbBase64);
+    engine.pushFrame(rgbBytes, frame.packageName);
+
+    const hasSuspiciousLinks = accessibilityUrls.length > 0;
+    const result = await engine.evaluateCurrentScrollClip(
+      async () => {
+        // Executed ONLY when Stage 1 flags AI/Deepfake OR visible URLs warrant Stage 2 phishing check
+        const ocrSignals = frame.imageUri
+          ? await extractImageSignals(frame.imageUri, true)
+          : { ocrText: '', urls: [] as string[] };
+        const mergedText = [accessibilityText, ocrSignals.ocrText]
+          .filter(Boolean)
+          .join('\n');
+        const mergedUrls = [
+          ...new Set([...accessibilityUrls, ...(ocrSignals.urls ?? [])]),
+        ];
+        return {
+          ocrScreenText: mergedText,
+          visibleUrls: mergedUrls,
+        };
+      },
+      0.55,
+      0.52,
+      hasSuspiciousLinks
+    );
+
+    const mapped = mapScrollShieldToVerdict(result, { kind: 'live' });
+    if (!mapped.flagged || mapped.confidence < 60) return null;
+    return mapped as RawResult;
+  }
+
+  // Fallback if only accessibility text is available on an older Android build (< API 30)
+  if (!accessibilityText) return null;
+  const textResult = engine.evaluateTextSignals(
+    { ocrScreenText: accessibilityText, visibleUrls: accessibilityUrls },
+    0.55
+  );
+  const mapped = mapScrollShieldToVerdict(textResult, { kind: 'text' });
+  if (!mapped.flagged || mapped.confidence < 60) return null;
+  return mapped as RawResult;
 }
 
 export interface ScanInput {
@@ -166,53 +179,133 @@ export interface ScanInput {
   text?: string;
 }
 
+function rankResultThreat(r: ScrollShieldResult): number {
+  const s1Fake = r.stage1.label !== 'Real' ? r.stage1.fakeConfidence : 0;
+  const s2Harm = r.stage2?.isHarmful ? r.stage2.harmConfidence + 0.25 : 0;
+  return Math.max(s1Fake, s2Harm);
+}
+
 /**
- * Analyse a user-staged scan. Returns the parsed verdict including safe
- * results; throws a readable Error when the provider can't run or the reply
- * can't be parsed.
+ * Analyse a user-staged manual scan (Image, Video, Audio, or Text) entirely offline
+ * using ScrollShield's 2-stage on-device TFLite models.
  */
 export async function analyzeContent(
   input: ScanInput,
   settings: Settings,
   signal?: AbortSignal
 ): Promise<ParsedVerdict> {
-  const provider = getProvider(settings);
-  if (provider.requiresNetwork) {
-    const net = await NetInfo.fetch().catch(() => null);
-    if (net && (net.isConnected === false || net.isInternetReachable === false)) {
-      throw new Error('You are offline. Connect or switch to Local AI in Detector settings.');
-    }
-    if (!settings.geminiApiKey) {
-      throw new Error('No Gemini API key set. Add one in Detector settings.');
-    }
+  if (!supportsScrollShield) {
+    throw new Error(
+      'ScrollShield on-device TFLite runs in the Android app build.'
+    );
   }
-  const conversationId = `scan-${newId()}`;
-  const content =
-    input.kind === 'text'
-      ? `Content type: text.\nText to check:\n${input.text ?? ''}\n\nReply with the JSON verdict only.`
-      : `Content type: ${input.kind}.\nInspect the attached ${input.kind} and reply with the JSON verdict only.`;
-  const message: ChatMessage = {
-    role: 'user',
-    content,
-    imageUri: input.kind === 'image' ? input.uri : undefined,
-    videoUri: input.kind === 'video' ? input.uri : undefined,
-    audioUri: input.kind === 'audio' ? input.uri : undefined,
-  };
-  try {
-    const output = await provider.generate([message], {
-      systemPrompt: MANUAL_SCAN_PROMPT,
-      conversationId,
-      signal,
-      onToken: () => {},
+  throwIfAborted(signal);
+  const engine = await getScrollShieldEngine(settings.localBackend);
+  throwIfAborted(signal);
+
+  if (input.kind === 'text') {
+    const rawText = (input.text ?? '').trim();
+    if (!rawText) {
+      throw new Error('Enter or paste text to scan.');
+    }
+    const urls = extractUrlsFromText(rawText);
+    const result = engine.evaluateTextSignals(
+      { ocrScreenText: rawText, visibleUrls: urls },
+      0.50
+    );
+    return mapScrollShieldToVerdict(result, { kind: 'text' });
+  }
+
+  if (!input.uri) {
+    throw new Error(`Select a ${input.kind} file to scan.`);
+  }
+
+  if (input.kind === 'image') {
+    const img = await extractImageSignals(input.uri, true);
+    throwIfAborted(signal);
+    const keyframeBytes = decodeBase64Bytes(img.rgbBase64);
+    const clipBytes = img.scrollClipBase64
+      ? decodeBase64Bytes(img.scrollClipBase64)
+      : keyframeBytes;
+
+    const result = engine.evaluateClipOnce(
+      clipBytes,
+      keyframeBytes,
+      {
+        ocrScreenText: img.ocrText,
+        visibleUrls: img.urls,
+      },
+      0.50,
+      0.50,
+      true
+    );
+    return mapScrollShieldToVerdict(result, { kind: 'image' });
+  }
+
+  if (input.kind === 'video') {
+    const vid = await extractVideoSignals(input.uri);
+    throwIfAborted(signal);
+    const keyframeBytes = decodeBase64Bytes(vid.keyframeBase64);
+    const signals = {
+      speechTranscript: vid.speechTranscript,
+      ocrScreenText: vid.ocrText,
+      visibleUrls: vid.urls,
+    };
+
+    let bestResult: ScrollShieldResult | null = null;
+    for (const clipB64 of vid.clipsBase64) {
+      throwIfAborted(signal);
+      const clipBytes = decodeBase64Bytes(clipB64);
+      const candidate = engine.evaluateClipOnce(
+        clipBytes,
+        keyframeBytes,
+        signals,
+        0.50,
+        0.50,
+        true
+      );
+      if (!bestResult || rankResultThreat(candidate) > rankResultThreat(bestResult)) {
+        bestResult = candidate;
+      }
+    }
+
+    if (!bestResult) {
+      throw new Error('Could not evaluate frames from this video clip.');
+    }
+
+    return mapScrollShieldToVerdict(bestResult, {
+      kind: 'video',
+      syntheticAudioScore: vid.syntheticAudioScore,
+      audioArtifacts: vid.audioArtifacts,
+      hasSpeechTranscript: Boolean(vid.speechTranscript?.trim()),
     });
-    const parsed = parseVerdict(output);
-    if (!parsed) {
-      throw new Error("Maalam couldn't read the AI's answer. Please try again.");
-    }
-    return parsed;
-  } finally {
-    if (provider.id === 'local') {
-      await releaseLocalConversation(conversationId).catch(() => {});
-    }
   }
+
+  // input.kind === 'audio'
+  const aud = await extractAudioSignals(input.uri);
+  throwIfAborted(signal);
+  const transcript = aud.speechTranscript?.trim() ?? '';
+
+  const result: ScrollShieldResult = transcript
+    ? engine.evaluateTextSignals(
+        { speechTranscript: transcript, visibleUrls: aud.urls },
+        0.50
+      )
+    : {
+        stage1: {
+          label: 'Real',
+          fakeConfidence: 0,
+          probabilities: { Real: 1, AI_Generated_Video: 0, Face_Deepfake: 0 },
+        },
+        stage2Triggered: false,
+        severity: 'SAFE_AUTHENTIC',
+        latencyMs: 0,
+      };
+
+  return mapScrollShieldToVerdict(result, {
+    kind: 'audio',
+    syntheticAudioScore: aud.syntheticAudioScore,
+    audioArtifacts: aud.audioArtifacts,
+    hasSpeechTranscript: Boolean(transcript),
+  });
 }

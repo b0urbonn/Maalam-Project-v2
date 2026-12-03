@@ -7,9 +7,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AppState } from 'react-native';
-import { getModelStatus, subscribeModelStatus } from '@/ai/local';
-import { refreshLocalDeviceResources, scanLocalDevice, type LocalDeviceCheck, type LocalDeviceReport } from '@/ai/deviceCapabilities';
+import { AppState, Platform } from 'react-native';
+import {
+  refreshLocalDeviceResources,
+  scanLocalDevice,
+  type LocalDeviceCheck,
+  type LocalDeviceReport,
+} from '@/ai/deviceCapabilities';
 import {
   DEFAULT_SETTINGS,
   loadSettings,
@@ -42,7 +46,9 @@ const LocalDeviceContext = createContext<{
   refreshLocalDevice: () => void;
 }>({ localDevice: { state: 'idle' }, refreshLocalDevice: () => {} });
 
-export function useLocalDevice() { return useContext(LocalDeviceContext); }
+export function useLocalDevice() {
+  return useContext(LocalDeviceContext);
+}
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
@@ -55,20 +61,21 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const retryLoad = useCallback(() => {
     setLoadError(null);
-    setLoadAttempt(attempt => attempt + 1);
+    setLoadAttempt((attempt) => attempt + 1);
   }, []);
   const [localDevice, setLocalDevice] = useState<LocalDeviceCheck>({ state: 'idle' });
   const [deviceScan, setDeviceScan] = useState(0);
   const lastDeviceReport = useRef<LocalDeviceReport | null>(null);
   const refreshLocalDevice = useCallback(() => {
-    setLocalDevice(previous => previous.state === 'ready'
-      ? { state: 'ready', report: previous.report, refreshing: true }
-      : { state: 'checking' });
+    setLocalDevice((previous) =>
+      previous.state === 'ready'
+        ? { state: 'ready', report: previous.report, refreshing: true }
+        : { state: 'checking' }
+    );
     setDeviceScan((scan) => scan + 1);
   }, []);
 
   useEffect(() => {
-    // Never substitute unlocked defaults when saved security settings cannot be read.
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
@@ -88,18 +95,24 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       })
       .catch((error) => {
         if (__DEV__) console.warn('Unable to open saved settings:', error);
-        if (active) setLoadError('Your saved settings could not be opened. Try again to safely continue.');
+        if (active)
+          setLoadError(
+            'Your saved settings could not be opened. Try again to safely continue.'
+          );
       })
       .finally(() => clearTimeout(timer));
-    return () => { active = false; clearTimeout(timer); };
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [loadAttempt]);
 
-  // Hardware is scanned on selection; RAM/storage are sampled independently
-  // every two seconds in the foreground, without reinitializing GPU drivers.
+  // Probe Android hardware once and refresh RAM/storage in the foreground.
   useEffect(() => {
-    if (!ready || settings.provider !== 'local') return;
+    if (!ready || Platform.OS !== 'android') return;
     let active = true;
-    let foreground = AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
+    let foreground =
+      AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
     let busy = false;
     let queued = false;
     let report: LocalDeviceReport | null = lastDeviceReport.current;
@@ -107,10 +120,16 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     let timer: ReturnType<typeof setInterval> | undefined;
     const poll = async () => {
       if (!active || !foreground) return;
-      if (busy) { queued = true; return; }
+      if (busy) {
+        queued = true;
+        return;
+      }
       busy = true;
       try {
-        const latest = !scanHardware && report ? await refreshLocalDeviceResources(report) : await scanLocalDevice();
+        const latest =
+          !scanHardware && report
+            ? await refreshLocalDeviceResources(report)
+            : await scanLocalDevice();
         if (active && foreground) {
           report = latest;
           lastDeviceReport.current = latest;
@@ -119,67 +138,80 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (error) {
         if (active && foreground) {
-          const message = error instanceof Error ? error.message : 'Hardware check failed.';
-          setLocalDevice(report ? { state: 'ready', report, refreshError: message } : { state: 'error', message });
+          const message =
+            error instanceof Error ? error.message : 'Hardware check failed.';
+          setLocalDevice(
+            report
+              ? { state: 'ready', report, refreshError: message }
+              : { state: 'error', message }
+          );
         }
       } finally {
         busy = false;
-        if (queued) { queued = false; void poll(); }
+        if (queued) {
+          queued = false;
+          void poll();
+        }
       }
     };
     const start = () => {
       if (timer) clearInterval(timer);
       void poll();
-      timer = setInterval(() => void poll(), 2000);
+      timer = setInterval(() => void poll(), 5000);
     };
     if (foreground) start();
     const appState = AppState.addEventListener('change', (state) => {
       foreground = state === 'active';
       if (foreground) start();
-      else { if (timer) clearInterval(timer); timer = undefined; }
+      else {
+        if (timer) clearInterval(timer);
+        timer = undefined;
+      }
     });
-    let modelState = getModelStatus().state;
-    const unsubscribe = subscribeModelStatus((status) => {
-      if (modelState !== status.state) { modelState = status.state; void poll(); }
-    });
-    return () => { active = false; if (timer) clearInterval(timer); appState.remove(); unsubscribe(); };
-  }, [ready, settings.provider, deviceScan]);
+    return () => {
+      active = false;
+      if (timer) clearInterval(timer);
+      appState.remove();
+    };
+  }, [ready, deviceScan]);
 
-  // Serialize writes per key so rapid toggles cannot persist out of order.
-  // Security and explicit Save actions only take effect after durable storage succeeds.
   const update = useCallback(
     <K extends keyof Settings>(key: K, value: Settings[K]) => {
-      if (settingsRef.current[key] === value && !pendingWrites.current.has(key)) return Promise.resolve();
+      if (settingsRef.current[key] === value && !pendingWrites.current.has(key))
+        return Promise.resolve();
       const version = (writeVersions.current.get(key) ?? 0) + 1;
       writeVersions.current.set(key, version);
-      const durable = key === 'systemPrompt' || key === 'appLockEnabled' || key === 'appLockTimeout';
+      const durable =
+        key === 'systemPrompt' || key === 'appLockEnabled' || key === 'appLockTimeout';
       const apply = (next: Settings[K]) => {
         settingsRef.current = { ...settingsRef.current, [key]: next };
         setSettings(settingsRef.current);
       };
       if (!durable) apply(value);
-      if (key === 'provider' && value === 'local') setLocalDevice(previous => previous.state === 'ready'
-        ? { ...previous, refreshing: true, refreshError: undefined }
-        : { state: 'checking' });
       const preceding = pendingWrites.current.get(key) ?? Promise.resolve();
-      const saved = preceding.catch(() => {}).then(() => saveSetting(key, value)).then(() => {
-        persistedSettings.current = { ...persistedSettings.current, [key]: value };
-        if (durable) apply(value);
-      }).catch(error => {
-        if (!durable && writeVersions.current.get(key) === version) apply(persistedSettings.current[key]);
-        throw error;
-      }).finally(() => {
-        if (pendingWrites.current.get(key) === saved) pendingWrites.current.delete(key);
-      });
+      const saved = preceding
+        .catch(() => {})
+        .then(() => saveSetting(key, value))
+        .then(() => {
+          persistedSettings.current = { ...persistedSettings.current, [key]: value };
+          if (durable) apply(value);
+        })
+        .catch((error) => {
+          if (!durable && writeVersions.current.get(key) === version)
+            apply(persistedSettings.current[key]);
+          throw error;
+        })
+        .finally(() => {
+          if (pendingWrites.current.get(key) === saved) pendingWrites.current.delete(key);
+        });
       pendingWrites.current.set(key, saved);
-      // Preserve rejection for awaiting callers while handling fire-and-forget updates.
       saved.catch(() => console.warn(`Unable to save setting "${String(key)}".`));
       return saved;
-    }, []
+    },
+    []
   );
 
   const reset = useCallback(async () => {
-    // A failed erase must not be reported as success or remove the in-memory lock.
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       await Promise.race([
@@ -188,7 +220,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
           await resetSettings();
         })(),
         new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Error('Settings erase timed out. Please try again.')), 8000);
+          timer = setTimeout(
+            () => reject(new Error('Settings erase timed out. Please try again.')),
+            8000
+          );
         }),
       ]);
     } finally {
@@ -201,11 +236,19 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setLocalDevice({ state: 'idle' });
   }, []);
 
-  const settingsValue = useMemo(() => ({ settings, ready, loadError, retryLoad, update, reset }), [settings, ready, loadError, retryLoad, update, reset]);
-  const deviceValue = useMemo(() => ({ localDevice, refreshLocalDevice }), [localDevice, refreshLocalDevice]);
+  const settingsValue = useMemo(
+    () => ({ settings, ready, loadError, retryLoad, update, reset }),
+    [settings, ready, loadError, retryLoad, update, reset]
+  );
+  const deviceValue = useMemo(
+    () => ({ localDevice, refreshLocalDevice }),
+    [localDevice, refreshLocalDevice]
+  );
   return (
     <SettingsContext.Provider value={settingsValue}>
-      <LocalDeviceContext.Provider value={deviceValue}>{children}</LocalDeviceContext.Provider>
+      <LocalDeviceContext.Provider value={deviceValue}>
+        {children}
+      </LocalDeviceContext.Provider>
     </SettingsContext.Provider>
   );
 }

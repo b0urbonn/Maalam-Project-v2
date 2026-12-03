@@ -155,9 +155,9 @@ export default function ProfileScreen() {
           theme={theme}
         />
         <LinkRow
-          icon="sparkles-outline"
-          label="AI engine"
-          value={settings.provider === 'local' ? 'On-device' : 'Cloud'}
+          icon="shield-checkmark-outline"
+          label="Detector engine"
+          value="ScrollShield"
           onPress={() => router.push('/chat-settings' as Href)}
           theme={theme}
         />

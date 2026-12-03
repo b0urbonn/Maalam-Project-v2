@@ -30,7 +30,7 @@ import { SmoothPressable } from '@/components/SmoothPressable';
 import { analyzeContent, type ScanInput } from '@/detection/analyze';
 import { newId } from '@/db/client';
 import { insertScan } from '@/db/scans';
-import { useAiStatus } from '@/hooks/useAiStatus';
+import { useDetectorStatus } from '@/hooks/useAiStatus';
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
 import { useMonitorService } from '@/monitor/useMonitorService';
 import {
@@ -84,7 +84,7 @@ export default function ScanScreen() {
   const routeParams = useLocalSearchParams<{ attach?: string }>();
   const handledAttachment = useRef<string | null>(null);
   const { settings, update } = useSettings();
-  const { problem } = useAiStatus();
+  const { problem } = useDetectorStatus();
   const recorder = useVoiceRecorder();
   const monitorStatus = useMonitorService();
 
@@ -121,7 +121,6 @@ export default function ScanScreen() {
     transform: [{ translateY: (1 - stageProgress.get()) * 7 }],
   }));
 
-  const isLocal = settings.provider === 'local';
   const busy = running || recorder.recording;
 
   const currentStaged = selected === 'live' ? undefined : stagedMap[selected];
@@ -131,8 +130,7 @@ export default function ScanScreen() {
       : selected === 'text'
       ? !!currentStaged?.text?.trim()
       : !!currentStaged?.uri;
-  const isVideoRestricted = selected === 'video' && isLocal;
-  const canRun = selected === 'live' ? true : hasContent && !problem && !isVideoRestricted;
+  const canRun = selected === 'live' ? true : hasContent && !problem;
 
   const removeStaged = (kind: Kind) => {
     setStagedMap((prev) => {
@@ -310,7 +308,7 @@ export default function ScanScreen() {
         confidence: result.confidence,
         summary: result.summary,
         findings: croppedFindings,
-        provider: settings.provider,
+        provider: 'scrollshield',
         createdAt: Date.now(),
       });
       persisted = true;
@@ -328,7 +326,7 @@ export default function ScanScreen() {
   };
 
   const activeTabMeta = TABS.find((t) => t.kind === selected) ?? TABS[0];
-  const providerLabel = isLocal ? 'Gemma (Offline)' : 'Gemini Cloud';
+  const providerLabel = 'ScrollShield (On-Device)';
 
   return (
     <ScrollView
@@ -353,22 +351,22 @@ export default function ScanScreen() {
             ]}
           >
             <Ionicons
-              name={isLocal ? 'shield-checkmark' : 'sparkles'}
+              name="shield-checkmark"
               size={13}
-              color={isLocal ? theme.success : theme.tint}
+              color={theme.success}
             />
             <Text
               style={[
                 styles.enginePillText,
-                { color: isLocal ? theme.success : theme.tint },
+                { color: theme.success },
               ]}
             >
-              {isLocal ? 'On-Device' : 'Gemini'}
+              ScrollShield
             </Text>
           </SmoothPressable>
         </View>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          Inspect media or live video calls for deepfakes, AI generation, and defects.
+          Inspect media or live streams offline for deepfakes, AI video, scams, and phishing.
         </Text>
       </Animated.View>
 
@@ -621,26 +619,7 @@ export default function ScanScreen() {
         {/* VIDEO TAB */}
         {selected === 'video' && (
           <View>
-            {isVideoRestricted ? (
-              <View style={[styles.card, styles.emptyCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                <View style={[styles.iconCircle, { backgroundColor: theme.buttonSecondary }]}>
-                  <Ionicons name="videocam-off-outline" size={34} color={theme.warning} />
-                </View>
-                <Text style={[styles.cardTitle, { color: theme.text }]}>
-                  Video scan requires Cloud AI
-                </Text>
-                <Text style={[styles.cardDescription, { color: theme.textSecondary }]}>
-                  On-device Gemma AI handles images and text offline. Switch to Gemini Cloud AI to analyze video clips.
-                </Text>
-                <Button
-                  label="Switch to Cloud AI"
-                  icon="sparkles"
-                  variant="secondary"
-                  onPress={() => router.push('/chat-settings' as Href)}
-                  style={styles.cardCTA}
-                />
-              </View>
-            ) : !currentStaged?.uri ? (
+            {!currentStaged?.uri ? (
               <SmoothPressable
                 accessibilityRole="button"
                 accessibilityLabel="Choose video clip"
@@ -663,7 +642,7 @@ export default function ScanScreen() {
                   Select a video clip
                 </Text>
                 <Text style={[styles.cardDescription, { color: theme.textSecondary }]}>
-                  Upload an MP4, MOV, or WebM clip to check for face swaps, lip-sync mismatch, and synthetic drift.
+                  ScrollShield inspects MP4, MOV, or WebM clips offline for AI generation, face deepfakes, and spoken or caption scams.
                 </Text>
                 <View style={[styles.cardCTA, { backgroundColor: theme.buttonPrimary, opacity: busy ? 0.5 : 1 }]}>
                   <Ionicons name="videocam-outline" size={20} color="#FFFFFF" accessible={false} />
@@ -924,14 +903,12 @@ export default function ScanScreen() {
         {selected !== 'live' && (
           <View style={styles.privacyCaption}>
             <Ionicons
-              name={isLocal ? 'shield-checkmark-outline' : 'lock-closed-outline'}
+              name="shield-checkmark-outline"
               size={13}
               color={theme.textSecondary}
             />
             <Text style={[styles.privacyCaptionText, { color: theme.textSecondary }]}>
-              {isLocal
-                ? '100% on-device analysis · No data leaves this device'
-                : 'Secure Cloud AI analysis · Results saved locally'}
+              100% on-device ScrollShield analysis · No data leaves this device
             </Text>
           </View>
         )}

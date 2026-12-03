@@ -208,7 +208,7 @@ class MaalamMonitorService : AccessibilityService() {
   private fun loadConfig() {
     enabled = prefs.getBoolean("enabled", false)
     packages = prefs.getStringSet("packages", emptySet()) ?: emptySet()
-    minIntervalMs = prefs.getLong("minIntervalMs", 8000L).coerceAtLeast(3000L)
+    minIntervalMs = prefs.getLong("minIntervalMs", 2500L).coerceAtLeast(1500L)
     darkTheme = prefs.getBoolean("darkTheme", false)
     labels = try {
       val json = JSONObject(prefs.getString("labels", "{}") ?: "{}")

@@ -33,8 +33,8 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
+    "react-native-fast-tflite": "^3.0.1",
     "react-native-gesture-handler": "~2.32.0",
-    "react-native-litert-lm": "^0.7.0",
     "react-native-nitro-modules": "^0.37.1",
     "react-native-reanimated": "4.5.1",
     "react-native-safe-area-context": "~5.7.0",
@@ -54,6 +54,16 @@
     "start": "expo start",
     "android": "expo run:android",
     "lint": "expo lint"
+  },
+  "expo": {
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "exclude": [
+          "react-native-fast-tflite"
+        ],
+        "listUnknownPackages": false
+      }
+    }
   },
   "private": true
 }

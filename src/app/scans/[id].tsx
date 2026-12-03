@@ -50,7 +50,14 @@ export default function ScanResultScreen() {
   }
 
   const longText = (scan.text ?? '').split('\n').length > 8 || (scan.text ?? '').length > 500;
-  const providerLabel = scan.provider === 'local' ? 'Local AI' : scan.provider === 'cloud' ? 'Gemini' : scan.provider;
+  const providerLabel =
+    scan.provider === 'scrollshield'
+      ? 'ScrollShield'
+      : scan.provider === 'local'
+      ? 'Local AI'
+      : scan.provider === 'cloud'
+      ? 'Gemini'
+      : scan.provider;
 
   return (
     <ScrollView

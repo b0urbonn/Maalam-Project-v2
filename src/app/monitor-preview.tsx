@@ -20,7 +20,6 @@ import { useReduceMotion } from '@/components/AccessibilityPreferences';
 import { newId } from '@/db/client';
 import { insertDetection } from '@/db/detections';
 import type { MonitorFinding } from '@/monitor/native';
-import { useSettings } from '@/settings/SettingsContext';
 import { useTheme } from '@/theme';
 
 const FRAME_W = 360;
@@ -60,7 +59,6 @@ interface DemoResult {
 export default function MonitorPreviewScreen() {
   const theme = useTheme();
   const router = useRouter();
-  const { settings } = useSettings();
   const reduceMotion = useReduceMotion();
   const params = useLocalSearchParams<{ app?: string; autoScan?: string }>();
 
@@ -264,7 +262,7 @@ export default function MonitorPreviewScreen() {
         findings: demo.findings,
         screenshotUri: null,
         screenText: isVideoCall ? 'Incoming Live Video Call Stream' : DEMO_POSTS.map((p) => p.caption).join('\n'),
-        provider: settings.provider,
+        provider: 'scrollshield',
         createdAt: Date.now(),
       });
     } catch (e) {
@@ -277,7 +275,7 @@ export default function MonitorPreviewScreen() {
       if (barTimer.current) clearTimeout(barTimer.current);
       barTimer.current = setTimeout(() => setBarVisible(false), 5000);
     }, 1500);
-  }, [appLabel, isVideoCall, settings.provider]);
+  }, [appLabel, isVideoCall]);
 
   // Auto-trigger detection when launched via Live Scan
   useEffect(() => {

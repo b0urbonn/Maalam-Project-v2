@@ -18,4 +18,6 @@ dependencies {
   // HeadlessJsTaskService (MaalamScanTaskService) lives in React Android.
   implementation 'com.facebook.react:react-android'
   implementation 'org.opencv:opencv:4.12.0'
+  // Bundled on-device Latin OCR (English + Tagalog/Taglish + URLs, zero network download).
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
 }

@@ -44,10 +44,41 @@ export interface MonitorConfig {
   darkTheme: boolean;
 }
 
+export interface ExtractedImageSignals {
+  rgbBase64: string;
+  scrollClipBase64?: string | null;
+  ocrText: string;
+  urls: string[];
+  width: number;
+  height: number;
+}
+
+export interface ExtractedVideoSignals {
+  clipsBase64: string[];
+  keyframeBase64: string;
+  ocrText: string;
+  speechTranscript: string;
+  urls: string[];
+  durationMs: number;
+  syntheticAudioScore: number;
+  audioArtifacts: string[];
+}
+
+export interface ExtractedAudioSignals {
+  speechTranscript: string;
+  urls: string[];
+  durationMs: number;
+  syntheticAudioScore: number;
+  audioArtifacts: string[];
+}
+
 interface AppMonitorModule {
   captureScreenOnce?: () => Promise<string | null>;
   readClipboardText?: () => Promise<string>;
   cropDetectedRegions?: (uri: string, regions: DetectedRegion[]) => Promise<(string | null)[]>;
+  extractImageSignals?: (uri: string, includeOcr: boolean) => Promise<ExtractedImageSignals>;
+  extractVideoSignals?: (uri: string) => Promise<ExtractedVideoSignals>;
+  extractAudioSignals?: (uri: string) => Promise<ExtractedAudioSignals>;
   getInstalledApps(): Promise<InstalledApp[]>;
   launchApp(packageName: string): Promise<boolean>;
   isMonitorServiceEnabled(): boolean;
@@ -145,4 +176,25 @@ export async function readClipboardText(): Promise<string> {
 export async function captureScreenOnce(): Promise<string | null> {
   if (!native?.captureScreenOnce) throw new Error('This installed APK has no screen-capture button support. Install the updated APK, or attach a screenshot with Screenshot / image.');
   return native.captureScreenOnce();
+}
+
+export async function extractImageSignals(uri: string, includeOcr = true): Promise<ExtractedImageSignals> {
+  if (!native?.extractImageSignals) {
+    throw new Error('ScrollShield native frame extractor is unavailable. Rebuild the Android app.');
+  }
+  return native.extractImageSignals(uri, includeOcr);
+}
+
+export async function extractVideoSignals(uri: string): Promise<ExtractedVideoSignals> {
+  if (!native?.extractVideoSignals) {
+    throw new Error('ScrollShield native video extractor is unavailable. Rebuild the Android app.');
+  }
+  return native.extractVideoSignals(uri);
+}
+
+export async function extractAudioSignals(uri: string): Promise<ExtractedAudioSignals> {
+  if (!native?.extractAudioSignals) {
+    throw new Error('ScrollShield native audio extractor is unavailable. Rebuild the Android app.');
+  }
+  return native.extractAudioSignals(uri);
 }

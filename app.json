@@ -40,7 +40,12 @@
           "cameraPermission": false
         }
       ],
-      "react-native-litert-lm",
+      [
+        "react-native-fast-tflite",
+        {
+          "enableAndroidGpuLibraries": true
+        }
+      ],
       [
         "expo-build-properties",
         {
