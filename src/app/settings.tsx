@@ -307,6 +307,11 @@ export default function SettingsScreen() {
           onPress={() => router.push('/terms' as Href)}
           theme={theme}
         />
+        <LinkRow
+          label="Changelog"
+          onPress={() => router.push('/changelog' as Href)}
+          theme={theme}
+        />
       </Section>
 
       <Button label="Reset all data" icon="trash-outline" variant="destructiveSecondary" onPress={resetAllData} style={{ marginTop: 10 }} />

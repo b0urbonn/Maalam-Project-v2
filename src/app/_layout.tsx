@@ -156,6 +156,7 @@ function RootNavigator() {
           <Stack.Screen name="chat-settings" options={{ title: 'Detector & AI settings' }} />
           <Stack.Screen name="privacy" options={{ title: 'Privacy Policy' }} />
           <Stack.Screen name="terms" options={{ title: 'Terms & Conditions' }} />
+          <Stack.Screen name="changelog" options={{ title: 'Changelog' }} />
           <Stack.Screen name="protected-apps" options={{ title: 'Choose apps' }} />
           <Stack.Screen name="detections/[id]" options={{ title: 'Detection' }} />
           <Stack.Screen name="alerts" options={{ title: 'Alerts' }} />

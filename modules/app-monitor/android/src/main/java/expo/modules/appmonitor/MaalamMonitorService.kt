@@ -950,7 +950,7 @@ class MaalamMonitorService : AccessibilityService() {
     }
     flagActions.addView(tv("View result", 14f, accent, true).apply {
       setPadding(dp(8), dp(8), dp(8), dp(4))
-      setOnClickListener { dismissPopup(false); showPopup(result, autoDismissMs = 6000) }
+      setOnClickListener { dismissPopup(false); showPopup(result) }
       applyRipple(this)
     })
     (result["detectionId"] as? String)?.takeIf { it.isNotBlank() }?.let { id ->
@@ -1800,7 +1800,7 @@ class MaalamMonitorService : AccessibilityService() {
       }
       elevation = dp(8).toFloat()
       contentDescription = "Potential $verdict detected. Tap to view the report."
-      setOnClickListener { showPopup(result, autoDismissMs = 6000) }
+      setOnClickListener { showPopup(result) }
       addView(ImageView(this@MaalamMonitorService).apply {
         setImageDrawable(tintedIcon(R.drawable.ic_warning, Color.WHITE))
         scaleType = ImageView.ScaleType.FIT_CENTER
@@ -1891,7 +1891,7 @@ class MaalamMonitorService : AccessibilityService() {
     val headline = when (rawVerdict) {
       "ai_generated" -> "AI-generated content detected"
       "deepfake" -> "Deepfake / face manipulation detected"
-      "harmful" -> "Scam or harmful content detected"
+      "harmful" -> "Potential scam or harmful content"
       else -> "Suspicious content detected"
     }
     card.addView(text(headline, 15.5f, true, ink).apply { setPadding(0, dp(8), 0, 0) })
@@ -1919,6 +1919,15 @@ class MaalamMonitorService : AccessibilityService() {
     for (f in findings) {
       val label = "${f["label"] ?: "Finding"} · ${(f["category"] as? String)?.replace('_', ' ') ?: ""} · ${num(f["confidence"])}%"
       card.addView(text(label, 13.5f, true).apply { setPadding(0, dp(8), 0, 0) })
+      (f["evidence"] as? String)?.takeIf { it.isNotBlank() }?.let { ev ->
+        card.addView(text("Detected: \"$ev\"", 12f, true, accentColor()).apply {
+          setPadding(dp(8), dp(4), dp(8), dp(4))
+          background = GradientDrawable().apply {
+            cornerRadius = dp(6).toFloat()
+            setColor(flagSolid(rawVerdict).let { Color.argb(40, Color.red(it), Color.green(it), Color.blue(it)) })
+          }
+        })
+      }
       card.addView(text((f["description"] as? String) ?: "", 12.5f, color = sub))
       (f["cropUri"] as? String)?.let { uri ->
         runCatching {

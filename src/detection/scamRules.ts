@@ -120,6 +120,36 @@ function clampPct(prob: number): number {
   return Math.max(1, Math.min(99, Math.round(prob * 100)));
 }
 
+function truncateEvidence(s: string, max = 160): string {
+  const clean = s.replace(/\s+/g, ' ').trim();
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+}
+
+/** Returns the exact text that triggered a rule category: prefers the
+ *  matching OCR block (localized on screen), falls back to the matching
+ *  line/substring in the full extracted text. */
+function evidenceForCategory(
+  category: string,
+  blocks: OcrBlock[] | undefined,
+  text: string
+): string | undefined {
+  const rules = RULES.filter((r) => r.category === category);
+  if (!rules.length) return undefined;
+  for (const block of blocks ?? []) {
+    const t = block.text.trim();
+    if (t && rules.some((r) => r.re.test(t))) return truncateEvidence(t);
+  }
+  for (const line of (text || '').split('\n')) {
+    const t = line.trim();
+    if (t && rules.some((r) => r.re.test(t))) return truncateEvidence(t);
+  }
+  for (const rule of rules) {
+    const m = (text || '').match(rule.re);
+    if (m?.[0]) return truncateEvidence(m[0]);
+  }
+  return undefined;
+}
+
 /** Finds the first OCR block matching any rule in a category so the
  *  finding can point at the exact on-screen text that triggered it. */
 function regionForCategory(
@@ -169,6 +199,7 @@ export function scamRuleFindings(
       label: meta.label,
       confidence: clampPct(Math.min(1, weight)),
       description: meta.description,
+      evidence: evidenceForCategory(category, blocks, text),
       region: regionForCategory(category, blocks),
     });
   }
@@ -196,6 +227,7 @@ export function platformAiLabelFinding(
     confidence: 80,
     description:
       'The platform itself labels this content as AI-generated. This is an official platform disclosure — treat as a content warning, not a scam alert.',
+    evidence: evidenceForCategory('platform_ai_label', blocks, trimmed),
     region: regionForCategory('platform_ai_label', blocks),
   };
 }

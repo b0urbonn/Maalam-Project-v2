@@ -8,7 +8,7 @@ import { detectionsDir, insertDetection } from '@/db/detections';
 import { analyzeFrame, type MonitorFrame } from '@/detection/analyze';
 import { quickChat } from '@/detection/quickChat';
 import type { ChatMessage } from '@/ai';
-import { annotateDetectedRegions, reportQuickReply, reportResult, type MonitorFinding } from '@/monitor/native';
+import { annotateDetectedRegions, detectFaceRegions, reportQuickReply, reportResult, type MonitorFinding } from '@/monitor/native';
 import { loadSettings } from '@/settings/storage';
 
 export default async function maalamScanTask(
@@ -99,6 +99,21 @@ export default async function maalamScanTask(
       return;
     }
 
+    // Visual findings (deepfake / AI-generated people) have no text region —
+    // point them at the largest detected face so frame + crop mark the face.
+    const visualFindings = result.findings.filter(
+      (f) => (f.category === 'deepfake' || f.category === 'ai_generated') && !f.region
+    );
+    if (data.imageUri && visualFindings.length) {
+      const faces = await detectFaceRegions(data.imageUri).catch(() => [] as Awaited<ReturnType<typeof detectFaceRegions>>);
+      const face = faces[0];
+      if (face) {
+        for (const f of visualFindings) {
+          f.region = face;
+          if (!f.evidence) f.evidence = 'detected face region';
+        }
+      }
+    }
     croppedFindings = await cropFindingRegions(data.imageUri, result.findings);
     const localizedRegions = croppedFindings
       .map((f) => f.region)
@@ -136,7 +151,7 @@ export default async function maalamScanTask(
       detectionId,
       ...result,
       findings: croppedFindings,
-      annotatedUri: annotatedUri ?? undefined,
+      ...(annotatedUri ? { annotatedUri } : {}),
     });
   } catch (e) {
     console.warn('MaalamScan failed:', e);

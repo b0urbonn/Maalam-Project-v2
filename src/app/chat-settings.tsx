@@ -16,6 +16,7 @@ import {
   getScrollShieldEngine,
   supportsScrollShield,
 } from '@/ai/ScrollShieldEngine';
+import { AnimatedSwitch } from '@/components/AnimatedSwitch';
 import { Button } from '@/components/Button';
 import { Dropdown, type DropdownOption } from '@/components/Dropdown';
 import { LocalHardwareStatus } from '@/components/LocalHardwareStatus';
@@ -94,6 +95,8 @@ export default function ChatSettingsScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <ScrollShieldSection theme={theme} />
+
+      <CloudVerifierSection theme={theme} />
 
       <CloudChatbotSection theme={theme} />
 
@@ -260,6 +263,66 @@ function ScrollShieldSection({ theme }: { theme: Theme }) {
           theme={theme}
         />
       </View>
+    </Section>
+  );
+}
+
+/** Optional self-hosted vision model (Ollama) second opinion for flagged frames. */
+function CloudVerifierSection({ theme }: { theme: Theme }) {
+  const { settings, update } = useSettings();
+  const [endpointDraft, setEndpointDraft] = useState(settings.cloudEndpoint);
+  const [modelDraft, setModelDraft] = useState(settings.cloudModel);
+
+  return (
+    <Section title="Cloud AI Second Opinion (Self-Hosted)" theme={theme}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flex: 1, paddingRight: 12 }}>
+          <Text style={{ color: theme.text, fontSize: 15, fontWeight: '600' }}>
+            Vision model check
+          </Text>
+          <Text style={{ color: theme.textSecondary, fontSize: 13, marginTop: 2 }}>
+            Sends flagged frames to your own Ollama server on the same Wi-Fi
+            (e.g. MacBook). Catches scams the on-device models miss. Off =
+            100% on-device.
+          </Text>
+        </View>
+        <AnimatedSwitch
+          accessibilityLabel="Cloud AI second opinion"
+          value={settings.cloudVerifierEnabled}
+          onValueChange={(v) => void update('cloudVerifierEnabled', v)}
+          trackColor={{ false: theme.border, true: theme.buttonPrimary }}
+        />
+      </View>
+      {settings.cloudVerifierEnabled && (
+        <View style={{ marginTop: 10, gap: 10 }}>
+          <TextInput
+            style={[styles.input, { backgroundColor: theme.inputBackground, borderColor: theme.border, color: theme.text }]}
+            value={endpointDraft}
+            onChangeText={setEndpointDraft}
+            onBlur={() => void update('cloudEndpoint', endpointDraft.trim())}
+            placeholder="http://192.168.1.10:11434"
+            placeholderTextColor={theme.textSecondary}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+          />
+          <TextInput
+            style={[styles.input, { backgroundColor: theme.inputBackground, borderColor: theme.border, color: theme.text }]}
+            value={modelDraft}
+            onChangeText={setModelDraft}
+            onBlur={() => void update('cloudModel', modelDraft.trim())}
+            placeholder="qwen2.5vl:7b"
+            placeholderTextColor={theme.textSecondary}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <Text style={{ color: theme.textSecondary, fontSize: 12 }}>
+            Server must run Ollama (ollama serve). Phone and server need the
+            same Wi-Fi. First request after idle takes ~30–45 s while the
+            model loads.
+          </Text>
+        </View>
+      )}
     </Section>
   );
 }

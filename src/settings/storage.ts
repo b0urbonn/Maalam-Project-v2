@@ -21,6 +21,9 @@ const KEYS = {
   alertsSeenAt: 'alertsSeenAt',
   appLockEnabled: 'appLockEnabled',
   appLockTimeout: 'appLockTimeout',
+  cloudVerifierEnabled: 'cloudVerifierEnabled',
+  cloudEndpoint: 'cloudEndpoint',
+  cloudModel: 'cloudModel',
 } as const;
 
 export type AppLockTimeout = 'immediate' | '1m' | '5m';
@@ -62,6 +65,12 @@ export interface Settings {
   alertsSeenAt: number;
   appLockEnabled: boolean;
   appLockTimeout: AppLockTimeout;
+  /** Send flagged frames to a self-hosted vision model (e.g. Ollama on LAN)
+   *  for a second opinion. Off by default; 100% on-device when disabled. */
+  cloudVerifierEnabled: boolean;
+  /** Base URL of the Ollama-compatible server, e.g. http://192.168.1.10:11434 */
+  cloudEndpoint: string;
+  cloudModel: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -80,6 +89,9 @@ export const DEFAULT_SETTINGS: Settings = {
   alertsSeenAt: 0,
   appLockEnabled: false,
   appLockTimeout: 'immediate',
+  cloudVerifierEnabled: false,
+  cloudEndpoint: 'http://192.168.1.193:11434',
+  cloudModel: 'qwen2.5vl:7b',
 };
 
 export async function loadSettings(): Promise<Settings> {
@@ -97,6 +109,9 @@ export async function loadSettings(): Promise<Settings> {
     alertsSeenAt,
     appLockEnabled,
     appLockTimeout,
+    cloudVerifierEnabled,
+    cloudEndpoint,
+    cloudModel,
     apiKey,
   ] = await Promise.all([
     Storage.getItem(KEYS.geminiModel),
@@ -112,6 +127,9 @@ export async function loadSettings(): Promise<Settings> {
     Storage.getItem(KEYS.alertsSeenAt),
     Storage.getItem(KEYS.appLockEnabled),
     Storage.getItem(KEYS.appLockTimeout),
+    Storage.getItem(KEYS.cloudVerifierEnabled),
+    Storage.getItem(KEYS.cloudEndpoint),
+    Storage.getItem(KEYS.cloudModel),
     Platform.OS === 'web'
       ? Promise.resolve(
           typeof sessionStorage === 'undefined'
@@ -142,6 +160,9 @@ export async function loadSettings(): Promise<Settings> {
       appLockTimeout === '1m' || appLockTimeout === '5m'
         ? appLockTimeout
         : 'immediate',
+    cloudVerifierEnabled: cloudVerifierEnabled === 'true',
+    cloudEndpoint: cloudEndpoint?.trim() || DEFAULT_SETTINGS.cloudEndpoint,
+    cloudModel: cloudModel?.trim() || DEFAULT_SETTINGS.cloudModel,
   };
 }
 
@@ -190,6 +211,12 @@ export async function saveSetting<K extends keyof Settings>(
       return Storage.setItemAsync(KEYS.appLockEnabled, String(value));
     case 'appLockTimeout':
       return Storage.setItemAsync(KEYS.appLockTimeout, value as string);
+    case 'cloudVerifierEnabled':
+      return Storage.setItemAsync(KEYS.cloudVerifierEnabled, String(value));
+    case 'cloudEndpoint':
+      return Storage.setItemAsync(KEYS.cloudEndpoint, value as string);
+    case 'cloudModel':
+      return Storage.setItemAsync(KEYS.cloudModel, value as string);
   }
 }
 

@@ -1,6 +1,6 @@
 {
-  "schema_version": "2.1",
-  "generated_at_utc": "2026-12-04T05:08:35Z",
+  "schema_version": "2.2",
+  "generated_at_utc": "2026-12-04T09:07:32Z",
   "target_runtime": "react-native-fast-tflite (TFLITE_BUILTINS only, zero Flex ops)",
   "stage1_classes": [
     "Real",
@@ -15,20 +15,22 @@
     "Social_Engineering_Manipulation"
   ],
   "combined_bundle_size_mb": {
-    "fp16": 5.151,
-    "int8": 2.85
+    "fp16": 15.882,
+    "int8": 8.726
   },
   "budgets_compliance": {
-    "fp16_total_mb": 5.151,
-    "stage1_fp16_cpu_2thread_ms": 15.63,
+    "fp16_total_mb": 15.882,
+    "stage1_fp16_cpu_2thread_ms": 47.65,
     "stage2_fp16_cpu_2thread_ms": 2.69,
     "stage2_is_text_only": true,
-    "all_builtin_ops_only": true
+    "all_builtin_ops_only": true,
+    "int8_total_mb": 8.726,
+    "stage1_int8_cpu_2thread_ms": 39.26
   },
   "stage1_detector": {
     "model_name": "scrollshield_stage1_detector",
-    "version": "v3_social_ai_and_filters",
-    "architecture": "MobileNetV3-Small + SRM 5x5 high-pass residual (Avg+Max) + 1st/2nd-order temporal flicker head (Avg+Max)",
+    "version": "v4_efficientnetv2_b0_social_ai_and_filters",
+    "architecture": "EfficientNetV2-B0 (Fused-MBConv) + SRM 5x5 high-pass residual (Avg+Max) + 1st/2nd-order temporal flicker head (Avg+Max)",
     "classes": [
       "Real",
       "AI_Generated_Video",
@@ -40,7 +42,9 @@
       "T": 4,
       "sample_fps": 8,
       "scene_cut_mad_thumb48_gray": 28.0,
-      "reset_policy": "refill_with_new_frame"
+      "reset_policy": "refill_with_new_frame",
+      "recommended_scan_interval_ms": 1000,
+      "recommended_app_preprocessing": "strip top/bottom bars -> 1:1 viewport crop; if ML Kit face detected, also run 1.55x square face crop"
     },
     "trigger_classes_for_stage2": [
       "AI_Generated_Video",
@@ -51,14 +55,14 @@
       "NonVideo_UI_Scroll"
     ],
     "logit_calibration_bias": [
-      0.4,
       0.5,
-      0.1,
+      0.05,
+      0.3,
       0.0
     ],
     "fp16": {
       "file": "scrollshield_stage1_detector_fp16.tflite",
-      "size_mb": 3.065,
+      "size_mb": 13.796,
       "io": {
         "inputs": [
           {
@@ -93,7 +97,7 @@
         "DEPTHWISE_CONV_2D",
         "DEQUANTIZE",
         "FULLY_CONNECTED",
-        "HARD_SWISH",
+        "LOGISTIC",
         "MAXIMUM",
         "MEAN",
         "MINIMUM",
@@ -105,71 +109,71 @@
         "SUB"
       ],
       "flex_ops_detected": false,
-      "cpu_2thread_latency_ms": 15.63,
-      "cpu_2thread_p90_ms": 15.9,
-      "tflite_test_acc": 0.8725,
+      "cpu_2thread_latency_ms": 47.65,
+      "cpu_2thread_p90_ms": 48.51,
+      "tflite_test_acc": 0.8621,
       "tflite_test": {
-        "accuracy": 0.8725,
-        "macro_recall": 0.8766,
-        "macro_f1": 0.8725,
+        "accuracy": 0.8621,
+        "macro_recall": 0.8572,
+        "macro_f1": 0.8591,
         "target_cohorts": {
-          "new_social_ai_recall": 0.8699,
+          "new_social_ai_recall": 0.8562,
           "new_social_ai_support": 292,
-          "beauty_filtered_real_acc": 0.9519,
+          "beauty_filtered_real_acc": 0.9712,
           "beauty_filtered_real_support": 104,
-          "tiktok_screenrec_real_acc": 0.781,
+          "tiktok_screenrec_real_acc": 0.9143,
           "tiktok_screenrec_real_support": 105,
           "ui_scroll_recall": 0.9873
         },
         "per_class": {
           "Real": {
-            "precision": 0.8499,
-            "recall": 0.8078,
-            "f1": 0.8283,
+            "precision": 0.8062,
+            "recall": 0.8243,
+            "f1": 0.8151,
             "support": 666
           },
           "AI_Generated_Video": {
-            "precision": 0.9115,
-            "recall": 0.9167,
-            "f1": 0.9141,
+            "precision": 0.9148,
+            "recall": 0.9148,
+            "f1": 0.9148,
             "support": 528
           },
           "Face_Deepfake": {
-            "precision": 0.7194,
-            "recall": 0.7945,
-            "f1": 0.7551,
+            "precision": 0.734,
+            "recall": 0.7025,
+            "f1": 0.7179,
             "support": 326
           },
           "NonVideo_UI_Scroll": {
-            "precision": 0.9974,
+            "precision": 0.9898,
             "recall": 0.9873,
-            "f1": 0.9923,
+            "f1": 0.9886,
             "support": 394
           }
         },
         "confusion_matrix": [
           [
-            538,
-            35,
-            93,
+            549,
+            38,
+            79,
             0
           ],
           [
-            36,
-            484,
-            8,
-            0
-          ],
-          [
-            58,
-            8,
-            259,
+            41,
+            483,
+            3,
             1
           ],
           [
-            1,
-            4,
+            91,
+            3,
+            229,
+            3
+          ],
+          [
             0,
+            4,
+            1,
             389
           ]
         ],
@@ -177,10 +181,10 @@
           "ai_Veo3_1": {
             "n": 18,
             "label": "AI_Generated_Video",
-            "acc": 1.0,
+            "acc": 0.9444,
             "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 18,
+              "Real": 1,
+              "AI_Generated_Video": 17,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -199,22 +203,22 @@
           "ai_animatediff": {
             "n": 10,
             "label": "AI_Generated_Video",
-            "acc": 0.8,
+            "acc": 0.9,
             "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 8,
-              "Face_Deepfake": 2,
+              "Real": 1,
+              "AI_Generated_Video": 9,
+              "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
           },
           "ai_avatar_echomimic": {
             "n": 20,
             "label": "AI_Generated_Video",
-            "acc": 0.75,
+            "acc": 0.95,
             "pred_dist": {
-              "Real": 4,
-              "AI_Generated_Video": 15,
-              "Face_Deepfake": 1,
+              "Real": 1,
+              "AI_Generated_Video": 19,
+              "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -265,10 +269,10 @@
           "ai_i2v_dynamicrafter": {
             "n": 10,
             "label": "AI_Generated_Video",
-            "acc": 0.8,
+            "acc": 0.6,
             "pred_dist": {
-              "Real": 2,
-              "AI_Generated_Video": 8,
+              "Real": 4,
+              "AI_Generated_Video": 6,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -276,10 +280,10 @@
           "ai_i2v_hailuo02": {
             "n": 16,
             "label": "AI_Generated_Video",
-            "acc": 0.875,
+            "acc": 1.0,
             "pred_dist": {
-              "Real": 2,
-              "AI_Generated_Video": 14,
+              "Real": 0,
+              "AI_Generated_Video": 16,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -287,10 +291,10 @@
           "ai_i2v_hunyuan": {
             "n": 8,
             "label": "AI_Generated_Video",
-            "acc": 1.0,
+            "acc": 0.75,
             "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 8,
+              "Real": 2,
+              "AI_Generated_Video": 6,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -298,15 +302,37 @@
           "ai_i2v_ltx2": {
             "n": 6,
             "label": "AI_Generated_Video",
-            "acc": 1.0,
+            "acc": 0.5,
+            "pred_dist": {
+              "Real": 2,
+              "AI_Generated_Video": 3,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 1
+            }
+          },
+          "ai_i2v_marey": {
+            "n": 14,
+            "label": "AI_Generated_Video",
+            "acc": 0.9286,
             "pred_dist": {
               "Real": 0,
-              "AI_Generated_Video": 6,
+              "AI_Generated_Video": 13,
+              "Face_Deepfake": 1,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_runway_gen4": {
+            "n": 12,
+            "label": "AI_Generated_Video",
+            "acc": 0.8333,
+            "pred_dist": {
+              "Real": 2,
+              "AI_Generated_Video": 10,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
           },
-          "ai_i2v_marey": {
+          "ai_i2v_seedance": {
             "n": 14,
             "label": "AI_Generated_Video",
             "acc": 0.9286,
@@ -317,35 +343,13 @@
               "NonVideo_UI_Scroll": 0
             }
           },
-          "ai_i2v_runway_gen4": {
-            "n": 12,
-            "label": "AI_Generated_Video",
-            "acc": 0.9167,
-            "pred_dist": {
-              "Real": 1,
-              "AI_Generated_Video": 11,
-              "Face_Deepfake": 0,
-              "NonVideo_UI_Scroll": 0
-            }
-          },
-          "ai_i2v_seedance": {
-            "n": 14,
-            "label": "AI_Generated_Video",
-            "acc": 1.0,
-            "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 14,
-              "Face_Deepfake": 0,
-              "NonVideo_UI_Scroll": 0
-            }
-          },
           "ai_i2v_wan22": {
             "n": 6,
             "label": "AI_Generated_Video",
-            "acc": 0.8333,
+            "acc": 0.6667,
             "pred_dist": {
-              "Real": 1,
-              "AI_Generated_Video": 5,
+              "Real": 2,
+              "AI_Generated_Video": 4,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -353,10 +357,10 @@
           "ai_kling": {
             "n": 16,
             "label": "AI_Generated_Video",
-            "acc": 0.8125,
+            "acc": 0.875,
             "pred_dist": {
-              "Real": 3,
-              "AI_Generated_Video": 13,
+              "Real": 2,
+              "AI_Generated_Video": 14,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -366,9 +370,9 @@
             "label": "AI_Generated_Video",
             "acc": 0.8571,
             "pred_dist": {
-              "Real": 2,
+              "Real": 3,
               "AI_Generated_Video": 24,
-              "Face_Deepfake": 2,
+              "Face_Deepfake": 1,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -397,10 +401,10 @@
           "ai_pika": {
             "n": 15,
             "label": "AI_Generated_Video",
-            "acc": 0.9333,
+            "acc": 1.0,
             "pred_dist": {
-              "Real": 1,
-              "AI_Generated_Video": 14,
+              "Real": 0,
+              "AI_Generated_Video": 15,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -430,10 +434,10 @@
           "ai_runway_deepact": {
             "n": 6,
             "label": "AI_Generated_Video",
-            "acc": 1.0,
+            "acc": 0.8333,
             "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 6,
+              "Real": 1,
+              "AI_Generated_Video": 5,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -463,10 +467,10 @@
           "ai_social_hud": {
             "n": 36,
             "label": "AI_Generated_Video",
-            "acc": 0.8056,
+            "acc": 0.75,
             "pred_dist": {
-              "Real": 6,
-              "AI_Generated_Video": 29,
+              "Real": 8,
+              "AI_Generated_Video": 27,
               "Face_Deepfake": 1,
               "NonVideo_UI_Scroll": 0
             }
@@ -496,10 +500,10 @@
           "ai_veo2": {
             "n": 18,
             "label": "AI_Generated_Video",
-            "acc": 0.9444,
+            "acc": 1.0,
             "pred_dist": {
-              "Real": 1,
-              "AI_Generated_Video": 17,
+              "Real": 0,
+              "AI_Generated_Video": 18,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -518,11 +522,11 @@
           "ai_videopoet": {
             "n": 10,
             "label": "AI_Generated_Video",
-            "acc": 0.6,
+            "acc": 0.7,
             "pred_dist": {
-              "Real": 2,
-              "AI_Generated_Video": 6,
-              "Face_Deepfake": 2,
+              "Real": 3,
+              "AI_Generated_Video": 7,
+              "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -540,11 +544,11 @@
           "df_celeb_synth": {
             "n": 93,
             "label": "Face_Deepfake",
-            "acc": 0.8387,
+            "acc": 0.6559,
             "pred_dist": {
-              "Real": 15,
+              "Real": 32,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 78,
+              "Face_Deepfake": 61,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -562,55 +566,55 @@
           "df_ff_face2face": {
             "n": 10,
             "label": "Face_Deepfake",
-            "acc": 0.9,
+            "acc": 0.4,
             "pred_dist": {
-              "Real": 1,
+              "Real": 6,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 9,
+              "Face_Deepfake": 4,
               "NonVideo_UI_Scroll": 0
             }
           },
           "df_ff_faceshifter": {
             "n": 4,
             "label": "Face_Deepfake",
-            "acc": 1.0,
+            "acc": 0.75,
             "pred_dist": {
-              "Real": 0,
+              "Real": 1,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 4,
+              "Face_Deepfake": 3,
               "NonVideo_UI_Scroll": 0
             }
           },
           "df_ff_faceswap": {
             "n": 8,
             "label": "Face_Deepfake",
-            "acc": 0.875,
+            "acc": 0.75,
             "pred_dist": {
-              "Real": 1,
+              "Real": 2,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 7,
+              "Face_Deepfake": 6,
               "NonVideo_UI_Scroll": 0
             }
           },
           "df_ff_neuraltextures": {
             "n": 14,
             "label": "Face_Deepfake",
-            "acc": 0.5,
+            "acc": 0.7143,
             "pred_dist": {
-              "Real": 7,
+              "Real": 4,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 7,
+              "Face_Deepfake": 10,
               "NonVideo_UI_Scroll": 0
             }
           },
           "df_google_dfd": {
             "n": 99,
             "label": "Face_Deepfake",
-            "acc": 0.8889,
+            "acc": 0.798,
             "pred_dist": {
-              "Real": 7,
-              "AI_Generated_Video": 4,
-              "Face_Deepfake": 88,
+              "Real": 20,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 79,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -620,106 +624,106 @@
             "acc": 0.4643,
             "pred_dist": {
               "Real": 10,
-              "AI_Generated_Video": 4,
+              "AI_Generated_Video": 2,
               "Face_Deepfake": 13,
-              "NonVideo_UI_Scroll": 1
+              "NonVideo_UI_Scroll": 3
             }
           },
           "df_roop_swap": {
             "n": 12,
             "label": "Face_Deepfake",
-            "acc": 0.6667,
+            "acc": 0.75,
             "pred_dist": {
-              "Real": 4,
+              "Real": 3,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 8,
+              "Face_Deepfake": 9,
               "NonVideo_UI_Scroll": 0
             }
           },
           "df_wav2lip": {
             "n": 30,
             "label": "Face_Deepfake",
-            "acc": 0.8333,
+            "acc": 0.9,
             "pred_dist": {
-              "Real": 5,
+              "Real": 3,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 25,
+              "Face_Deepfake": 27,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_beauty_filtered": {
             "n": 104,
             "label": "Real",
-            "acc": 0.9519,
+            "acc": 0.9712,
             "pred_dist": {
-              "Real": 99,
-              "AI_Generated_Video": 2,
-              "Face_Deepfake": 3,
+              "Real": 101,
+              "AI_Generated_Video": 1,
+              "Face_Deepfake": 2,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_celeb": {
             "n": 36,
             "label": "Real",
-            "acc": 0.6111,
+            "acc": 0.6667,
             "pred_dist": {
-              "Real": 22,
+              "Real": 24,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 14,
+              "Face_Deepfake": 12,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_celebv_talking": {
             "n": 32,
             "label": "Real",
-            "acc": 0.875,
+            "acc": 0.8438,
             "pred_dist": {
-              "Real": 28,
+              "Real": 27,
               "AI_Generated_Video": 1,
-              "Face_Deepfake": 3,
+              "Face_Deepfake": 4,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_deepaction_pexels": {
             "n": 12,
             "label": "Real",
-            "acc": 0.5833,
+            "acc": 0.3333,
             "pred_dist": {
-              "Real": 7,
-              "AI_Generated_Video": 5,
-              "Face_Deepfake": 0,
+              "Real": 4,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 4,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_dfd": {
             "n": 39,
             "label": "Real",
-            "acc": 0.7436,
+            "acc": 0.8205,
             "pred_dist": {
-              "Real": 29,
-              "AI_Generated_Video": 1,
-              "Face_Deepfake": 9,
+              "Real": 32,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 7,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_ff_orig": {
             "n": 38,
             "label": "Real",
-            "acc": 0.4474,
+            "acc": 0.5263,
             "pred_dist": {
-              "Real": 17,
+              "Real": 20,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 21,
+              "Face_Deepfake": 18,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_motovlog": {
             "n": 20,
             "label": "Real",
-            "acc": 1.0,
+            "acc": 0.95,
             "pred_dist": {
-              "Real": 20,
-              "AI_Generated_Video": 0,
+              "Real": 19,
+              "AI_Generated_Video": 1,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -749,44 +753,44 @@
           "real_talking_head": {
             "n": 32,
             "label": "Real",
-            "acc": 0.875,
+            "acc": 0.8438,
             "pred_dist": {
-              "Real": 28,
-              "AI_Generated_Video": 1,
-              "Face_Deepfake": 3,
+              "Real": 27,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 5,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_tiktok_screenrec": {
             "n": 105,
             "label": "Real",
-            "acc": 0.781,
+            "acc": 0.9143,
             "pred_dist": {
-              "Real": 82,
-              "AI_Generated_Video": 4,
-              "Face_Deepfake": 19,
+              "Real": 96,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 3,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_ucf101": {
             "n": 50,
             "label": "Real",
-            "acc": 0.92,
+            "acc": 0.88,
             "pred_dist": {
-              "Real": 46,
-              "AI_Generated_Video": 2,
-              "Face_Deepfake": 2,
+              "Real": 44,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_videocall_asian": {
             "n": 12,
             "label": "Real",
-            "acc": 1.0,
+            "acc": 0.9167,
             "pred_dist": {
-              "Real": 12,
+              "Real": 11,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 0,
+              "Face_Deepfake": 1,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -818,8 +822,8 @@
             "acc": 0.8382,
             "pred_dist": {
               "Real": 57,
-              "AI_Generated_Video": 4,
-              "Face_Deepfake": 7,
+              "AI_Generated_Video": 1,
+              "Face_Deepfake": 10,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -914,10 +918,10 @@
           "reenc_ai_veo2": {
             "n": 8,
             "label": "AI_Generated_Video",
-            "acc": 0.75,
+            "acc": 1.0,
             "pred_dist": {
-              "Real": 2,
-              "AI_Generated_Video": 6,
+              "Real": 0,
+              "AI_Generated_Video": 8,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -958,54 +962,54 @@
           "reenc_df_celeb": {
             "n": 22,
             "label": "Face_Deepfake",
-            "acc": 0.6364,
+            "acc": 0.5,
             "pred_dist": {
-              "Real": 8,
-              "AI_Generated_Video": 0,
-              "Face_Deepfake": 14,
+              "Real": 10,
+              "AI_Generated_Video": 1,
+              "Face_Deepfake": 11,
               "NonVideo_UI_Scroll": 0
             }
           },
           "reenc_real_celeb": {
             "n": 14,
             "label": "Real",
-            "acc": 0.6429,
+            "acc": 0.7143,
             "pred_dist": {
-              "Real": 9,
+              "Real": 10,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 5,
+              "Face_Deepfake": 4,
               "NonVideo_UI_Scroll": 0
             }
           },
           "reenc_real_dfd": {
             "n": 14,
             "label": "Real",
-            "acc": 0.9286,
+            "acc": 0.8571,
             "pred_dist": {
-              "Real": 13,
-              "AI_Generated_Video": 1,
-              "Face_Deepfake": 0,
+              "Real": 12,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 2,
               "NonVideo_UI_Scroll": 0
             }
           },
           "reenc_real_pexels": {
             "n": 8,
             "label": "Real",
-            "acc": 0.0,
+            "acc": 0.125,
             "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 4,
-              "Face_Deepfake": 4,
+              "Real": 1,
+              "AI_Generated_Video": 5,
+              "Face_Deepfake": 2,
               "NonVideo_UI_Scroll": 0
             }
           },
           "reenc_real_ucf101": {
             "n": 20,
             "label": "Real",
-            "acc": 0.95,
+            "acc": 0.8,
             "pred_dist": {
-              "Real": 19,
-              "AI_Generated_Video": 1,
+              "Real": 16,
+              "AI_Generated_Video": 4,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -1013,11 +1017,11 @@
           "reenc_real_youtube": {
             "n": 12,
             "label": "Real",
-            "acc": 0.9167,
+            "acc": 0.75,
             "pred_dist": {
-              "Real": 11,
+              "Real": 9,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 1,
+              "Face_Deepfake": 3,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -1026,9 +1030,9 @@
             "label": "NonVideo_UI_Scroll",
             "acc": 0.9873,
             "pred_dist": {
-              "Real": 1,
+              "Real": 0,
               "AI_Generated_Video": 4,
-              "Face_Deepfake": 0,
+              "Face_Deepfake": 1,
               "NonVideo_UI_Scroll": 389
             }
           }
@@ -1037,7 +1041,7 @@
     },
     "int8": {
       "file": "scrollshield_stage1_detector_int8.tflite",
-      "size_mb": 1.701,
+      "size_mb": 7.577,
       "io": {
         "inputs": [
           {
@@ -1071,7 +1075,7 @@
         "CONV_2D",
         "DEPTHWISE_CONV_2D",
         "FULLY_CONNECTED",
-        "HARD_SWISH",
+        "LOGISTIC",
         "MAXIMUM",
         "MEAN",
         "MINIMUM",
@@ -1083,71 +1087,71 @@
         "SUB"
       ],
       "flex_ops_detected": false,
-      "cpu_2thread_latency_ms": 16.18,
-      "cpu_2thread_p90_ms": 16.67,
-      "tflite_test_acc": 0.8668,
+      "cpu_2thread_latency_ms": 39.26,
+      "cpu_2thread_p90_ms": 39.64,
+      "tflite_test_acc": 0.8605,
       "tflite_test": {
-        "accuracy": 0.8668,
-        "macro_recall": 0.8676,
-        "macro_f1": 0.8651,
+        "accuracy": 0.8605,
+        "macro_recall": 0.8563,
+        "macro_f1": 0.8576,
         "target_cohorts": {
-          "new_social_ai_recall": 0.9041,
+          "new_social_ai_recall": 0.8527,
           "new_social_ai_support": 292,
-          "beauty_filtered_real_acc": 0.9615,
+          "beauty_filtered_real_acc": 0.9712,
           "beauty_filtered_real_support": 104,
-          "tiktok_screenrec_real_acc": 0.7714,
+          "tiktok_screenrec_real_acc": 0.9143,
           "tiktok_screenrec_real_support": 105,
           "ui_scroll_recall": 0.9898
         },
         "per_class": {
           "Real": {
-            "precision": 0.8466,
-            "recall": 0.7958,
-            "f1": 0.8204,
+            "precision": 0.8053,
+            "recall": 0.8198,
+            "f1": 0.8125,
             "support": 666
           },
           "AI_Generated_Video": {
-            "precision": 0.8779,
-            "recall": 0.9394,
-            "f1": 0.9076,
+            "precision": 0.9163,
+            "recall": 0.9129,
+            "f1": 0.9146,
             "support": 528
           },
           "Face_Deepfake": {
-            "precision": 0.7319,
-            "recall": 0.7454,
-            "f1": 0.7386,
+            "precision": 0.7247,
+            "recall": 0.7025,
+            "f1": 0.7134,
             "support": 326
           },
           "NonVideo_UI_Scroll": {
-            "precision": 0.9974,
+            "precision": 0.9898,
             "recall": 0.9898,
-            "f1": 0.9936,
+            "f1": 0.9898,
             "support": 394
           }
         },
         "confusion_matrix": [
           [
-            530,
-            56,
-            80,
+            546,
+            38,
+            82,
             0
           ],
           [
-            23,
-            496,
-            9,
-            0
-          ],
-          [
-            73,
-            9,
-            243,
+            41,
+            482,
+            4,
             1
           ],
           [
+            91,
+            3,
+            229,
+            3
+          ],
+          [
             0,
-            4,
-            0,
+            3,
+            1,
             390
           ]
         ],
@@ -1155,10 +1159,10 @@
           "ai_Veo3_1": {
             "n": 18,
             "label": "AI_Generated_Video",
-            "acc": 1.0,
+            "acc": 0.9444,
             "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 18,
+              "Real": 1,
+              "AI_Generated_Video": 17,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -1177,22 +1181,22 @@
           "ai_animatediff": {
             "n": 10,
             "label": "AI_Generated_Video",
-            "acc": 0.8,
+            "acc": 0.9,
             "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 8,
-              "Face_Deepfake": 2,
+              "Real": 1,
+              "AI_Generated_Video": 9,
+              "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
           },
           "ai_avatar_echomimic": {
             "n": 20,
             "label": "AI_Generated_Video",
-            "acc": 0.75,
+            "acc": 0.9,
             "pred_dist": {
-              "Real": 4,
-              "AI_Generated_Video": 15,
-              "Face_Deepfake": 1,
+              "Real": 2,
+              "AI_Generated_Video": 18,
+              "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -1243,10 +1247,10 @@
           "ai_i2v_dynamicrafter": {
             "n": 10,
             "label": "AI_Generated_Video",
-            "acc": 0.8,
+            "acc": 0.6,
             "pred_dist": {
-              "Real": 2,
-              "AI_Generated_Video": 8,
+              "Real": 4,
+              "AI_Generated_Video": 6,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -1265,10 +1269,10 @@
           "ai_i2v_hunyuan": {
             "n": 8,
             "label": "AI_Generated_Video",
-            "acc": 1.0,
+            "acc": 0.75,
             "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 8,
+              "Real": 2,
+              "AI_Generated_Video": 6,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -1276,15 +1280,37 @@
           "ai_i2v_ltx2": {
             "n": 6,
             "label": "AI_Generated_Video",
-            "acc": 1.0,
+            "acc": 0.5,
+            "pred_dist": {
+              "Real": 2,
+              "AI_Generated_Video": 3,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 1
+            }
+          },
+          "ai_i2v_marey": {
+            "n": 14,
+            "label": "AI_Generated_Video",
+            "acc": 0.9286,
             "pred_dist": {
               "Real": 0,
-              "AI_Generated_Video": 6,
+              "AI_Generated_Video": 13,
+              "Face_Deepfake": 1,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_runway_gen4": {
+            "n": 12,
+            "label": "AI_Generated_Video",
+            "acc": 0.8333,
+            "pred_dist": {
+              "Real": 2,
+              "AI_Generated_Video": 10,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
           },
-          "ai_i2v_marey": {
+          "ai_i2v_seedance": {
             "n": 14,
             "label": "AI_Generated_Video",
             "acc": 0.9286,
@@ -1295,35 +1321,13 @@
               "NonVideo_UI_Scroll": 0
             }
           },
-          "ai_i2v_runway_gen4": {
-            "n": 12,
-            "label": "AI_Generated_Video",
-            "acc": 1.0,
-            "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 12,
-              "Face_Deepfake": 0,
-              "NonVideo_UI_Scroll": 0
-            }
-          },
-          "ai_i2v_seedance": {
-            "n": 14,
-            "label": "AI_Generated_Video",
-            "acc": 1.0,
-            "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 14,
-              "Face_Deepfake": 0,
-              "NonVideo_UI_Scroll": 0
-            }
-          },
           "ai_i2v_wan22": {
             "n": 6,
             "label": "AI_Generated_Video",
-            "acc": 1.0,
+            "acc": 0.6667,
             "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 6,
+              "Real": 2,
+              "AI_Generated_Video": 4,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -1331,10 +1335,10 @@
           "ai_kling": {
             "n": 16,
             "label": "AI_Generated_Video",
-            "acc": 0.8125,
+            "acc": 0.875,
             "pred_dist": {
-              "Real": 3,
-              "AI_Generated_Video": 13,
+              "Real": 2,
+              "AI_Generated_Video": 14,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -1342,11 +1346,11 @@
           "ai_luma": {
             "n": 28,
             "label": "AI_Generated_Video",
-            "acc": 0.8929,
+            "acc": 0.8214,
             "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 25,
-              "Face_Deepfake": 3,
+              "Real": 3,
+              "AI_Generated_Video": 23,
+              "Face_Deepfake": 2,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -1375,10 +1379,10 @@
           "ai_pika": {
             "n": 15,
             "label": "AI_Generated_Video",
-            "acc": 0.9333,
+            "acc": 1.0,
             "pred_dist": {
-              "Real": 1,
-              "AI_Generated_Video": 14,
+              "Real": 0,
+              "AI_Generated_Video": 15,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -1408,10 +1412,10 @@
           "ai_runway_deepact": {
             "n": 6,
             "label": "AI_Generated_Video",
-            "acc": 1.0,
+            "acc": 0.8333,
             "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 6,
+              "Real": 1,
+              "AI_Generated_Video": 5,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -1441,10 +1445,10 @@
           "ai_social_hud": {
             "n": 36,
             "label": "AI_Generated_Video",
-            "acc": 0.8889,
+            "acc": 0.75,
             "pred_dist": {
-              "Real": 3,
-              "AI_Generated_Video": 32,
+              "Real": 8,
+              "AI_Generated_Video": 27,
               "Face_Deepfake": 1,
               "NonVideo_UI_Scroll": 0
             }
@@ -1452,10 +1456,10 @@
           "ai_social_shorts": {
             "n": 28,
             "label": "AI_Generated_Video",
-            "acc": 0.8571,
+            "acc": 0.7857,
             "pred_dist": {
-              "Real": 4,
-              "AI_Generated_Video": 24,
+              "Real": 6,
+              "AI_Generated_Video": 22,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -1474,10 +1478,10 @@
           "ai_veo2": {
             "n": 18,
             "label": "AI_Generated_Video",
-            "acc": 0.9444,
+            "acc": 1.0,
             "pred_dist": {
-              "Real": 1,
-              "AI_Generated_Video": 17,
+              "Real": 0,
+              "AI_Generated_Video": 18,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -1496,11 +1500,11 @@
           "ai_videopoet": {
             "n": 10,
             "label": "AI_Generated_Video",
-            "acc": 0.6,
+            "acc": 0.8,
             "pred_dist": {
               "Real": 2,
-              "AI_Generated_Video": 6,
-              "Face_Deepfake": 2,
+              "AI_Generated_Video": 8,
+              "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -1518,11 +1522,11 @@
           "df_celeb_synth": {
             "n": 93,
             "label": "Face_Deepfake",
-            "acc": 0.7634,
+            "acc": 0.6559,
             "pred_dist": {
-              "Real": 22,
+              "Real": 32,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 71,
+              "Face_Deepfake": 61,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -1540,55 +1544,55 @@
           "df_ff_face2face": {
             "n": 10,
             "label": "Face_Deepfake",
-            "acc": 0.9,
+            "acc": 0.5,
             "pred_dist": {
-              "Real": 1,
+              "Real": 5,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 9,
+              "Face_Deepfake": 5,
               "NonVideo_UI_Scroll": 0
             }
           },
           "df_ff_faceshifter": {
             "n": 4,
             "label": "Face_Deepfake",
-            "acc": 1.0,
+            "acc": 0.75,
             "pred_dist": {
-              "Real": 0,
+              "Real": 1,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 4,
+              "Face_Deepfake": 3,
               "NonVideo_UI_Scroll": 0
             }
           },
           "df_ff_faceswap": {
             "n": 8,
             "label": "Face_Deepfake",
-            "acc": 0.875,
+            "acc": 0.75,
             "pred_dist": {
-              "Real": 1,
+              "Real": 2,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 7,
+              "Face_Deepfake": 6,
               "NonVideo_UI_Scroll": 0
             }
           },
           "df_ff_neuraltextures": {
             "n": 14,
             "label": "Face_Deepfake",
-            "acc": 0.5714,
+            "acc": 0.7857,
             "pred_dist": {
-              "Real": 6,
+              "Real": 3,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 8,
+              "Face_Deepfake": 11,
               "NonVideo_UI_Scroll": 0
             }
           },
           "df_google_dfd": {
             "n": 99,
             "label": "Face_Deepfake",
-            "acc": 0.8384,
+            "acc": 0.7879,
             "pred_dist": {
-              "Real": 11,
-              "AI_Generated_Video": 5,
-              "Face_Deepfake": 83,
+              "Real": 21,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 78,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -1598,40 +1602,40 @@
             "acc": 0.4286,
             "pred_dist": {
               "Real": 11,
-              "AI_Generated_Video": 4,
+              "AI_Generated_Video": 2,
               "Face_Deepfake": 12,
-              "NonVideo_UI_Scroll": 1
+              "NonVideo_UI_Scroll": 3
             }
           },
           "df_roop_swap": {
             "n": 12,
             "label": "Face_Deepfake",
-            "acc": 0.6667,
+            "acc": 0.75,
             "pred_dist": {
-              "Real": 4,
+              "Real": 3,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 8,
+              "Face_Deepfake": 9,
               "NonVideo_UI_Scroll": 0
             }
           },
           "df_wav2lip": {
             "n": 30,
             "label": "Face_Deepfake",
-            "acc": 0.7333,
+            "acc": 0.9,
             "pred_dist": {
-              "Real": 8,
+              "Real": 3,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 22,
+              "Face_Deepfake": 27,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_beauty_filtered": {
             "n": 104,
             "label": "Real",
-            "acc": 0.9615,
+            "acc": 0.9712,
             "pred_dist": {
-              "Real": 100,
-              "AI_Generated_Video": 2,
+              "Real": 101,
+              "AI_Generated_Video": 1,
               "Face_Deepfake": 2,
               "NonVideo_UI_Scroll": 0
             }
@@ -1650,10 +1654,10 @@
           "real_celebv_talking": {
             "n": 32,
             "label": "Real",
-            "acc": 0.8125,
+            "acc": 0.8438,
             "pred_dist": {
-              "Real": 26,
-              "AI_Generated_Video": 2,
+              "Real": 27,
+              "AI_Generated_Video": 1,
               "Face_Deepfake": 4,
               "NonVideo_UI_Scroll": 0
             }
@@ -1661,33 +1665,33 @@
           "real_deepaction_pexels": {
             "n": 12,
             "label": "Real",
-            "acc": 0.4167,
+            "acc": 0.3333,
             "pred_dist": {
-              "Real": 5,
-              "AI_Generated_Video": 7,
-              "Face_Deepfake": 0,
+              "Real": 4,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 4,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_dfd": {
             "n": 39,
             "label": "Real",
-            "acc": 0.7949,
+            "acc": 0.8205,
             "pred_dist": {
-              "Real": 31,
+              "Real": 32,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 8,
+              "Face_Deepfake": 7,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_ff_orig": {
             "n": 38,
             "label": "Real",
-            "acc": 0.4737,
+            "acc": 0.5263,
             "pred_dist": {
-              "Real": 18,
+              "Real": 20,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 20,
+              "Face_Deepfake": 18,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -1716,10 +1720,10 @@
           "real_ph_social": {
             "n": 20,
             "label": "Real",
-            "acc": 0.8,
+            "acc": 0.85,
             "pred_dist": {
-              "Real": 16,
-              "AI_Generated_Video": 4,
+              "Real": 17,
+              "AI_Generated_Video": 3,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -1727,33 +1731,33 @@
           "real_talking_head": {
             "n": 32,
             "label": "Real",
-            "acc": 0.9062,
+            "acc": 0.8438,
             "pred_dist": {
-              "Real": 29,
-              "AI_Generated_Video": 1,
-              "Face_Deepfake": 2,
+              "Real": 27,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 5,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_tiktok_screenrec": {
             "n": 105,
             "label": "Real",
-            "acc": 0.7714,
+            "acc": 0.9143,
             "pred_dist": {
-              "Real": 81,
-              "AI_Generated_Video": 9,
-              "Face_Deepfake": 15,
+              "Real": 96,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 3,
               "NonVideo_UI_Scroll": 0
             }
           },
           "real_ucf101": {
             "n": 50,
             "label": "Real",
-            "acc": 0.84,
+            "acc": 0.88,
             "pred_dist": {
-              "Real": 42,
-              "AI_Generated_Video": 7,
-              "Face_Deepfake": 1,
+              "Real": 44,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -1793,11 +1797,11 @@
           "real_youtube": {
             "n": 68,
             "label": "Real",
-            "acc": 0.7794,
+            "acc": 0.8088,
             "pred_dist": {
-              "Real": 53,
-              "AI_Generated_Video": 7,
-              "Face_Deepfake": 8,
+              "Real": 55,
+              "AI_Generated_Video": 1,
+              "Face_Deepfake": 12,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -1936,43 +1940,43 @@
           "reenc_df_celeb": {
             "n": 22,
             "label": "Face_Deepfake",
-            "acc": 0.5909,
+            "acc": 0.5,
             "pred_dist": {
-              "Real": 9,
-              "AI_Generated_Video": 0,
-              "Face_Deepfake": 13,
+              "Real": 10,
+              "AI_Generated_Video": 1,
+              "Face_Deepfake": 11,
               "NonVideo_UI_Scroll": 0
             }
           },
           "reenc_real_celeb": {
             "n": 14,
             "label": "Real",
-            "acc": 0.7857,
+            "acc": 0.6429,
             "pred_dist": {
-              "Real": 11,
+              "Real": 9,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 3,
+              "Face_Deepfake": 5,
               "NonVideo_UI_Scroll": 0
             }
           },
           "reenc_real_dfd": {
             "n": 14,
             "label": "Real",
-            "acc": 0.9286,
+            "acc": 0.8571,
             "pred_dist": {
-              "Real": 13,
-              "AI_Generated_Video": 1,
-              "Face_Deepfake": 0,
+              "Real": 12,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 2,
               "NonVideo_UI_Scroll": 0
             }
           },
           "reenc_real_pexels": {
             "n": 8,
             "label": "Real",
-            "acc": 0.0,
+            "acc": 0.25,
             "pred_dist": {
-              "Real": 0,
-              "AI_Generated_Video": 6,
+              "Real": 2,
+              "AI_Generated_Video": 4,
               "Face_Deepfake": 2,
               "NonVideo_UI_Scroll": 0
             }
@@ -1980,10 +1984,10 @@
           "reenc_real_ucf101": {
             "n": 20,
             "label": "Real",
-            "acc": 0.9,
+            "acc": 0.8,
             "pred_dist": {
-              "Real": 18,
-              "AI_Generated_Video": 2,
+              "Real": 16,
+              "AI_Generated_Video": 4,
               "Face_Deepfake": 0,
               "NonVideo_UI_Scroll": 0
             }
@@ -1991,11 +1995,11 @@
           "reenc_real_youtube": {
             "n": 12,
             "label": "Real",
-            "acc": 0.9167,
+            "acc": 0.6667,
             "pred_dist": {
-              "Real": 11,
+              "Real": 8,
               "AI_Generated_Video": 0,
-              "Face_Deepfake": 1,
+              "Face_Deepfake": 4,
               "NonVideo_UI_Scroll": 0
             }
           },
@@ -2005,8 +2009,8 @@
             "acc": 0.9898,
             "pred_dist": {
               "Real": 0,
-              "AI_Generated_Video": 4,
-              "Face_Deepfake": 0,
+              "AI_Generated_Video": 3,
+              "Face_Deepfake": 1,
               "NonVideo_UI_Scroll": 390
             }
           }
@@ -2780,12 +2784,12 @@
       "input_text_sample": "Following | For You | Shop 11.11 Sale | Search GCash",
       "stage1_pred": "NonVideo_UI_Scroll",
       "stage1_probs": {
-        "Real": 0.0062,
-        "AI_Generated_Video": 0.0134,
-        "Face_Deepfake": 0.0078,
-        "NonVideo_UI_Scroll": 0.9726
+        "Real": 0.01,
+        "AI_Generated_Video": 0.0038,
+        "Face_Deepfake": 0.0084,
+        "NonVideo_UI_Scroll": 0.9779
       },
-      "stage1_fake_confidence": 0.0211,
+      "stage1_fake_confidence": 0.0122,
       "stage2_triggered": false,
       "scam_rules_score": 0.0,
       "scam_rules_hits": []
@@ -2796,12 +2800,12 @@
       "input_text_sample": "GRWM routine! Full skincare products sa link in bio #beautyph #fyp",
       "stage1_pred": "Real",
       "stage1_probs": {
-        "Real": 0.9958,
-        "AI_Generated_Video": 0.0013,
-        "Face_Deepfake": 0.0013,
-        "NonVideo_UI_Scroll": 0.0016
+        "Real": 0.9901,
+        "AI_Generated_Video": 0.0027,
+        "Face_Deepfake": 0.0014,
+        "NonVideo_UI_Scroll": 0.0058
       },
-      "stage1_fake_confidence": 0.0026,
+      "stage1_fake_confidence": 0.0041,
       "stage2_triggered": false,
       "scam_rules_score": 0.0,
       "scam_rules_hits": []
@@ -2812,12 +2816,12 @@
       "input_text_sample": "Hey guys food trip tayo sa Baguio today! #tiktokph #vlog",
       "stage1_pred": "Real",
       "stage1_probs": {
-        "Real": 0.9815,
-        "AI_Generated_Video": 0.0026,
-        "Face_Deepfake": 0.0139,
-        "NonVideo_UI_Scroll": 0.002
+        "Real": 0.9944,
+        "AI_Generated_Video": 0.0027,
+        "Face_Deepfake": 0.0012,
+        "NonVideo_UI_Scroll": 0.0017
       },
-      "stage1_fake_confidence": 0.0165,
+      "stage1_fake_confidence": 0.0039,
       "stage2_triggered": false,
       "scam_rules_score": 0.0,
       "scam_rules_hits": []
@@ -2828,12 +2832,12 @@
       "input_text_sample": "Ma pauwi na ako galing work, traffic sa EDSA",
       "stage1_pred": "Real",
       "stage1_probs": {
-        "Real": 0.9652,
-        "AI_Generated_Video": 0.0094,
-        "Face_Deepfake": 0.023,
-        "NonVideo_UI_Scroll": 0.0024
+        "Real": 0.9116,
+        "AI_Generated_Video": 0.0282,
+        "Face_Deepfake": 0.0565,
+        "NonVideo_UI_Scroll": 0.0037
       },
-      "stage1_fake_confidence": 0.0324,
+      "stage1_fake_confidence": 0.0847,
       "stage2_triggered": false,
       "scam_rules_score": 0.0,
       "scam_rules_hits": []
@@ -2844,12 +2848,12 @@
       "input_text_sample": "GCash Log in | Ang iyong account ay ma-dedeactivate sa loob ng 24 oras. I-verify dito: https://gcash-verify-ph.top/mpin Enter 4-digit MPIN &",
       "stage1_pred": "AI_Generated_Video",
       "stage1_probs": {
-        "Real": 0.0479,
-        "AI_Generated_Video": 0.9383,
-        "Face_Deepfake": 0.0032,
-        "NonVideo_UI_Scroll": 0.0106
+        "Real": 0.2332,
+        "AI_Generated_Video": 0.727,
+        "Face_Deepfake": 0.0145,
+        "NonVideo_UI_Scroll": 0.0253
       },
-      "stage1_fake_confidence": 0.9414,
+      "stage1_fake_confidence": 0.7415,
       "stage2_triggered": true,
       "scam_rules_score": 1.0,
       "scam_rules_hits": [
@@ -2873,12 +2877,12 @@
       "input_text_sample": "guys nakita nyo ba tong bagong crypto app, naghulog lang ako P300 doble agad naging P5,000 sa loob ng 24 oras, PM mo ko sa telegr",
       "stage1_pred": "AI_Generated_Video",
       "stage1_probs": {
-        "Real": 0.0006,
-        "AI_Generated_Video": 0.9977,
-        "Face_Deepfake": 0.0007,
-        "NonVideo_UI_Scroll": 0.0009
+        "Real": 0.0122,
+        "AI_Generated_Video": 0.9815,
+        "Face_Deepfake": 0.0031,
+        "NonVideo_UI_Scroll": 0.0031
       },
-      "stage1_fake_confidence": 0.9984,
+      "stage1_fake_confidence": 0.9846,
       "stage2_triggered": true,
       "scam_rules_score": 0.52,
       "scam_rules_hits": [
@@ -2899,12 +2903,12 @@
       "input_text_sample": "This is Agent Rico from NBI. May warrant of arrest ka for money laundering. Settle P25,000 via GCash now. Huwag mong sasabihin kahit kanino.",
       "stage1_pred": "Face_Deepfake",
       "stage1_probs": {
-        "Real": 0.1695,
-        "AI_Generated_Video": 0.0152,
-        "Face_Deepfake": 0.8112,
-        "NonVideo_UI_Scroll": 0.0042
+        "Real": 0.2511,
+        "AI_Generated_Video": 0.0041,
+        "Face_Deepfake": 0.7404,
+        "NonVideo_UI_Scroll": 0.0043
       },
-      "stage1_fake_confidence": 0.8263,
+      "stage1_fake_confidence": 0.7446,
       "stage2_triggered": true,
       "scam_rules_score": 1.0,
       "scam_rules_hits": [
@@ -2926,12 +2930,12 @@
       "input_text_sample": "Full recipe sa link in bio! Express Send Receipt Successfully sent PHP 500.00 Ref No 801234567890 #tiktokph #foodie",
       "stage1_pred": "AI_Generated_Video",
       "stage1_probs": {
-        "Real": 0.0496,
-        "AI_Generated_Video": 0.8941,
-        "Face_Deepfake": 0.0509,
-        "NonVideo_UI_Scroll": 0.0055
+        "Real": 0.0194,
+        "AI_Generated_Video": 0.9687,
+        "Face_Deepfake": 0.0089,
+        "NonVideo_UI_Scroll": 0.003
       },
-      "stage1_fake_confidence": 0.9449,
+      "stage1_fake_confidence": 0.9776,
       "stage2_triggered": true,
       "scam_rules_score": 0.0,
       "scam_rules_hits": [],
@@ -2944,5 +2948,9 @@
       },
       "stage2_harmful_confidence": 0.0698
     }
-  ]
+  ],
+  "recommended_mobile_variant": {
+    "stage1": "scrollshield_stage1_detector_int8.tflite (7.56 MB, ~40 ms CPU 2t — recommended for 1 FPS scrolling)",
+    "stage2": "scrollshield_stage2_harm_int8.tflite or _fp16.tflite (1.15–2.09 MB, ~2.7 ms CPU 2t)"
+  }
 }

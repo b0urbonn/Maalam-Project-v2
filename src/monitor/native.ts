@@ -23,6 +23,8 @@ export interface MonitorFinding {
   label: string;
   confidence: number;
   description: string;
+  /** The exact on-screen text / pattern that triggered this finding. */
+  evidence?: string;
   region?: DetectedRegion;
   cropUri?: string;
 }
@@ -96,6 +98,7 @@ interface AppMonitorModule {
   cropDetectedRegions?: (uri: string, regions: DetectedRegion[]) => Promise<(string | null)[]>;
   annotateDetectedRegions?: (uri: string, regions: DetectedRegion[]) => Promise<string | null>;
   detectContentCredentials?: (uri: string) => Promise<ContentCredentialsResult>;
+  detectFaces?: (uri: string) => Promise<DetectedRegion[]>;
   extractImageSignals?: (uri: string, includeOcr: boolean) => Promise<ExtractedImageSignals>;
   extractVideoSignals?: (uri: string) => Promise<ExtractedVideoSignals>;
   extractAudioSignals?: (uri: string) => Promise<ExtractedAudioSignals>;
@@ -149,7 +152,9 @@ export function setMonitorConfig(config: MonitorConfig): void {
 }
 
 export function reportResult(frameId: string, result: MonitorResult | null, error?: string): void {
-  native?.reportResult(frameId, result, error ?? null);
+  // Strip undefined values: the Kotlin Map<String, Any?> bridge rejects them.
+  const sanitized = result ? (JSON.parse(JSON.stringify(result)) as MonitorResult) : null;
+  native?.reportResult(frameId, sanitized, error ?? null);
 }
 
 /** Whether the user granted Settings > Usage access (needed for screen time). */
@@ -199,6 +204,12 @@ export async function annotateDetectedRegions(uri: string, regions: DetectedRegi
  *  file is unavailable or carries no manifest. */
 export async function detectContentCredentials(uri: string): Promise<ContentCredentialsResult> {
   return native?.detectContentCredentials?.(uri) ?? {};
+}
+
+/** ML Kit face boxes (normalized 0..1), largest first. Empty when the
+ *  native module or file is unavailable. */
+export async function detectFaceRegions(uri: string): Promise<DetectedRegion[]> {
+  return native?.detectFaces?.(uri) ?? [];
 }
 
 export async function readClipboardText(): Promise<string> {

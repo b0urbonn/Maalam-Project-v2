@@ -23,9 +23,11 @@ import {
 import {
   platformAiLabelFinding,
   SCAM_FLAG_THRESHOLD,
+  SCAM_WARN_THRESHOLD,
   scamRuleFindings,
   scoreScamRules,
 } from '@/detection/scamRules';
+import { cloudVerifyFrame } from '@/detection/cloudVerify';
 import type { Settings } from '@/settings/storage';
 
 export interface MonitorFrame {
@@ -130,6 +132,8 @@ const PLATFORM_UI_LINE = [
   /^(home|reels?|shop|inbox|notifications?|profile|search|menu|friends|groups?|memories|saved|live|gaming|pages?|events?|watch|marketplace|stories|create|composer)$/i,
   /^(like|love|care|haha|wow|sad|angry|comment|comments|share|send|follow|following|followers?|message|more|see more|view all|translate|original audio|suggested for you|sponsored|promoted|reposted by .+)$/i,
   /^(add a comment|write a comment|leave a comment|reply|report|copy link|copied|pin|mute|block|report post)$/i,
+  /^(your story|add to (your )?story|open story|send in messenger|share to your story|not now|see translation|view story|story insights|close friends|create story|add yours)$/i,
+  /^(now|\d+\s*(s|sec|secs|second|seconds|m|min|mins|minute|minutes|h|hr|hrs|hour|hours|d|day|days|w|wk|week|weeks)\s*ago)$/i,
 ];
 
 function stripPlatformUi(text: string): string {
@@ -171,7 +175,7 @@ function applyScamRules(
         verdict: 'harmful',
         confidence: Math.max(65, Math.min(99, Math.round(score * 100))),
         summary:
-          'ScrollShield rule engine flagged scam, phishing, or social-engineering markers in the visible text.',
+          'ScrollShield rule engine flagged potential scam, phishing, or social-engineering markers in the visible text. Verify before engaging.',
         findings,
       };
     }
@@ -212,6 +216,7 @@ function applyContentCredentials(
     category: 'ai_generated',
     label: 'C2PA AI-Generated',
     confidence: 85,
+    evidence: markers || undefined,
     description:
       'The file carries embedded C2PA Content Credentials declaring AI/synthetic generation' +
       (markers ? ` (matched: ${markers})` : '') +
@@ -232,6 +237,65 @@ function applyContentCredentials(
 }
 
 /**
+ * Merge an optional self-hosted cloud vision verdict (Ollama VLM on the
+ * user's LAN) into the on-device result. The cloud model sees the actual
+ * frame — catches visually-promoted scams the text pipeline cannot. Its
+ * output is advisory: adds findings and can flag borderline content, but
+ * never removes an on-device flag.
+ */
+function applyCloudVerdict(
+  mapped: MappedVerdict,
+  cloud: { aiGenerated: boolean; scam: boolean; confidence: number; reason: string } | null
+): MappedVerdict {
+  if (!cloud || (!cloud.scam && !cloud.aiGenerated)) return mapped;
+  const findings = [...mapped.findings];
+  const conf = clampConfidence(Math.round(cloud.confidence * 100));
+  if (cloud.scam) {
+    const f: MonitorFinding = {
+      category: 'harmful',
+      label: 'Cloud AI Second Opinion',
+      confidence: Math.max(60, conf),
+      description:
+        'Self-hosted vision model reviewed the actual frame and flagged potentially scam-promoting or unsafe content. Verify before engaging.',
+      evidence: cloud.reason || undefined,
+    };
+    if (!findings.some((m) => m.label === f.label)) findings.push(f);
+  }
+  if (cloud.aiGenerated) {
+    const f: MonitorFinding = {
+      category: 'ai_generated',
+      label: 'Cloud AI Visual Check',
+      confidence: Math.max(60, conf),
+      description:
+        'Self-hosted vision model assessed the frame visuals as consistent with AI generation.',
+      evidence: cloud.reason || undefined,
+    };
+    if (!findings.some((m) => m.label === f.label)) findings.push(f);
+  }
+  if (!mapped.flagged) {
+    if (cloud.scam) {
+      return {
+        flagged: true,
+        verdict: 'harmful',
+        confidence: Math.max(65, conf),
+        summary:
+          'Cloud vision model flagged this frame as potentially promoting scam or unsafe content. Verify before engaging.',
+        findings,
+      };
+    }
+    return {
+      flagged: true,
+      verdict: 'ai_generated',
+      confidence: Math.max(65, conf),
+      summary:
+        'Cloud vision model assessed the frame visuals as AI-generated content. Content warning — verify before trusting.',
+      findings,
+    };
+  }
+  return { ...mapped, findings };
+}
+
+/**
  * Physical sanity veto: when the model's own UI-scroll probability dominates
  * the fake classes, the "frame" is a static screen — it cannot be an
  * AI-generated *video*. Suppress the absurd visual flag while keeping any
@@ -248,6 +312,36 @@ function vetoUiDominatedStage1(result: ScrollShieldResult): ScrollShieldResult {
     };
   }
   return result;
+}
+
+/**
+ * Drop harmful-category findings that rest solely on the Stage-2 text
+ * model when nothing else corroborates them (Stage 1 visual flag, scam
+ * rules, platform label, C2PA). Recomputes the verdict from what remains.
+ */
+function suppressUncorroboratedHarm(mapped: MappedVerdict): MappedVerdict {
+  if (!mapped.flagged || !mapped.findings.some((f) => f.category === 'harmful')) {
+    return mapped;
+  }
+  const kept = mapped.findings.filter((f) => f.category !== 'harmful');
+  if (kept.length === 0) {
+    return {
+      flagged: false,
+      verdict: 'safe',
+      confidence: mapped.confidence,
+      summary: 'ScrollShield found no signs of deepfake manipulation or harmful content.',
+      findings: [],
+    };
+  }
+  const hasDeepfake = kept.some((f) => f.category === 'deepfake');
+  const hasAiGen = kept.some((f) => f.category === 'ai_generated');
+  return {
+    flagged: true,
+    verdict: hasDeepfake ? 'deepfake' : hasAiGen ? 'ai_generated' : 'safe',
+    confidence: Math.max(...kept.map((f) => f.confidence)),
+    summary: mapped.summary,
+    findings: kept,
+  };
 }
 
 /**
@@ -318,14 +412,47 @@ export async function analyzeFrame(
     );
 
     const scamText = [stripPlatformUi(mergedText), ...mergedUrls].join('\n');
-    const mapped = applyContentCredentials(
+    const scamScore = scoreScamRules(scamText).score;
+    const stage1Result = vetoUiDominatedStage1(result);
+    let mapped = applyContentCredentials(
       applyScamRules(
-        mapScrollShieldToVerdict(vetoUiDominatedStage1(result), { kind: 'live' }),
+        mapScrollShieldToVerdict(stage1Result, { kind: 'live' }),
         scamText,
         ocrBlocks
       ),
       c2pa
     );
+
+    // Stage-2 corroboration gate: the harm model over-fires on generic
+    // social text (names, "3 days ago", captions). When Stage 1 calls the
+    // frame Real/UI and the deterministic rules found nothing warn-level,
+    // a lone Stage-2 text flag is treated as a false positive.
+    const stage1Clean =
+      stage1Result.stage1.label === 'Real' ||
+      stage1Result.stage1.label === 'NonVideo_UI_Scroll';
+    if (stage1Clean && scamScore < SCAM_WARN_THRESHOLD) {
+      mapped = suppressUncorroboratedHarm(mapped);
+    }
+
+    // Optional self-hosted cloud second opinion: the VLM sees the actual
+    // frame, so it can catch visually-promoted scams the text pipeline misses.
+    // Runs on flagged OR borderline frames only — never every frame.
+    if (settings.cloudVerifierEnabled && frame.imageUri) {
+      const probs = result.stage1.probabilities;
+      const synthetic =
+        (probs.AI_Generated_Video ?? 0) + (probs.Face_Deepfake ?? 0);
+      if (mapped.flagged || synthetic >= 0.35 || scamScore >= 0.30) {
+        const cloud = await cloudVerifyFrame(
+          frame.imageUri,
+          scamText,
+          settings.cloudEndpoint,
+          settings.cloudModel,
+          signal
+        );
+        mapped = applyCloudVerdict(mapped, cloud);
+      }
+    }
+
     const flagged = mapped.flagged && mapped.confidence >= 60;
     if (!flagged) return null;
 

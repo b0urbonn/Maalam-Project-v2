@@ -249,6 +249,7 @@ export function mapScrollShieldToVerdict(
       category: 'harmful',
       label: meta.label,
       confidence: conf,
+      evidence: stage2.extractedSignalsPreview || undefined,
       description: stage2.extractedSignalsPreview
         ? `${meta.description} Extracted text: "${stage2.extractedSignalsPreview}"`
         : meta.description,

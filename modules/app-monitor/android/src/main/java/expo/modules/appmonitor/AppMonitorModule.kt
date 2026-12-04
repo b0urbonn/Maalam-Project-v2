@@ -93,6 +93,10 @@ class AppMonitorModule : Module() {
       ScreenC2paDetector.detect(context, uri)
     }
 
+    AsyncFunction("detectFaces") { uri: String ->
+      ScreenFaceDetector.detect(context, uri)
+    }
+
     AsyncFunction("extractImageSignals") { uri: String, includeOcr: Boolean ->
       ScrollShieldMediaExtractor.extractImageSignals(context, uri, includeOcr)
     }

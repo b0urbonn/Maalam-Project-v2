@@ -14,7 +14,7 @@ export function verdictLabel(verdict: Detection['verdict'] | 'safe' | string): s
     case 'safe': return 'Looks safe';
     case 'deepfake': return 'Deepfake';
     case 'ai_generated': return 'AI-generated';
-    case 'harmful': return 'Harmful content';
+    case 'harmful': return 'Potential scam / harmful content';
     default: return 'Flagged';
   }
 }

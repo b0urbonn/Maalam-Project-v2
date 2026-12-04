@@ -79,6 +79,16 @@ export function VerdictReport({
             <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Suspected region · AI-localized, OpenCV crop</Text>
             <Image source={{ uri: f.cropUri }} accessibilityLabel={`Suspected region: ${f.label}`} style={{ width: '100%', height: 180, borderRadius: 8, backgroundColor: '#101820' }} resizeMode="contain" />
           </View>}
+          {!!f.evidence && (
+            <View style={[styles.evidence, { borderColor: color, backgroundColor: `${color}14` }]}>
+              <Text style={{ color: theme.textSecondary, fontSize: 11, fontWeight: '700' }}>
+                DETECTED
+              </Text>
+              <Text style={{ color: theme.text, fontSize: 13, fontStyle: 'italic' }}>
+                “{f.evidence}”
+              </Text>
+            </View>
+          )}
           {!!f.description && (
             <Text style={{ color: theme.textSecondary, fontSize: 13 }}>{f.description}</Text>
           )}
@@ -103,6 +113,7 @@ const styles = StyleSheet.create({
   },
   bannerText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', flex: 1 },
   finding: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
+  evidence: { borderWidth: 1, borderRadius: 8, padding: 8, gap: 2 },
   findingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   categoryChip: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   findingLabel: { flex: 1, fontSize: 14, fontWeight: '600' },
