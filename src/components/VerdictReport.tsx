@@ -26,17 +26,28 @@ export function VerdictReport({
 }) {
   const theme = useTheme();
   const safe = verdict === 'safe';
-  const color = safe ? theme.success : theme.danger;
+  // Warning tier: AI-generated content without scam/harm signals is a
+  // caution, not a red alert. Deepfake/harmful stay critical red.
+  const color = safe
+    ? theme.success
+    : verdict === 'ai_generated'
+    ? theme.warning
+    : theme.danger;
+  const bannerLabel = safe
+    ? 'Looks safe'
+    : verdict === 'ai_generated'
+    ? 'AI-generated content detected'
+    : `${verdictLabel(verdict)} detected`;
   return (
     <View style={styles.wrap}>
       <View style={[styles.banner, { backgroundColor: color }]}>
         <Ionicons
-          name={safe ? 'checkmark-circle-outline' : 'warning-outline'}
+          name={safe ? 'checkmark-circle-outline' : verdict === 'ai_generated' ? 'sparkles-outline' : 'warning-outline'}
           size={22}
           color="#FFFFFF"
         />
         <Text style={styles.bannerText}>
-          {safe ? 'Looks safe' : `${verdictLabel(verdict)} detected`} · {confidence}% confidence
+          {bannerLabel} · {confidence}% confidence
         </Text>
       </View>
 

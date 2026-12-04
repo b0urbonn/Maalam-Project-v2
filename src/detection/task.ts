@@ -8,7 +8,7 @@ import { detectionsDir, insertDetection } from '@/db/detections';
 import { analyzeFrame, type MonitorFrame } from '@/detection/analyze';
 import { quickChat } from '@/detection/quickChat';
 import type { ChatMessage } from '@/ai';
-import { reportQuickReply, reportResult, type MonitorFinding } from '@/monitor/native';
+import { annotateDetectedRegions, reportQuickReply, reportResult, type MonitorFinding } from '@/monitor/native';
 import { loadSettings } from '@/settings/storage';
 
 export default async function maalamScanTask(
@@ -100,6 +100,14 @@ export default async function maalamScanTask(
     }
 
     croppedFindings = await cropFindingRegions(data.imageUri, result.findings);
+    const localizedRegions = croppedFindings
+      .map((f) => f.region)
+      .filter((r): r is NonNullable<typeof r> => Boolean(r))
+      .slice(0, 4);
+    const annotatedUri =
+      data.imageUri && localizedRegions.length
+        ? await annotateDetectedRegions(data.imageUri, localizedRegions).catch(() => null)
+        : null;
     const detectionId = newId();
     let screenshotUri: string | null = null;
     if (data.imageUri?.startsWith('file://')) {
@@ -120,10 +128,16 @@ export default async function maalamScanTask(
       screenshotUri,
       screenText: data.screenText ?? null,
       provider: 'scrollshield',
+      feedback: null,
       createdAt: typeof data.capturedAt === 'number' ? data.capturedAt : Date.now(),
     });
     persisted = true;
-    reportResult(frameId, { detectionId, ...result, findings: croppedFindings });
+    reportResult(frameId, {
+      detectionId,
+      ...result,
+      findings: croppedFindings,
+      annotatedUri: annotatedUri ?? undefined,
+    });
   } catch (e) {
     console.warn('MaalamScan failed:', e);
     reportResult(frameId, null, e instanceof Error ? e.message : 'Screen check failed.');

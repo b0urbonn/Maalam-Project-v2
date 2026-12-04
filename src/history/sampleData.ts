@@ -42,6 +42,7 @@ export function makeSampleHistory(starts: number[]): { detections: Detection[]; 
         screenshotUri: null,
         screenText: null,
         provider: 'Sample data',
+        feedback: null,
         createdAt: atTime(dayStart, '14:25'),
       });
     }
@@ -57,6 +58,7 @@ export function makeSampleHistory(starts: number[]): { detections: Detection[]; 
         summary,
         findings: [],
         provider: 'Sample data',
+        feedback: null,
         createdAt: atTime(dayStart, scanIndex === 0 ? '10:10' : '16:40'),
       });
     });

@@ -263,6 +263,7 @@ export default function MonitorPreviewScreen() {
         screenshotUri: null,
         screenText: isVideoCall ? 'Incoming Live Video Call Stream' : DEMO_POSTS.map((p) => p.caption).join('\n'),
         provider: 'scrollshield',
+        feedback: null,
         createdAt: Date.now(),
       });
     } catch (e) {

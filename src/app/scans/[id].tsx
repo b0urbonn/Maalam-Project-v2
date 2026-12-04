@@ -1,12 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AnnotatedFrame } from '@/components/AnnotatedFrame';
 import { AudioChip } from '@/components/AudioChip';
 import { Button } from '@/components/Button';
+import { VerdictFeedback } from '@/components/VerdictFeedback';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { VerdictReport } from '@/components/VerdictReport';
-import { deleteScan, getScan, type Scan } from '@/db/scans';
+import { deleteScan, getScan, setScanFeedback, type Scan } from '@/db/scans';
 import { useTheme } from '@/theme';
 import { confirmAction } from '@/utils/confirm';
 
@@ -65,10 +67,10 @@ export default function ScanResultScreen() {
       contentContainerStyle={styles.scroll}
     >
       {scan.kind === 'image' && scan.mediaUri && (
-        <Image
-          source={{ uri: scan.mediaUri }}
+        <AnnotatedFrame
+          uri={scan.mediaUri}
+          findings={scan.findings}
           style={[styles.shot, { borderColor: theme.border }]}
-          resizeMode="contain"
         />
       )}
       {scan.kind === 'video' && (
@@ -115,6 +117,14 @@ export default function ScanResultScreen() {
         confidence={scan.confidence}
         summary={scan.summary}
         findings={scan.findings}
+      />
+
+      <VerdictFeedback
+        initial={scan.feedback}
+        onSubmit={(feedback) => {
+          setScan((s) => (s ? { ...s, feedback } : s));
+          if (id) void setScanFeedback(id, feedback).catch(() => {});
+        }}
       />
 
       <Button

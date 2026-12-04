@@ -14,7 +14,7 @@ import type { LocalBackend } from '@/settings/storage';
 import {
   CLIP_LEN,
   combineSignalsText,
-  encodeUtf8Bytes320,
+  encodeUtf8Bytes,
   FRAME_FLOATS,
   STAGE2_CLASSES,
   type AlertSeverity,
@@ -61,6 +61,8 @@ function resolveStage1Delegates(backend: LocalBackend): TensorflowModelDelegate[
   return [];
 }
 
+const S1_LEN = 4; // Real, AI_Generated_Video, Face_Deepfake, NonVideo_UI_Scroll
+
 export class ScrollShieldEngine {
   private stage1Model: TfliteModel | null = null;
   private stage2Model: TfliteModel | null = null;
@@ -68,14 +70,9 @@ export class ScrollShieldEngine {
 
   // Pre-allocated buffers for zero-GC real-time scrolling
   private clipBuffer = new Float32Array(CLIP_LEN * FRAME_FLOATS);
-  private keyframeBuffer = new Float32Array(FRAME_FLOATS);
-  private neutralFrameBuffer = new Float32Array(FRAME_FLOATS).fill(0.5);
   private framesCollected = 0;
-  private emaProbs = new Float32Array([1.0, 0.0, 0.0]);
+  private emaProbs = new Float32Array(S1_LEN);
   private lastPackage = '';
-
-  // Confirmed from scrollshield_metadata.json: slot 0 = utf8_bytes [1,320], slot 1 = video_frame [1,192,192,3]
-  private stage2FrameFirst = false;
 
   getActiveDelegate(): string {
     return this.activeDelegate;
@@ -102,15 +99,13 @@ export class ScrollShieldEngine {
       this.activeDelegate = 'xnnpack-cpu';
     }
 
-    // Stage 2 uses int32 byte GATHER + SELECT ops (4.2 ms on XNNPACK CPU)
+    // Stage 2 is text-only (utf8_bytes [1,512]) on XNNPACK CPU (~3ms)
     this.stage2Model = await loadTensorflowModel(s2Source, []);
-    const firstInput = this.stage2Model.inputs?.[0];
-    this.stage2FrameFirst = firstInput?.dataType === 'float32';
   }
 
   resetScrollState(): void {
     this.framesCollected = 0;
-    this.emaProbs.set([1.0, 0.0, 0.0]);
+    this.emaProbs.set([1, 0, 0, 0]);
   }
 
   /**
@@ -159,7 +154,6 @@ export class ScrollShieldEngine {
   }
 
   private runStage2(
-    keyframeFloats: Float32Array,
     signals: MultimodalSignals,
     harmThreshold: number
   ): NonNullable<ScrollShieldResult['stage2']> {
@@ -167,23 +161,20 @@ export class ScrollShieldEngine {
       throw new Error('ScrollShieldEngine Stage 2 not initialized');
     }
     const combinedText = combineSignalsText(signals);
-    const utf8Bytes = encodeUtf8Bytes320(combinedText);
-    const frameBuf = toExactArrayBuffer(keyframeFloats);
-    const byteBuf = toExactArrayBuffer(utf8Bytes);
+    const utf8Bytes = encodeUtf8Bytes(combinedText);
 
-    const s2Inputs = this.stage2FrameFirst ? [frameBuf, byteBuf] : [byteBuf, frameBuf];
-    const s2Out = this.stage2Model.runSync(s2Inputs);
+    const s2Out = this.stage2Model.runSync([toExactArrayBuffer(utf8Bytes)]);
     const pS2 = new Float32Array(s2Out[0]);
 
     let bestIdx = 0;
-    for (let i = 1; i < 5; i++) {
+    for (let i = 1; i < STAGE2_CLASSES.length; i++) {
       if (pS2[i] > pS2[bestIdx]) bestIdx = i;
     }
     const harmConfidence = 1.0 - pS2[0];
     const isHarmful = harmConfidence >= harmThreshold && bestIdx !== 0;
     const harmLabel: Stage2HarmClass = isHarmful
       ? STAGE2_CLASSES[bestIdx]
-      : 'Harmless_AI_Entertainment';
+      : 'Harmless';
 
     return {
       harmLabel,
@@ -191,12 +182,45 @@ export class ScrollShieldEngine {
       harmConfidence,
       extractedSignalsPreview: combinedText.slice(0, 140),
       probabilities: {
-        Harmless_AI_Entertainment: pS2[0],
+        Harmless: pS2[0],
         Scam_Financial_Fraud: pS2[1],
         Phishing_Malicious_Link: pS2[2],
-        Impersonation_FakeNews: pS2[3],
-        Unsafe_Harmful_Content: pS2[4],
+        Social_Engineering_Manipulation: pS2[3],
       },
+    };
+  }
+
+  /**
+   * Maps raw Stage-1 softmax [Real, AI, Deepfake, UI_Scroll] to a label +
+   * fake confidence. fakeConfidence counts ONLY synthetic-video classes —
+   * NonVideo_UI_Scroll is safe content, not "fake".
+   */
+  private stage1Verdict(
+    probs: { real: number; ai: number; df: number; ui: number },
+    triggerThreshold: number
+  ): { label: Stage1Class; fakeConfidence: number } {
+    const fakeConfidence = probs.ai + probs.df;
+    if (fakeConfidence >= triggerThreshold) {
+      return {
+        label: probs.df >= probs.ai ? 'Face_Deepfake' : 'AI_Generated_Video',
+        fakeConfidence,
+      };
+    }
+    const label: Stage1Class =
+      probs.ui >= probs.real && probs.ui >= probs.ai && probs.ui >= probs.df
+        ? 'NonVideo_UI_Scroll'
+        : 'Real';
+    return { label, fakeConfidence };
+  }
+
+  private stage1Probabilities(
+    p: { real: number; ai: number; df: number; ui: number }
+  ): Record<Stage1Class, number> {
+    return {
+      Real: p.real,
+      AI_Generated_Video: p.ai,
+      Face_Deepfake: p.df,
+      NonVideo_UI_Scroll: p.ui,
     };
   }
 
@@ -219,27 +243,28 @@ export class ScrollShieldEngine {
 
     const alpha = 0.62;
     let sumEma = 0;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < S1_LEN; i++) {
       this.emaProbs[i] = alpha * rawS1[i] + (1 - alpha) * this.emaProbs[i];
       sumEma += this.emaProbs[i];
     }
-    const pReal = this.emaProbs[0] / sumEma;
-    const pAI = this.emaProbs[1] / sumEma;
-    const pDF = this.emaProbs[2] / sumEma;
-    const fakeConfidence = 1.0 - pReal;
-
-    let s1Label: Stage1Class = 'Real';
-    if (fakeConfidence >= triggerThreshold) {
-      s1Label = pDF >= pAI ? 'Face_Deepfake' : 'AI_Generated_Video';
-    }
+    const probs = {
+      real: this.emaProbs[0] / sumEma,
+      ai: this.emaProbs[1] / sumEma,
+      df: this.emaProbs[2] / sumEma,
+      ui: this.emaProbs[3] / sumEma,
+    };
+    const { label: s1Label, fakeConfidence } = this.stage1Verdict(
+      probs,
+      triggerThreshold
+    );
 
     if (fakeConfidence < triggerThreshold && !alsoCheckHarmWhenSignalsPresent) {
       const t1 = globalThis.performance ? globalThis.performance.now() : Date.now();
       return {
         stage1: {
-          label: 'Real',
+          label: s1Label,
           fakeConfidence,
-          probabilities: { Real: pReal, AI_Generated_Video: pAI, Face_Deepfake: pDF },
+          probabilities: this.stage1Probabilities(probs),
         },
         stage2Triggered: false,
         severity: 'SAFE_AUTHENTIC',
@@ -248,11 +273,7 @@ export class ScrollShieldEngine {
     }
 
     const signals = await extractSignals();
-    // Copy newest slot [3] into standalone keyframeBuffer (192x192x3)
-    const lastOffset = (CLIP_LEN - 1) * FRAME_FLOATS;
-    this.keyframeBuffer.set(this.clipBuffer.subarray(lastOffset, lastOffset + FRAME_FLOATS));
-
-    const stage2 = this.runStage2(this.keyframeBuffer, signals, harmThreshold);
+    const stage2 = this.runStage2(signals, harmThreshold);
     const severity = computeSeverity(s1Label, stage2);
     const t1 = globalThis.performance ? globalThis.performance.now() : Date.now();
 
@@ -260,7 +281,7 @@ export class ScrollShieldEngine {
       stage1: {
         label: s1Label,
         fakeConfidence,
-        probabilities: { Real: pReal, AI_Generated_Video: pAI, Face_Deepfake: pDF },
+        probabilities: this.stage1Probabilities(probs),
       },
       stage2Triggered: true,
       stage2,
@@ -275,7 +296,6 @@ export class ScrollShieldEngine {
    */
   evaluateClipOnce(
     clipOrFrame: Uint8Array | Float32Array,
-    keyframeRgb: Uint8Array | Float32Array,
     signals: MultimodalSignals,
     triggerThreshold = 0.50,
     harmThreshold = 0.50,
@@ -306,23 +326,24 @@ export class ScrollShieldEngine {
 
     const s1Out = this.stage1Model.runSync([toExactArrayBuffer(clipFloats)]);
     const rawS1 = new Float32Array(s1Out[0]);
-    const pReal = rawS1[0];
-    const pAI = rawS1[1];
-    const pDF = rawS1[2];
-    const fakeConfidence = 1.0 - pReal;
-
-    let s1Label: Stage1Class = 'Real';
-    if (fakeConfidence >= triggerThreshold) {
-      s1Label = pDF >= pAI ? 'Face_Deepfake' : 'AI_Generated_Video';
-    }
+    const probs = {
+      real: rawS1[0],
+      ai: rawS1[1],
+      df: rawS1[2],
+      ui: rawS1[3],
+    };
+    const { label: s1Label, fakeConfidence } = this.stage1Verdict(
+      probs,
+      triggerThreshold
+    );
 
     if (fakeConfidence < triggerThreshold && !alwaysRunStage2) {
       const t1 = globalThis.performance ? globalThis.performance.now() : Date.now();
       return {
         stage1: {
-          label: 'Real',
+          label: s1Label,
           fakeConfidence,
-          probabilities: { Real: pReal, AI_Generated_Video: pAI, Face_Deepfake: pDF },
+          probabilities: this.stage1Probabilities(probs),
         },
         stage2Triggered: false,
         severity: 'SAFE_AUTHENTIC',
@@ -330,13 +351,7 @@ export class ScrollShieldEngine {
       };
     }
 
-    const kfFloats = new Float32Array(FRAME_FLOATS);
-    const kfScale = keyframeRgb instanceof Uint8Array ? 1.0 / 255.0 : 1.0;
-    for (let i = 0; i < FRAME_FLOATS; i++) {
-      kfFloats[i] = keyframeRgb[i] * kfScale;
-    }
-
-    const stage2 = this.runStage2(kfFloats, signals, harmThreshold);
+    const stage2 = this.runStage2(signals, harmThreshold);
     const severity = computeSeverity(s1Label, stage2);
     const t1 = globalThis.performance ? globalThis.performance.now() : Date.now();
 
@@ -344,7 +359,7 @@ export class ScrollShieldEngine {
       stage1: {
         label: s1Label,
         fakeConfidence,
-        probabilities: { Real: pReal, AI_Generated_Video: pAI, Face_Deepfake: pDF },
+        probabilities: this.stage1Probabilities(probs),
       },
       stage2Triggered: true,
       stage2,
@@ -355,7 +370,6 @@ export class ScrollShieldEngine {
 
   /**
    * Stateless Stage-2 evaluation for standalone Text and Audio transcript scans.
-   * Uses a neutral mid-gray frame (0.5 -> zero-centered after Rescaling(2, -1)).
    */
   evaluateTextSignals(
     signals: MultimodalSignals,
@@ -365,7 +379,7 @@ export class ScrollShieldEngine {
       throw new Error('ScrollShieldEngine not initialized');
     }
     const t0 = globalThis.performance ? globalThis.performance.now() : Date.now();
-    const stage2 = this.runStage2(this.neutralFrameBuffer, signals, harmThreshold);
+    const stage2 = this.runStage2(signals, harmThreshold);
     const severity = computeSeverity('Real', stage2);
     const t1 = globalThis.performance ? globalThis.performance.now() : Date.now();
 
@@ -373,7 +387,12 @@ export class ScrollShieldEngine {
       stage1: {
         label: 'Real',
         fakeConfidence: 0,
-        probabilities: { Real: 1, AI_Generated_Video: 0, Face_Deepfake: 0 },
+        probabilities: {
+          Real: 1,
+          AI_Generated_Video: 0,
+          Face_Deepfake: 0,
+          NonVideo_UI_Scroll: 0,
+        },
       },
       stage2Triggered: true,
       stage2,
@@ -393,7 +412,7 @@ function computeSeverity(
       ? 'CRITICAL_DEEPFAKE_SCAM'
       : 'WARNING_HARMFUL_AI';
   }
-  if (s1Label !== 'Real') {
+  if (s1Label === 'AI_Generated_Video' || s1Label === 'Face_Deepfake') {
     return 'INFO_HARMLESS_AI';
   }
   return 'SAFE_AUTHENTIC';

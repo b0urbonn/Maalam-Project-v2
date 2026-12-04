@@ -150,6 +150,13 @@ class MaalamMonitorService : AccessibilityService() {
 
   private val debounceScan = Runnable { scanScheduled = false; tryScan() }
   private val hideAlertBarTask = Runnable { hideAlertBar() }
+  // Live alerts auto-clear so the red badge doesn't linger forever and new
+  // detections can surface again while the user keeps scrolling.
+  private val clearAlertTask = Runnable {
+    alertResult = null
+    updateBubbleState()
+  }
+  private val autoDismissPopupTask = Runnable { dismissPopup() }
   private val watchdog = Runnable {
     if (inFlightFrameId != null) {
       scanInFlight = false
@@ -297,7 +304,7 @@ class MaalamMonitorService : AccessibilityService() {
   }
 
   private fun tryScan() {
-    if (!liveMonitoring || !isMonitoredForeground() || popupView != null || quickRequestId != null) return
+    if (!liveMonitoring || !isMonitoredForeground() || quickRequestId != null) return
     if (scanInFlight || captureInFlight) { pendingScan = true; return }
     val now = SystemClock.elapsedRealtime()
     val wait = minIntervalMs - (now - lastScanAt)
@@ -340,6 +347,7 @@ class MaalamMonitorService : AccessibilityService() {
     } else {
       bubbleView?.visibility = View.INVISIBLE
       alertBar?.visibility = View.INVISIBLE
+      popupView?.visibility = View.INVISIBLE
       delayedCaptureTask = Runnable {
         if (request == captureRequest) doTakeScreenshot(text, pkg, request, null)
       }.also { handler.postDelayed(it, 150) }
@@ -365,6 +373,7 @@ class MaalamMonitorService : AccessibilityService() {
   private fun restoreOverlayVisibility() {
     bubbleView?.visibility = View.VISIBLE
     alertBar?.visibility = View.VISIBLE
+    popupView?.visibility = View.VISIBLE
   }
 
   @SuppressLint("NewApi")
@@ -415,6 +424,7 @@ class MaalamMonitorService : AccessibilityService() {
               errorCode != ERROR_TAKE_SCREENSHOT_SECURE_WINDOW) {
             bubbleView?.visibility = View.INVISIBLE
             alertBar?.visibility = View.INVISIBLE
+            popupView?.visibility = View.INVISIBLE
             delayedCaptureTask = Runnable {
               if (request == captureRequest) doTakeScreenshot(text, pkg, request, null)
             }.also { handler.postDelayed(it, 150) }
@@ -492,6 +502,8 @@ class MaalamMonitorService : AccessibilityService() {
       if (error != null) { lastHash = 0L; lastText = "" }
       if (result != null) {
         alertResult = result
+        handler.removeCallbacks(clearAlertTask)
+        handler.postDelayed(clearAlertTask, 6000)
         if (popupView == null) showAlertBar(result)
       }
     }
@@ -637,9 +649,27 @@ class MaalamMonitorService : AccessibilityService() {
   private fun logoBoxStroke() = if (darkTheme) 0x334FA3FF else 0xFFD8D8DE.toInt()
   private fun stagedChipBg() = if (darkTheme) 0xFF1B2C42.toInt() else 0xFFE8F1FC.toInt()
   private fun stagedChipStroke() = if (darkTheme) 0x444FA3FF else 0x660066CC
-  private fun flagBg() = if (darkTheme) 0xFF4D1D22.toInt() else 0xFFFDEBEC.toInt()
-  private fun flagStroke() = if (darkTheme) 0x66FF8A80 else 0x66B42323
-  private fun flagInk() = Color.parseColor(if (darkTheme) "#FF8A80" else "#B42323")
+  /** AI-generated-without-harm verdicts render amber (warning tier);
+   *  deepfake/harmful stay red (critical tier). */
+  private fun flagCritical(verdict: String?) = verdict != "ai_generated"
+  private fun flagBg(verdict: String? = null) = when {
+    !flagCritical(verdict) -> if (darkTheme) 0xFF3D2E00.toInt() else 0xFFFFF3E0.toInt()
+    darkTheme -> 0xFF4D1D22.toInt()
+    else -> 0xFFFDEBEC.toInt()
+  }
+  private fun flagStroke(verdict: String? = null) = when {
+    !flagCritical(verdict) -> if (darkTheme) 0x66FFB74D else 0x66E65100
+    darkTheme -> 0x66FF8A80
+    else -> 0x66B42323
+  }
+  private fun flagInk(verdict: String? = null) = Color.parseColor(when {
+    !flagCritical(verdict) -> if (darkTheme) "#FFB74D" else "#E65100"
+    darkTheme -> "#FF8A80"
+    else -> "#B42323"
+  })
+  private fun flagSolid(verdict: String? = null) = Color.parseColor(
+    if (flagCritical(verdict)) "#C62828" else "#EF6C00"
+  )
   private fun scrimColor() = if (darkTheme) 0xB8050A12.toInt() else 0x8A000000.toInt()
   private fun bannerBg(live: Int) = (0x1F shl 24) or (live and 0x00FFFFFF)
   private fun bannerStroke(live: Int) = (0x4D shl 24) or (live and 0x00FFFFFF)
@@ -875,6 +905,7 @@ class MaalamMonitorService : AccessibilityService() {
   private fun verdictBubbleView(result: Map<String, Any?>): View {
     val ink = inkColor()
     val accent = accentColor()
+    val verdict = result["verdict"] as? String
     fun tv(str: String, size: Float, color: Int, bold: Boolean = false) =
       TextView(this).apply {
         text = str
@@ -887,8 +918,8 @@ class MaalamMonitorService : AccessibilityService() {
       setPadding(dp(12), dp(10), dp(12), dp(10))
       background = GradientDrawable().apply {
         cornerRadius = dp(14).toFloat()
-        setColor(flagBg())
-        setStroke(dp(1), flagStroke())
+        setColor(flagBg(verdict))
+        setStroke(dp(1), flagStroke(verdict))
       }
     }
     val flagTop = LinearLayout(this).apply {
@@ -896,12 +927,12 @@ class MaalamMonitorService : AccessibilityService() {
       gravity = Gravity.CENTER_VERTICAL
     }
     flagTop.addView(ImageView(this).apply {
-      setImageDrawable(tintedIcon(R.drawable.ic_warning, flagInk()))
+      setImageDrawable(tintedIcon(R.drawable.ic_warning, flagInk(verdict)))
       scaleType = ImageView.ScaleType.FIT_CENTER
     }, LinearLayout.LayoutParams(dp(16), dp(16)))
-    val verdictName = (result["verdict"] as? String)?.replace('_', ' ')?.uppercase() ?: "FLAGGED"
+    val verdictName = verdict?.replace('_', ' ')?.uppercase() ?: "FLAGGED"
     val verdictConf = (result["confidence"] as? Number)?.toInt() ?: 0
-    flagTop.addView(tv("$verdictName · $verdictConf%", 12.5f, flagInk(), true).apply {
+    flagTop.addView(tv("$verdictName · $verdictConf%", 12.5f, flagInk(verdict), true).apply {
       setPadding(dp(7), 0, 0, 0)
       maxLines = 1
       ellipsize = android.text.TextUtils.TruncateAt.END
@@ -919,7 +950,7 @@ class MaalamMonitorService : AccessibilityService() {
     }
     flagActions.addView(tv("View result", 14f, accent, true).apply {
       setPadding(dp(8), dp(8), dp(8), dp(4))
-      setOnClickListener { dismissPopup(false); showPopup(result) }
+      setOnClickListener { dismissPopup(false); showPopup(result, autoDismissMs = 6000) }
       applyRipple(this)
     })
     (result["detectionId"] as? String)?.takeIf { it.isNotBlank() }?.let { id ->
@@ -1756,19 +1787,20 @@ class MaalamMonitorService : AccessibilityService() {
     alertBar?.let { runCatching { windowManager.removeView(it) } }
     alertBar = null
     handler.removeCallbacks(hideAlertBarTask)
-    val verdict = (result["verdict"] as? String)?.replace('_', ' ') ?: "harmful content"
+    val rawVerdict = result["verdict"] as? String
+    val verdict = rawVerdict?.replace('_', ' ') ?: "harmful content"
     val bar = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
       setPadding(dp(14), dp(8), dp(14), dp(8))
       background = GradientDrawable().apply {
         cornerRadius = dp(20).toFloat()
-        setColor(Color.parseColor("#C62828"))
+        setColor(flagSolid(rawVerdict))
         setStroke(dp(1), 0x40FFFFFF)
       }
       elevation = dp(8).toFloat()
       contentDescription = "Potential $verdict detected. Tap to view the report."
-      setOnClickListener { showPopup(result) }
+      setOnClickListener { showPopup(result, autoDismissMs = 6000) }
       addView(ImageView(this@MaalamMonitorService).apply {
         setImageDrawable(tintedIcon(R.drawable.ic_warning, Color.WHITE))
         scaleType = ImageView.ScaleType.FIT_CENTER
@@ -1806,9 +1838,11 @@ class MaalamMonitorService : AccessibilityService() {
     alertBar = null
   }
 
-  private fun showPopup(result: Map<String, Any?>) {
+  private fun showPopup(result: Map<String, Any?>, autoDismissMs: Long = 0) {
     if (popupView != null) return
     hideAlertBar()
+    handler.removeCallbacks(autoDismissPopupTask)
+    if (autoDismissMs > 0) handler.postDelayed(autoDismissPopupTask, autoDismissMs)
     val pkg = foregroundPkg
     val root = FrameLayout(this).apply {
       setBackgroundColor(scrimColor())
@@ -1832,31 +1866,54 @@ class MaalamMonitorService : AccessibilityService() {
       }
 
     fun num(v: Any?) = (v as? Number)?.toInt() ?: 0
+    val rawVerdict = result["verdict"] as? String
     // Header row: warning glyph + verdict badge + confidence.
     val badgeRow = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
     }
     badgeRow.addView(ImageView(this).apply {
-      setImageDrawable(tintedIcon(R.drawable.ic_warning, flagInk()))
+      setImageDrawable(tintedIcon(R.drawable.ic_warning, flagInk(rawVerdict)))
       scaleType = ImageView.ScaleType.FIT_CENTER
     }, LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(8) })
     badgeRow.addView(text(
-      (result["verdict"] as? String)?.replace('_', ' ')?.uppercase() ?: "FLAGGED",
+      rawVerdict?.replace('_', ' ')?.uppercase() ?: "FLAGGED",
       11f, true, Color.WHITE).apply {
       setPadding(dp(8), dp(3), dp(8), dp(3))
       background = GradientDrawable().apply {
         cornerRadius = dp(7).toFloat()
-        setColor(Color.parseColor("#C62828"))
+        setColor(flagSolid(rawVerdict))
       }
     })
     badgeRow.addView(text("${num(result["confidence"])}% confidence", 12f,
       color = sub).apply { setPadding(dp(8), 0, 0, 0) })
     card.addView(badgeRow)
-    card.addView(text("Deepfake, AI-generated or harmful content detected", 15.5f, true,
-      ink).apply { setPadding(0, dp(8), 0, 0) })
+    val headline = when (rawVerdict) {
+      "ai_generated" -> "AI-generated content detected"
+      "deepfake" -> "Deepfake / face manipulation detected"
+      "harmful" -> "Scam or harmful content detected"
+      else -> "Suspicious content detected"
+    }
+    card.addView(text(headline, 15.5f, true, ink).apply { setPadding(0, dp(8), 0, 0) })
     card.addView(text("in ${labels[pkg] ?: pkg ?: "this app"}", 12f,
       color = sub).apply { setPadding(0, dp(2), 0, 0) })
+    (result["annotatedUri"] as? String)?.let { uri ->
+      runCatching {
+        val annotated = File(android.net.Uri.parse(uri).path ?: "").canonicalFile
+        if (annotated.parentFile == File(filesDir, "detection-crops").canonicalFile) {
+          val bitmap = BitmapFactory.decodeFile(annotated.path)
+          if (bitmap != null) {
+            card.addView(text("Flagged area on captured frame", 11.5f, color = dim).apply {
+              setPadding(0, dp(8), 0, dp(2))
+            })
+            card.addView(ImageView(this).apply {
+              setImageBitmap(bitmap); scaleType = ImageView.ScaleType.FIT_CENTER
+              contentDescription = "Captured frame with flagged regions marked"
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(200)))
+          }
+        }
+      }
+    }
     @Suppress("UNCHECKED_CAST")
     val findings = result["findings"] as? List<Map<String, Any?>> ?: emptyList()
     for (f in findings) {
@@ -1915,6 +1972,7 @@ class MaalamMonitorService : AccessibilityService() {
   }
 
   private fun dismissPopup(clearAlert: Boolean = true, resume: Boolean = true) {
+    handler.removeCallbacks(autoDismissPopupTask)
     quickInput?.text?.toString()?.let { quickDraft = it }
     queuedQuickTask?.let {
       handler.removeCallbacks(it)

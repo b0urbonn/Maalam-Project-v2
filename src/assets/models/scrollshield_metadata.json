@@ -1,487 +1,2948 @@
 {
-  "pipeline": "ScrollShield 2-Stage Cascaded Mobile AI Pipeline",
-  "runtime": "react-native-fast-tflite (100% TFLITE_BUILTINS, zero Flex ops)",
+  "schema_version": "2.1",
+  "generated_at_utc": "2026-12-04T05:08:35Z",
+  "target_runtime": "react-native-fast-tflite (TFLITE_BUILTINS only, zero Flex ops)",
+  "stage1_classes": [
+    "Real",
+    "AI_Generated_Video",
+    "Face_Deepfake",
+    "NonVideo_UI_Scroll"
+  ],
+  "stage2_classes": [
+    "Harmless",
+    "Scam_Financial_Fraud",
+    "Phishing_Malicious_Link",
+    "Social_Engineering_Manipulation"
+  ],
   "combined_bundle_size_mb": {
-    "fp16": 5.739,
-    "int8": 3.288
+    "fp16": 5.151,
+    "int8": 2.85
+  },
+  "budgets_compliance": {
+    "fp16_total_mb": 5.151,
+    "stage1_fp16_cpu_2thread_ms": 15.63,
+    "stage2_fp16_cpu_2thread_ms": 2.69,
+    "stage2_is_text_only": true,
+    "all_builtin_ops_only": true
   },
   "stage1_detector": {
-    "purpose": "Real-time scrolling video gate: detects Real vs AI_Generated_Video vs Face_Deepfake",
-    "trigger_rule": "Trigger Stage 2 when (1.0 - P(Real)) >= 0.50 (EMA-smoothed across 2-3 scroll ticks)",
+    "model_name": "scrollshield_stage1_detector",
+    "version": "v3_social_ai_and_filters",
+    "architecture": "MobileNetV3-Small + SRM 5x5 high-pass residual (Avg+Max) + 1st/2nd-order temporal flicker head (Avg+Max)",
     "classes": [
       "Real",
       "AI_Generated_Video",
+      "Face_Deepfake",
+      "NonVideo_UI_Scroll"
+    ],
+    "num_classes": 4,
+    "rolling_buffer_config": {
+      "T": 4,
+      "sample_fps": 8,
+      "scene_cut_mad_thumb48_gray": 28.0,
+      "reset_policy": "refill_with_new_frame"
+    },
+    "trigger_classes_for_stage2": [
+      "AI_Generated_Video",
       "Face_Deepfake"
+    ],
+    "skip_classes_for_stage2": [
+      "Real",
+      "NonVideo_UI_Scroll"
+    ],
+    "logit_calibration_bias": [
+      0.4,
+      0.5,
+      0.1,
+      0.0
     ],
     "fp16": {
       "file": "scrollshield_stage1_detector_fp16.tflite",
-      "size_mb": 3.211,
-      "cpu_2thread_latency_ms": 20.83,
-      "estimated_tensor_footprint_mb": 100.99,
+      "size_mb": 3.065,
+      "io": {
+        "inputs": [
+          {
+            "name": "clip_frames",
+            "shape": [
+              1,
+              4,
+              192,
+              192,
+              3
+            ],
+            "dtype": "float32"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "Identity",
+            "shape": [
+              1,
+              4
+            ],
+            "dtype": "float32"
+          }
+        ]
+      },
       "builtin_ops": [
+        "ABS",
         "ADD",
+        "AVERAGE_POOL_2D",
         "CONCATENATION",
         "CONV_2D",
-        "DELEGATE",
         "DEPTHWISE_CONV_2D",
         "DEQUANTIZE",
         "FULLY_CONNECTED",
         "HARD_SWISH",
+        "MAXIMUM",
         "MEAN",
         "MINIMUM",
         "MUL",
         "REDUCE_MAX",
-        "RELU",
         "RESHAPE",
         "SOFTMAX",
         "STRIDED_SLICE",
         "SUB"
       ],
-      "inputs": [
-        {
-          "slot": 0,
-          "name": "serving_default_frames:0",
-          "shape": [
+      "flex_ops_detected": false,
+      "cpu_2thread_latency_ms": 15.63,
+      "cpu_2thread_p90_ms": 15.9,
+      "tflite_test_acc": 0.8725,
+      "tflite_test": {
+        "accuracy": 0.8725,
+        "macro_recall": 0.8766,
+        "macro_f1": 0.8725,
+        "target_cohorts": {
+          "new_social_ai_recall": 0.8699,
+          "new_social_ai_support": 292,
+          "beauty_filtered_real_acc": 0.9519,
+          "beauty_filtered_real_support": 104,
+          "tiktok_screenrec_real_acc": 0.781,
+          "tiktok_screenrec_real_support": 105,
+          "ui_scroll_recall": 0.9873
+        },
+        "per_class": {
+          "Real": {
+            "precision": 0.8499,
+            "recall": 0.8078,
+            "f1": 0.8283,
+            "support": 666
+          },
+          "AI_Generated_Video": {
+            "precision": 0.9115,
+            "recall": 0.9167,
+            "f1": 0.9141,
+            "support": 528
+          },
+          "Face_Deepfake": {
+            "precision": 0.7194,
+            "recall": 0.7945,
+            "f1": 0.7551,
+            "support": 326
+          },
+          "NonVideo_UI_Scroll": {
+            "precision": 0.9974,
+            "recall": 0.9873,
+            "f1": 0.9923,
+            "support": 394
+          }
+        },
+        "confusion_matrix": [
+          [
+            538,
+            35,
+            93,
+            0
+          ],
+          [
+            36,
+            484,
+            8,
+            0
+          ],
+          [
+            58,
+            8,
+            259,
+            1
+          ],
+          [
             1,
             4,
-            192,
-            192,
-            3
-          ],
-          "dtype": "float32"
+            0,
+            389
+          ]
+        ],
+        "per_source": {
+          "ai_Veo3_1": {
+            "n": 18,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 18,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_alpha": {
+            "n": 18,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 18,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_animatediff": {
+            "n": 10,
+            "label": "AI_Generated_Video",
+            "acc": 0.8,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 8,
+              "Face_Deepfake": 2,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_avatar_echomimic": {
+            "n": 20,
+            "label": "AI_Generated_Video",
+            "acc": 0.75,
+            "pred_dist": {
+              "Real": 4,
+              "AI_Generated_Video": 15,
+              "Face_Deepfake": 1,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_avatar_memo": {
+            "n": 24,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 24,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_cogvideox": {
+            "n": 2,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_hunyuan": {
+            "n": 12,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 12,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_animate": {
+            "n": 8,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 8,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_dynamicrafter": {
+            "n": 10,
+            "label": "AI_Generated_Video",
+            "acc": 0.8,
+            "pred_dist": {
+              "Real": 2,
+              "AI_Generated_Video": 8,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_hailuo02": {
+            "n": 16,
+            "label": "AI_Generated_Video",
+            "acc": 0.875,
+            "pred_dist": {
+              "Real": 2,
+              "AI_Generated_Video": 14,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_hunyuan": {
+            "n": 8,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 8,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_ltx2": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_marey": {
+            "n": 14,
+            "label": "AI_Generated_Video",
+            "acc": 0.9286,
+            "pred_dist": {
+              "Real": 1,
+              "AI_Generated_Video": 13,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_runway_gen4": {
+            "n": 12,
+            "label": "AI_Generated_Video",
+            "acc": 0.9167,
+            "pred_dist": {
+              "Real": 1,
+              "AI_Generated_Video": 11,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_seedance": {
+            "n": 14,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 14,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_wan22": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 0.8333,
+            "pred_dist": {
+              "Real": 1,
+              "AI_Generated_Video": 5,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_kling": {
+            "n": 16,
+            "label": "AI_Generated_Video",
+            "acc": 0.8125,
+            "pred_dist": {
+              "Real": 3,
+              "AI_Generated_Video": 13,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_luma": {
+            "n": 28,
+            "label": "AI_Generated_Video",
+            "acc": 0.8571,
+            "pred_dist": {
+              "Real": 2,
+              "AI_Generated_Video": 24,
+              "Face_Deepfake": 2,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_mochi-1-24-7-25": {
+            "n": 3,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 3,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_music_omnihuman": {
+            "n": 12,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 12,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_pika": {
+            "n": 15,
+            "label": "AI_Generated_Video",
+            "acc": 0.9333,
+            "pred_dist": {
+              "Real": 1,
+              "AI_Generated_Video": 14,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_pika2.2": {
+            "n": 12,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 12,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_ray2": {
+            "n": 24,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 24,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_runway_deepact": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_sdvideo": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_seedance-1-pro-24-7-25": {
+            "n": 9,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 9,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_social_hud": {
+            "n": 36,
+            "label": "AI_Generated_Video",
+            "acc": 0.8056,
+            "pred_dist": {
+              "Real": 6,
+              "AI_Generated_Video": 29,
+              "Face_Deepfake": 1,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_social_shorts": {
+            "n": 28,
+            "label": "AI_Generated_Video",
+            "acc": 0.7857,
+            "pred_dist": {
+              "Real": 6,
+              "AI_Generated_Video": 22,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_sora": {
+            "n": 18,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 18,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_veo2": {
+            "n": 18,
+            "label": "AI_Generated_Video",
+            "acc": 0.9444,
+            "pred_dist": {
+              "Real": 1,
+              "AI_Generated_Video": 17,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_veo3": {
+            "n": 9,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 9,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_videopoet": {
+            "n": 10,
+            "label": "AI_Generated_Video",
+            "acc": 0.6,
+            "pred_dist": {
+              "Real": 2,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 2,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_wan2.1": {
+            "n": 24,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 24,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_celeb_synth": {
+            "n": 93,
+            "label": "Face_Deepfake",
+            "acc": 0.8387,
+            "pred_dist": {
+              "Real": 15,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 78,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_ff_deepfakes": {
+            "n": 6,
+            "label": "Face_Deepfake",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 6,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_ff_face2face": {
+            "n": 10,
+            "label": "Face_Deepfake",
+            "acc": 0.9,
+            "pred_dist": {
+              "Real": 1,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 9,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_ff_faceshifter": {
+            "n": 4,
+            "label": "Face_Deepfake",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 4,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_ff_faceswap": {
+            "n": 8,
+            "label": "Face_Deepfake",
+            "acc": 0.875,
+            "pred_dist": {
+              "Real": 1,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 7,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_ff_neuraltextures": {
+            "n": 14,
+            "label": "Face_Deepfake",
+            "acc": 0.5,
+            "pred_dist": {
+              "Real": 7,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 7,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_google_dfd": {
+            "n": 99,
+            "label": "Face_Deepfake",
+            "acc": 0.8889,
+            "pred_dist": {
+              "Real": 7,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 88,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_liveportrait": {
+            "n": 28,
+            "label": "Face_Deepfake",
+            "acc": 0.4643,
+            "pred_dist": {
+              "Real": 10,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 13,
+              "NonVideo_UI_Scroll": 1
+            }
+          },
+          "df_roop_swap": {
+            "n": 12,
+            "label": "Face_Deepfake",
+            "acc": 0.6667,
+            "pred_dist": {
+              "Real": 4,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 8,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_wav2lip": {
+            "n": 30,
+            "label": "Face_Deepfake",
+            "acc": 0.8333,
+            "pred_dist": {
+              "Real": 5,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 25,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_beauty_filtered": {
+            "n": 104,
+            "label": "Real",
+            "acc": 0.9519,
+            "pred_dist": {
+              "Real": 99,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 3,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_celeb": {
+            "n": 36,
+            "label": "Real",
+            "acc": 0.6111,
+            "pred_dist": {
+              "Real": 22,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 14,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_celebv_talking": {
+            "n": 32,
+            "label": "Real",
+            "acc": 0.875,
+            "pred_dist": {
+              "Real": 28,
+              "AI_Generated_Video": 1,
+              "Face_Deepfake": 3,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_deepaction_pexels": {
+            "n": 12,
+            "label": "Real",
+            "acc": 0.5833,
+            "pred_dist": {
+              "Real": 7,
+              "AI_Generated_Video": 5,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_dfd": {
+            "n": 39,
+            "label": "Real",
+            "acc": 0.7436,
+            "pred_dist": {
+              "Real": 29,
+              "AI_Generated_Video": 1,
+              "Face_Deepfake": 9,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_ff_orig": {
+            "n": 38,
+            "label": "Real",
+            "acc": 0.4474,
+            "pred_dist": {
+              "Real": 17,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 21,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_motovlog": {
+            "n": 20,
+            "label": "Real",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 20,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_pexels": {
+            "n": 8,
+            "label": "Real",
+            "acc": 0.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 2,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_ph_social": {
+            "n": 20,
+            "label": "Real",
+            "acc": 0.85,
+            "pred_dist": {
+              "Real": 17,
+              "AI_Generated_Video": 3,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_talking_head": {
+            "n": 32,
+            "label": "Real",
+            "acc": 0.875,
+            "pred_dist": {
+              "Real": 28,
+              "AI_Generated_Video": 1,
+              "Face_Deepfake": 3,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_tiktok_screenrec": {
+            "n": 105,
+            "label": "Real",
+            "acc": 0.781,
+            "pred_dist": {
+              "Real": 82,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 19,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_ucf101": {
+            "n": 50,
+            "label": "Real",
+            "acc": 0.92,
+            "pred_dist": {
+              "Real": 46,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 2,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_videocall_asian": {
+            "n": 12,
+            "label": "Real",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 12,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_videocall_selfie": {
+            "n": 18,
+            "label": "Real",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 18,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_videocall_webcam": {
+            "n": 4,
+            "label": "Real",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 4,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_youtube": {
+            "n": 68,
+            "label": "Real",
+            "acc": 0.8382,
+            "pred_dist": {
+              "Real": 57,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 7,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_alpha": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_hunyuan": {
+            "n": 2,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_mochi-1-24-7-25": {
+            "n": 2,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_pika": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 0.6667,
+            "pred_dist": {
+              "Real": 2,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_pika2.2": {
+            "n": 4,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_ray2": {
+            "n": 4,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_seedance-1-pro-24-7-25": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_sora": {
+            "n": 2,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_veo2": {
+            "n": 8,
+            "label": "AI_Generated_Video",
+            "acc": 0.75,
+            "pred_dist": {
+              "Real": 2,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_veo3": {
+            "n": 2,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_veo31": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_wan2.1": {
+            "n": 8,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 8,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_df_celeb": {
+            "n": 22,
+            "label": "Face_Deepfake",
+            "acc": 0.6364,
+            "pred_dist": {
+              "Real": 8,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 14,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_real_celeb": {
+            "n": 14,
+            "label": "Real",
+            "acc": 0.6429,
+            "pred_dist": {
+              "Real": 9,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 5,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_real_dfd": {
+            "n": 14,
+            "label": "Real",
+            "acc": 0.9286,
+            "pred_dist": {
+              "Real": 13,
+              "AI_Generated_Video": 1,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_real_pexels": {
+            "n": 8,
+            "label": "Real",
+            "acc": 0.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 4,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_real_ucf101": {
+            "n": 20,
+            "label": "Real",
+            "acc": 0.95,
+            "pred_dist": {
+              "Real": 19,
+              "AI_Generated_Video": 1,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_real_youtube": {
+            "n": 12,
+            "label": "Real",
+            "acc": 0.9167,
+            "pred_dist": {
+              "Real": 11,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 1,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ui_screen": {
+            "n": 394,
+            "label": "NonVideo_UI_Scroll",
+            "acc": 0.9873,
+            "pred_dist": {
+              "Real": 1,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 389
+            }
+          }
         }
-      ],
-      "outputs": [
-        {
-          "slot": 0,
-          "name": "StatefulPartitionedCall_1:0",
-          "shape": [
-            1,
-            3
-          ],
-          "dtype": "float32"
-        }
-      ],
-      "tflite_test_acc": 0.7143,
-      "tflite_test_macro_f1": 0.7275
+      }
     },
     "int8": {
       "file": "scrollshield_stage1_detector_int8.tflite",
-      "size_mb": 1.862,
-      "cpu_2thread_latency_ms": 34.81,
-      "estimated_tensor_footprint_mb": 94.53,
+      "size_mb": 1.701,
+      "io": {
+        "inputs": [
+          {
+            "name": "clip_frames",
+            "shape": [
+              1,
+              4,
+              192,
+              192,
+              3
+            ],
+            "dtype": "float32"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "Identity",
+            "shape": [
+              1,
+              4
+            ],
+            "dtype": "float32"
+          }
+        ]
+      },
       "builtin_ops": [
+        "ABS",
         "ADD",
+        "AVERAGE_POOL_2D",
         "CONCATENATION",
         "CONV_2D",
-        "DELEGATE",
         "DEPTHWISE_CONV_2D",
         "FULLY_CONNECTED",
         "HARD_SWISH",
+        "MAXIMUM",
         "MEAN",
         "MINIMUM",
         "MUL",
         "REDUCE_MAX",
-        "RELU",
         "RESHAPE",
         "SOFTMAX",
         "STRIDED_SLICE",
         "SUB"
       ],
-      "inputs": [
-        {
-          "slot": 0,
-          "name": "serving_default_frames:0",
-          "shape": [
-            1,
+      "flex_ops_detected": false,
+      "cpu_2thread_latency_ms": 16.18,
+      "cpu_2thread_p90_ms": 16.67,
+      "tflite_test_acc": 0.8668,
+      "tflite_test": {
+        "accuracy": 0.8668,
+        "macro_recall": 0.8676,
+        "macro_f1": 0.8651,
+        "target_cohorts": {
+          "new_social_ai_recall": 0.9041,
+          "new_social_ai_support": 292,
+          "beauty_filtered_real_acc": 0.9615,
+          "beauty_filtered_real_support": 104,
+          "tiktok_screenrec_real_acc": 0.7714,
+          "tiktok_screenrec_real_support": 105,
+          "ui_scroll_recall": 0.9898
+        },
+        "per_class": {
+          "Real": {
+            "precision": 0.8466,
+            "recall": 0.7958,
+            "f1": 0.8204,
+            "support": 666
+          },
+          "AI_Generated_Video": {
+            "precision": 0.8779,
+            "recall": 0.9394,
+            "f1": 0.9076,
+            "support": 528
+          },
+          "Face_Deepfake": {
+            "precision": 0.7319,
+            "recall": 0.7454,
+            "f1": 0.7386,
+            "support": 326
+          },
+          "NonVideo_UI_Scroll": {
+            "precision": 0.9974,
+            "recall": 0.9898,
+            "f1": 0.9936,
+            "support": 394
+          }
+        },
+        "confusion_matrix": [
+          [
+            530,
+            56,
+            80,
+            0
+          ],
+          [
+            23,
+            496,
+            9,
+            0
+          ],
+          [
+            73,
+            9,
+            243,
+            1
+          ],
+          [
+            0,
             4,
-            192,
-            192,
-            3
-          ],
-          "dtype": "float32"
-        }
-      ],
-      "outputs": [
-        {
-          "slot": 0,
-          "name": "StatefulPartitionedCall_1:0",
-          "shape": [
-            1,
-            3
-          ],
-          "dtype": "float32"
-        }
-      ],
-      "tflite_test_acc": 0.7302,
-      "tflite_test_macro_f1": 0.7446
-    },
-    "metrics": {
-      "test_accuracy": 0.7142857142857143,
-      "test_macro_f1": 0.7275132275132274,
-      "test_roc_auc_macro": 0.8727884784894243,
-      "gate_roc_auc": 0.7941787941787942,
-      "gate_f1": 0.7764705882352941,
-      "confusion_matrix": [
-        [
-          12,
-          2,
-          12
+            0,
+            390
+          ]
         ],
-        [
-          0,
-          17,
-          0
-        ],
-        [
-          4,
-          0,
-          16
-        ]
-      ],
-      "per_source": {
-        "ai_HunyuanVideo-1.5": {
-          "count": 3,
-          "true_class": 1,
-          "accuracy": 1.0,
-          "mean_fake_prob": 0.9763
-        },
-        "ai_LTX-2": {
-          "count": 3,
-          "true_class": 1,
-          "accuracy": 1.0,
-          "mean_fake_prob": 0.9772
-        },
-        "ai_Sora": {
-          "count": 2,
-          "true_class": 1,
-          "accuracy": 1.0,
-          "mean_fake_prob": 0.8391
-        },
-        "ai_Sora2": {
-          "count": 3,
-          "true_class": 1,
-          "accuracy": 1.0,
-          "mean_fake_prob": 0.9954
-        },
-        "ai_Veo3_1": {
-          "count": 3,
-          "true_class": 1,
-          "accuracy": 1.0,
-          "mean_fake_prob": 0.968
-        },
-        "ai_Wan2_6": {
-          "count": 3,
-          "true_class": 1,
-          "accuracy": 1.0,
-          "mean_fake_prob": 0.9218
-        },
-        "df_actors": {
-          "count": 4,
-          "true_class": 2,
-          "accuracy": 1.0,
-          "mean_fake_prob": 0.864
-        },
-        "df_celeb_synth": {
-          "count": 9,
-          "true_class": 2,
-          "accuracy": 0.6667,
-          "mean_fake_prob": 0.6956
-        },
-        "df_google_dfd": {
-          "count": 7,
-          "true_class": 2,
-          "accuracy": 0.8571,
-          "mean_fake_prob": 0.7916
-        },
-        "real_celeb": {
-          "count": 4,
-          "true_class": 0,
-          "accuracy": 0.25,
-          "mean_fake_prob": 0.7984
-        },
-        "real_dfd": {
-          "count": 4,
-          "true_class": 0,
-          "accuracy": 0.25,
-          "mean_fake_prob": 0.6391
-        },
-        "real_pexels": {
-          "count": 2,
-          "true_class": 0,
-          "accuracy": 0.5,
-          "mean_fake_prob": 0.4271
-        },
-        "real_ucf101": {
-          "count": 4,
-          "true_class": 0,
-          "accuracy": 0.25,
-          "mean_fake_prob": 0.7182
-        },
-        "real_youtube": {
-          "count": 5,
-          "true_class": 0,
-          "accuracy": 0.4,
-          "mean_fake_prob": 0.5552
-        },
-        "ui_legitimate": {
-          "count": 7,
-          "true_class": 0,
-          "accuracy": 0.8571,
-          "mean_fake_prob": 0.1451
+        "per_source": {
+          "ai_Veo3_1": {
+            "n": 18,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 18,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_alpha": {
+            "n": 18,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 18,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_animatediff": {
+            "n": 10,
+            "label": "AI_Generated_Video",
+            "acc": 0.8,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 8,
+              "Face_Deepfake": 2,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_avatar_echomimic": {
+            "n": 20,
+            "label": "AI_Generated_Video",
+            "acc": 0.75,
+            "pred_dist": {
+              "Real": 4,
+              "AI_Generated_Video": 15,
+              "Face_Deepfake": 1,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_avatar_memo": {
+            "n": 24,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 24,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_cogvideox": {
+            "n": 2,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_hunyuan": {
+            "n": 12,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 12,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_animate": {
+            "n": 8,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 8,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_dynamicrafter": {
+            "n": 10,
+            "label": "AI_Generated_Video",
+            "acc": 0.8,
+            "pred_dist": {
+              "Real": 2,
+              "AI_Generated_Video": 8,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_hailuo02": {
+            "n": 16,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 16,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_hunyuan": {
+            "n": 8,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 8,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_ltx2": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_marey": {
+            "n": 14,
+            "label": "AI_Generated_Video",
+            "acc": 0.9286,
+            "pred_dist": {
+              "Real": 1,
+              "AI_Generated_Video": 13,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_runway_gen4": {
+            "n": 12,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 12,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_seedance": {
+            "n": 14,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 14,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_i2v_wan22": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_kling": {
+            "n": 16,
+            "label": "AI_Generated_Video",
+            "acc": 0.8125,
+            "pred_dist": {
+              "Real": 3,
+              "AI_Generated_Video": 13,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_luma": {
+            "n": 28,
+            "label": "AI_Generated_Video",
+            "acc": 0.8929,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 25,
+              "Face_Deepfake": 3,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_mochi-1-24-7-25": {
+            "n": 3,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 3,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_music_omnihuman": {
+            "n": 12,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 12,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_pika": {
+            "n": 15,
+            "label": "AI_Generated_Video",
+            "acc": 0.9333,
+            "pred_dist": {
+              "Real": 1,
+              "AI_Generated_Video": 14,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_pika2.2": {
+            "n": 12,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 12,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_ray2": {
+            "n": 24,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 24,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_runway_deepact": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_sdvideo": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_seedance-1-pro-24-7-25": {
+            "n": 9,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 9,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_social_hud": {
+            "n": 36,
+            "label": "AI_Generated_Video",
+            "acc": 0.8889,
+            "pred_dist": {
+              "Real": 3,
+              "AI_Generated_Video": 32,
+              "Face_Deepfake": 1,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_social_shorts": {
+            "n": 28,
+            "label": "AI_Generated_Video",
+            "acc": 0.8571,
+            "pred_dist": {
+              "Real": 4,
+              "AI_Generated_Video": 24,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_sora": {
+            "n": 18,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 18,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_veo2": {
+            "n": 18,
+            "label": "AI_Generated_Video",
+            "acc": 0.9444,
+            "pred_dist": {
+              "Real": 1,
+              "AI_Generated_Video": 17,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_veo3": {
+            "n": 9,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 9,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_videopoet": {
+            "n": 10,
+            "label": "AI_Generated_Video",
+            "acc": 0.6,
+            "pred_dist": {
+              "Real": 2,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 2,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ai_wan2.1": {
+            "n": 24,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 24,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_celeb_synth": {
+            "n": 93,
+            "label": "Face_Deepfake",
+            "acc": 0.7634,
+            "pred_dist": {
+              "Real": 22,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 71,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_ff_deepfakes": {
+            "n": 6,
+            "label": "Face_Deepfake",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 6,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_ff_face2face": {
+            "n": 10,
+            "label": "Face_Deepfake",
+            "acc": 0.9,
+            "pred_dist": {
+              "Real": 1,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 9,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_ff_faceshifter": {
+            "n": 4,
+            "label": "Face_Deepfake",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 4,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_ff_faceswap": {
+            "n": 8,
+            "label": "Face_Deepfake",
+            "acc": 0.875,
+            "pred_dist": {
+              "Real": 1,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 7,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_ff_neuraltextures": {
+            "n": 14,
+            "label": "Face_Deepfake",
+            "acc": 0.5714,
+            "pred_dist": {
+              "Real": 6,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 8,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_google_dfd": {
+            "n": 99,
+            "label": "Face_Deepfake",
+            "acc": 0.8384,
+            "pred_dist": {
+              "Real": 11,
+              "AI_Generated_Video": 5,
+              "Face_Deepfake": 83,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_liveportrait": {
+            "n": 28,
+            "label": "Face_Deepfake",
+            "acc": 0.4286,
+            "pred_dist": {
+              "Real": 11,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 12,
+              "NonVideo_UI_Scroll": 1
+            }
+          },
+          "df_roop_swap": {
+            "n": 12,
+            "label": "Face_Deepfake",
+            "acc": 0.6667,
+            "pred_dist": {
+              "Real": 4,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 8,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "df_wav2lip": {
+            "n": 30,
+            "label": "Face_Deepfake",
+            "acc": 0.7333,
+            "pred_dist": {
+              "Real": 8,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 22,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_beauty_filtered": {
+            "n": 104,
+            "label": "Real",
+            "acc": 0.9615,
+            "pred_dist": {
+              "Real": 100,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 2,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_celeb": {
+            "n": 36,
+            "label": "Real",
+            "acc": 0.6389,
+            "pred_dist": {
+              "Real": 23,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 13,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_celebv_talking": {
+            "n": 32,
+            "label": "Real",
+            "acc": 0.8125,
+            "pred_dist": {
+              "Real": 26,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 4,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_deepaction_pexels": {
+            "n": 12,
+            "label": "Real",
+            "acc": 0.4167,
+            "pred_dist": {
+              "Real": 5,
+              "AI_Generated_Video": 7,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_dfd": {
+            "n": 39,
+            "label": "Real",
+            "acc": 0.7949,
+            "pred_dist": {
+              "Real": 31,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 8,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_ff_orig": {
+            "n": 38,
+            "label": "Real",
+            "acc": 0.4737,
+            "pred_dist": {
+              "Real": 18,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 20,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_motovlog": {
+            "n": 20,
+            "label": "Real",
+            "acc": 0.95,
+            "pred_dist": {
+              "Real": 19,
+              "AI_Generated_Video": 1,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_pexels": {
+            "n": 8,
+            "label": "Real",
+            "acc": 0.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 7,
+              "Face_Deepfake": 1,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_ph_social": {
+            "n": 20,
+            "label": "Real",
+            "acc": 0.8,
+            "pred_dist": {
+              "Real": 16,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_talking_head": {
+            "n": 32,
+            "label": "Real",
+            "acc": 0.9062,
+            "pred_dist": {
+              "Real": 29,
+              "AI_Generated_Video": 1,
+              "Face_Deepfake": 2,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_tiktok_screenrec": {
+            "n": 105,
+            "label": "Real",
+            "acc": 0.7714,
+            "pred_dist": {
+              "Real": 81,
+              "AI_Generated_Video": 9,
+              "Face_Deepfake": 15,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_ucf101": {
+            "n": 50,
+            "label": "Real",
+            "acc": 0.84,
+            "pred_dist": {
+              "Real": 42,
+              "AI_Generated_Video": 7,
+              "Face_Deepfake": 1,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_videocall_asian": {
+            "n": 12,
+            "label": "Real",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 12,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_videocall_selfie": {
+            "n": 18,
+            "label": "Real",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 18,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_videocall_webcam": {
+            "n": 4,
+            "label": "Real",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 4,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "real_youtube": {
+            "n": 68,
+            "label": "Real",
+            "acc": 0.7794,
+            "pred_dist": {
+              "Real": 53,
+              "AI_Generated_Video": 7,
+              "Face_Deepfake": 8,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_alpha": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_hunyuan": {
+            "n": 2,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_mochi-1-24-7-25": {
+            "n": 2,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_pika": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 0.6667,
+            "pred_dist": {
+              "Real": 2,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_pika2.2": {
+            "n": 4,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_ray2": {
+            "n": 4,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_seedance-1-pro-24-7-25": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_sora": {
+            "n": 2,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_veo2": {
+            "n": 8,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 8,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_veo3": {
+            "n": 2,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_veo31": {
+            "n": 6,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_ai_wan2.1": {
+            "n": 8,
+            "label": "AI_Generated_Video",
+            "acc": 1.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 8,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_df_celeb": {
+            "n": 22,
+            "label": "Face_Deepfake",
+            "acc": 0.5909,
+            "pred_dist": {
+              "Real": 9,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 13,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_real_celeb": {
+            "n": 14,
+            "label": "Real",
+            "acc": 0.7857,
+            "pred_dist": {
+              "Real": 11,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 3,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_real_dfd": {
+            "n": 14,
+            "label": "Real",
+            "acc": 0.9286,
+            "pred_dist": {
+              "Real": 13,
+              "AI_Generated_Video": 1,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_real_pexels": {
+            "n": 8,
+            "label": "Real",
+            "acc": 0.0,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 6,
+              "Face_Deepfake": 2,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_real_ucf101": {
+            "n": 20,
+            "label": "Real",
+            "acc": 0.9,
+            "pred_dist": {
+              "Real": 18,
+              "AI_Generated_Video": 2,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "reenc_real_youtube": {
+            "n": 12,
+            "label": "Real",
+            "acc": 0.9167,
+            "pred_dist": {
+              "Real": 11,
+              "AI_Generated_Video": 0,
+              "Face_Deepfake": 1,
+              "NonVideo_UI_Scroll": 0
+            }
+          },
+          "ui_screen": {
+            "n": 394,
+            "label": "NonVideo_UI_Scroll",
+            "acc": 0.9898,
+            "pred_dist": {
+              "Real": 0,
+              "AI_Generated_Video": 4,
+              "Face_Deepfake": 0,
+              "NonVideo_UI_Scroll": 390
+            }
+          }
         }
-      },
-      "params": 1577606
+      }
     }
   },
   "stage2_harm_extractor": {
-    "purpose": "Conditional multimodal analyzer on flagged AI/Deepfake video (Keyframe + Audio Speech-to-Text + Frame OCR in English & Tagalog/Taglish)",
+    "model_name": "scrollshield_stage2_harm",
+    "architecture": "TEXT-ONLY Length-Masked Multi-Scale Dilated Separable Byte-CNN + SE + Max/Avg/Attention Pooling",
+    "modality": "text_only_utf8_bytes",
+    "input_format": "Concatenation of OCR screen text + speech transcript + visible URLs, UTF-8 zero-padded to 512 bytes",
+    "max_utf8_bytes": 512,
     "classes": [
-      "Harmless_AI_Entertainment",
+      "Harmless",
       "Scam_Financial_Fraud",
       "Phishing_Malicious_Link",
-      "Impersonation_FakeNews",
-      "Unsafe_Harmful_Content"
+      "Social_Engineering_Manipulation"
     ],
-    "utf8_max_bytes": 320,
+    "num_classes": 4,
     "fp16": {
       "file": "scrollshield_stage2_harm_fp16.tflite",
-      "size_mb": 2.528,
-      "cpu_2thread_latency_ms": 4.23,
-      "estimated_tensor_footprint_mb": 17.67,
+      "size_mb": 2.086,
+      "io": {
+        "inputs": [
+          {
+            "name": "utf8_bytes",
+            "shape": [
+              1,
+              512
+            ],
+            "dtype": "int32"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "Identity",
+            "shape": [
+              1,
+              4
+            ],
+            "dtype": "float32"
+          }
+        ]
+      },
       "builtin_ops": [
         "ADD",
+        "CAST",
         "CONCATENATION",
         "CONV_2D",
-        "DELEGATE",
         "DEPTHWISE_CONV_2D",
         "DEQUANTIZE",
+        "DIV",
         "FULLY_CONNECTED",
         "GATHER",
-        "HARD_SWISH",
+        "GREATER",
         "LESS",
         "LOGISTIC",
+        "MAXIMUM",
         "MEAN",
+        "MINIMUM",
         "MUL",
+        "NEG",
         "REDUCE_MAX",
         "RESHAPE",
+        "RSQRT",
         "SELECT",
-        "SOFTMAX"
+        "SOFTMAX",
+        "SQUARED_DIFFERENCE",
+        "SUB",
+        "SUM"
       ],
-      "inputs": [
-        {
-          "slot": 0,
-          "name": "serving_default_utf8_bytes:0",
-          "shape": [
-            1,
-            320
-          ],
-          "dtype": "int32"
+      "flex_ops_detected": false,
+      "cpu_2thread_latency_ms": 2.69,
+      "cpu_2thread_p90_ms": 2.74,
+      "tflite_test_acc": 0.8878,
+      "tflite_test_noisy_partial": {
+        "accuracy": 0.8878,
+        "macro_f1": 0.8439,
+        "harmless_fpr": 0.0664,
+        "per_class": {
+          "Harmless": {
+            "precision": 0.9364,
+            "recall": 0.9336,
+            "f1": 0.935,
+            "support": 3298
+          },
+          "Scam_Financial_Fraud": {
+            "precision": 0.8199,
+            "recall": 0.6788,
+            "f1": 0.7427,
+            "support": 657
+          },
+          "Phishing_Malicious_Link": {
+            "precision": 0.8155,
+            "recall": 0.8881,
+            "f1": 0.8503,
+            "support": 1135
+          },
+          "Social_Engineering_Manipulation": {
+            "precision": 0.8319,
+            "recall": 0.8636,
+            "f1": 0.8475,
+            "support": 579
+          }
         },
-        {
-          "slot": 1,
-          "name": "serving_default_video_frame:0",
-          "shape": [
-            1,
-            192,
-            192,
-            3
+        "confusion_matrix": [
+          [
+            3079,
+            46,
+            81,
+            92
           ],
-          "dtype": "float32"
-        }
-      ],
-      "outputs": [
-        {
-          "slot": 0,
-          "name": "StatefulPartitionedCall_1:0",
-          "shape": [
-            1,
+          [
+            82,
+            446,
+            125,
+            4
+          ],
+          [
+            85,
+            37,
+            1008,
             5
           ],
-          "dtype": "float32"
+          [
+            42,
+            15,
+            22,
+            500
+          ]
+        ],
+        "per_source": {
+          "benign_en_tweets": {
+            "n": 449,
+            "acc": 0.931
+          },
+          "benign_news_captions": {
+            "n": 450,
+            "acc": 0.9422
+          },
+          "benign_ph_tweets": {
+            "n": 525,
+            "acc": 0.9943
+          },
+          "benign_shopee_tl_reviews": {
+            "n": 450,
+            "acc": 1.0
+          },
+          "dialogue_normal": {
+            "n": 407,
+            "acc": 0.8206
+          },
+          "dialogue_scam": {
+            "n": 475,
+            "acc": 0.9874
+          },
+          "ph_video_legitimate": {
+            "n": 46,
+            "acc": 0.6087
+          },
+          "ph_video_scam": {
+            "n": 41,
+            "acc": 0.439
+          },
+          "scamshield_Harmless": {
+            "n": 740,
+            "acc": 0.9203
+          },
+          "scamshield_Phishing_Malicious_Link": {
+            "n": 807,
+            "acc": 0.8513
+          },
+          "scamshield_Scam_Financial_Fraud": {
+            "n": 288,
+            "acc": 0.3958
+          },
+          "scamshield_Social_Engineering_Manipulation": {
+            "n": 51,
+            "acc": 0.2353
+          },
+          "synth_Harmless": {
+            "n": 231,
+            "acc": 0.961
+          },
+          "synth_Phishing_Malicious_Link": {
+            "n": 326,
+            "acc": 0.9847
+          },
+          "synth_Scam_Financial_Fraud": {
+            "n": 330,
+            "acc": 0.9515
+          },
+          "synth_Social_Engineering_Manipulation": {
+            "n": 53,
+            "acc": 0.3585
+          }
         }
-      ],
-      "tflite_test_acc": 0.944,
-      "tflite_test_macro_f1": 0.9526
+      },
+      "tflite_test_clean": {
+        "accuracy": 0.912,
+        "macro_f1": 0.8754,
+        "harmless_fpr": 0.0567,
+        "per_class": {
+          "Harmless": {
+            "precision": 0.9701,
+            "recall": 0.9433,
+            "f1": 0.9565,
+            "support": 3298
+          },
+          "Scam_Financial_Fraud": {
+            "precision": 0.8219,
+            "recall": 0.7306,
+            "f1": 0.7736,
+            "support": 657
+          },
+          "Phishing_Malicious_Link": {
+            "precision": 0.8168,
+            "recall": 0.9233,
+            "f1": 0.8668,
+            "support": 1135
+          },
+          "Social_Engineering_Manipulation": {
+            "precision": 0.8924,
+            "recall": 0.9171,
+            "f1": 0.9046,
+            "support": 579
+          }
+        },
+        "confusion_matrix": [
+          [
+            3111,
+            57,
+            77,
+            53
+          ],
+          [
+            37,
+            480,
+            133,
+            7
+          ],
+          [
+            42,
+            41,
+            1048,
+            4
+          ],
+          [
+            17,
+            6,
+            25,
+            531
+          ]
+        ],
+        "per_source": {
+          "benign_en_tweets": {
+            "n": 449,
+            "acc": 0.9488
+          },
+          "benign_news_captions": {
+            "n": 450,
+            "acc": 0.9622
+          },
+          "benign_ph_tweets": {
+            "n": 525,
+            "acc": 1.0
+          },
+          "benign_shopee_tl_reviews": {
+            "n": 450,
+            "acc": 1.0
+          },
+          "dialogue_normal": {
+            "n": 407,
+            "acc": 0.9066
+          },
+          "dialogue_scam": {
+            "n": 475,
+            "acc": 0.9937
+          },
+          "ph_video_legitimate": {
+            "n": 46,
+            "acc": 0.5217
+          },
+          "ph_video_scam": {
+            "n": 41,
+            "acc": 0.6585
+          },
+          "scamshield_Harmless": {
+            "n": 740,
+            "acc": 0.9081
+          },
+          "scamshield_Phishing_Malicious_Link": {
+            "n": 807,
+            "acc": 0.8947
+          },
+          "scamshield_Scam_Financial_Fraud": {
+            "n": 288,
+            "acc": 0.4271
+          },
+          "scamshield_Social_Engineering_Manipulation": {
+            "n": 51,
+            "acc": 0.3725
+          },
+          "synth_Harmless": {
+            "n": 231,
+            "acc": 0.9177
+          },
+          "synth_Phishing_Malicious_Link": {
+            "n": 326,
+            "acc": 1.0
+          },
+          "synth_Scam_Financial_Fraud": {
+            "n": 330,
+            "acc": 1.0
+          },
+          "synth_Social_Engineering_Manipulation": {
+            "n": 53,
+            "acc": 0.7547
+          }
+        }
+      }
     },
     "int8": {
       "file": "scrollshield_stage2_harm_int8.tflite",
-      "size_mb": 1.426,
-      "cpu_2thread_latency_ms": 7.0,
-      "estimated_tensor_footprint_mb": 12.0,
+      "size_mb": 1.149,
+      "io": {
+        "inputs": [
+          {
+            "name": "utf8_bytes",
+            "shape": [
+              1,
+              512
+            ],
+            "dtype": "int32"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "Identity",
+            "shape": [
+              1,
+              4
+            ],
+            "dtype": "float32"
+          }
+        ]
+      },
       "builtin_ops": [
         "ADD",
+        "CAST",
         "CONCATENATION",
         "CONV_2D",
-        "DELEGATE",
         "DEPTHWISE_CONV_2D",
         "DEQUANTIZE",
+        "DIV",
         "FULLY_CONNECTED",
         "GATHER",
-        "HARD_SWISH",
+        "GREATER",
         "LESS",
         "LOGISTIC",
+        "MAXIMUM",
         "MEAN",
+        "MINIMUM",
         "MUL",
+        "NEG",
         "REDUCE_MAX",
         "RESHAPE",
+        "RSQRT",
         "SELECT",
-        "SOFTMAX"
+        "SOFTMAX",
+        "SQUARED_DIFFERENCE",
+        "SUB",
+        "SUM"
       ],
-      "inputs": [
-        {
-          "slot": 0,
-          "name": "serving_default_utf8_bytes:0",
-          "shape": [
-            1,
-            320
-          ],
-          "dtype": "int32"
+      "flex_ops_detected": false,
+      "cpu_2thread_latency_ms": 2.67,
+      "cpu_2thread_p90_ms": 2.88,
+      "tflite_test_acc": 0.888,
+      "tflite_test_noisy_partial": {
+        "accuracy": 0.888,
+        "macro_f1": 0.844,
+        "harmless_fpr": 0.0658,
+        "per_class": {
+          "Harmless": {
+            "precision": 0.9356,
+            "recall": 0.9342,
+            "f1": 0.9349,
+            "support": 3298
+          },
+          "Scam_Financial_Fraud": {
+            "precision": 0.8204,
+            "recall": 0.6743,
+            "f1": 0.7402,
+            "support": 657
+          },
+          "Phishing_Malicious_Link": {
+            "precision": 0.8158,
+            "recall": 0.8899,
+            "f1": 0.8512,
+            "support": 1135
+          },
+          "Social_Engineering_Manipulation": {
+            "precision": 0.8361,
+            "recall": 0.8636,
+            "f1": 0.8496,
+            "support": 579
+          }
         },
-        {
-          "slot": 1,
-          "name": "serving_default_video_frame:0",
-          "shape": [
-            1,
-            192,
-            192,
-            3
+        "confusion_matrix": [
+          [
+            3081,
+            46,
+            81,
+            90
           ],
-          "dtype": "float32"
-        }
-      ],
-      "outputs": [
-        {
-          "slot": 0,
-          "name": "StatefulPartitionedCall_1:0",
-          "shape": [
-            1,
-            5
+          [
+            85,
+            443,
+            125,
+            4
           ],
-          "dtype": "float32"
+          [
+            85,
+            36,
+            1010,
+            4
+          ],
+          [
+            42,
+            15,
+            22,
+            500
+          ]
+        ],
+        "per_source": {
+          "benign_en_tweets": {
+            "n": 449,
+            "acc": 0.931
+          },
+          "benign_news_captions": {
+            "n": 450,
+            "acc": 0.9422
+          },
+          "benign_ph_tweets": {
+            "n": 525,
+            "acc": 0.9943
+          },
+          "benign_shopee_tl_reviews": {
+            "n": 450,
+            "acc": 1.0
+          },
+          "dialogue_normal": {
+            "n": 407,
+            "acc": 0.8231
+          },
+          "dialogue_scam": {
+            "n": 475,
+            "acc": 0.9874
+          },
+          "ph_video_legitimate": {
+            "n": 46,
+            "acc": 0.6087
+          },
+          "ph_video_scam": {
+            "n": 41,
+            "acc": 0.439
+          },
+          "scamshield_Harmless": {
+            "n": 740,
+            "acc": 0.9203
+          },
+          "scamshield_Phishing_Malicious_Link": {
+            "n": 807,
+            "acc": 0.8538
+          },
+          "scamshield_Scam_Financial_Fraud": {
+            "n": 288,
+            "acc": 0.3889
+          },
+          "scamshield_Social_Engineering_Manipulation": {
+            "n": 51,
+            "acc": 0.2353
+          },
+          "synth_Harmless": {
+            "n": 231,
+            "acc": 0.9654
+          },
+          "synth_Phishing_Malicious_Link": {
+            "n": 326,
+            "acc": 0.9847
+          },
+          "synth_Scam_Financial_Fraud": {
+            "n": 330,
+            "acc": 0.9485
+          },
+          "synth_Social_Engineering_Manipulation": {
+            "n": 53,
+            "acc": 0.3585
+          }
         }
-      ],
-      "tflite_test_acc": 0.944,
-      "tflite_test_macro_f1": 0.9526
+      },
+      "tflite_test_clean": {
+        "accuracy": 0.9123,
+        "macro_f1": 0.8753,
+        "harmless_fpr": 0.0555,
+        "per_class": {
+          "Harmless": {
+            "precision": 0.9698,
+            "recall": 0.9445,
+            "f1": 0.957,
+            "support": 3298
+          },
+          "Scam_Financial_Fraud": {
+            "precision": 0.823,
+            "recall": 0.7291,
+            "f1": 0.7732,
+            "support": 657
+          },
+          "Phishing_Malicious_Link": {
+            "precision": 0.8186,
+            "recall": 0.9225,
+            "f1": 0.8674,
+            "support": 1135
+          },
+          "Social_Engineering_Manipulation": {
+            "precision": 0.8909,
+            "recall": 0.9171,
+            "f1": 0.9038,
+            "support": 579
+          }
+        },
+        "confusion_matrix": [
+          [
+            3115,
+            56,
+            73,
+            54
+          ],
+          [
+            37,
+            479,
+            134,
+            7
+          ],
+          [
+            43,
+            41,
+            1047,
+            4
+          ],
+          [
+            17,
+            6,
+            25,
+            531
+          ]
+        ],
+        "per_source": {
+          "benign_en_tweets": {
+            "n": 449,
+            "acc": 0.9488
+          },
+          "benign_news_captions": {
+            "n": 450,
+            "acc": 0.9622
+          },
+          "benign_ph_tweets": {
+            "n": 525,
+            "acc": 1.0
+          },
+          "benign_shopee_tl_reviews": {
+            "n": 450,
+            "acc": 1.0
+          },
+          "dialogue_normal": {
+            "n": 407,
+            "acc": 0.9042
+          },
+          "dialogue_scam": {
+            "n": 475,
+            "acc": 0.9937
+          },
+          "ph_video_legitimate": {
+            "n": 46,
+            "acc": 0.5
+          },
+          "ph_video_scam": {
+            "n": 41,
+            "acc": 0.6585
+          },
+          "scamshield_Harmless": {
+            "n": 740,
+            "acc": 0.9135
+          },
+          "scamshield_Phishing_Malicious_Link": {
+            "n": 807,
+            "acc": 0.8934
+          },
+          "scamshield_Scam_Financial_Fraud": {
+            "n": 288,
+            "acc": 0.4236
+          },
+          "scamshield_Social_Engineering_Manipulation": {
+            "n": 51,
+            "acc": 0.3725
+          },
+          "synth_Harmless": {
+            "n": 231,
+            "acc": 0.9264
+          },
+          "synth_Phishing_Malicious_Link": {
+            "n": 326,
+            "acc": 1.0
+          },
+          "synth_Scam_Financial_Fraud": {
+            "n": 330,
+            "acc": 1.0
+          },
+          "synth_Social_Engineering_Manipulation": {
+            "n": 53,
+            "acc": 0.7547
+          }
+        }
+      }
     },
-    "metrics": {
-      "test_accuracy": 0.9596079596079596,
-      "test_macro_f1": 0.9624255515656351,
-      "test_roc_auc_macro": 0.9974552863650137,
-      "binary_harm_roc_auc": 0.9924444159770905,
-      "binary_harm_f1": 0.9740911829684675,
-      "class_names": [
-        "Harmless_AI_Entertainment",
-        "Scam_Financial_Fraud",
-        "Phishing_Malicious_Link",
-        "Impersonation_FakeNews",
-        "Unsafe_Harmful_Content"
-      ],
+    "keras_short_partial_test": {
+      "accuracy": 0.8569,
+      "macro_f1": 0.801,
+      "harmless_fpr": 0.0694,
+      "per_class": {
+        "Harmless": {
+          "precision": 0.8919,
+          "recall": 0.9306,
+          "f1": 0.9108,
+          "support": 3298
+        },
+        "Scam_Financial_Fraud": {
+          "precision": 0.7939,
+          "recall": 0.5571,
+          "f1": 0.6547,
+          "support": 657
+        },
+        "Phishing_Malicious_Link": {
+          "precision": 0.799,
+          "recall": 0.83,
+          "f1": 0.8142,
+          "support": 1135
+        },
+        "Social_Engineering_Manipulation": {
+          "precision": 0.818,
+          "recall": 0.8307,
+          "f1": 0.8243,
+          "support": 579
+        }
+      },
       "confusion_matrix": [
         [
-          814,
-          42,
-          3,
-          29,
-          0
+          3069,
+          41,
+          92,
+          96
         ],
         [
-          21,
-          603,
-          0,
-          5,
-          1
+          162,
+          366,
+          122,
+          7
         ],
         [
-          21,
-          0,
-          603,
-          0,
-          0
+          149,
+          40,
+          942,
+          4
         ],
         [
-          13,
-          1,
-          0,
-          587,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          624
+          61,
+          14,
+          23,
+          481
         ]
       ],
-      "params": 1267357
+      "per_source": {
+        "benign_en_tweets": {
+          "n": 449,
+          "acc": 0.9399
+        },
+        "benign_news_captions": {
+          "n": 450,
+          "acc": 0.9267
+        },
+        "benign_ph_tweets": {
+          "n": 525,
+          "acc": 0.9886
+        },
+        "benign_shopee_tl_reviews": {
+          "n": 450,
+          "acc": 0.9933
+        },
+        "dialogue_normal": {
+          "n": 407,
+          "acc": 0.7838
+        },
+        "dialogue_scam": {
+          "n": 475,
+          "acc": 0.9642
+        },
+        "ph_video_legitimate": {
+          "n": 46,
+          "acc": 0.7391
+        },
+        "ph_video_scam": {
+          "n": 41,
+          "acc": 0.4878
+        },
+        "scamshield_Harmless": {
+          "n": 740,
+          "acc": 0.9257
+        },
+        "scamshield_Phishing_Malicious_Link": {
+          "n": 807,
+          "acc": 0.8042
+        },
+        "scamshield_Scam_Financial_Fraud": {
+          "n": 288,
+          "acc": 0.3229
+        },
+        "scamshield_Social_Engineering_Manipulation": {
+          "n": 51,
+          "acc": 0.2941
+        },
+        "synth_Harmless": {
+          "n": 231,
+          "acc": 0.9784
+        },
+        "synth_Phishing_Malicious_Link": {
+          "n": 326,
+          "acc": 0.8988
+        },
+        "synth_Scam_Financial_Fraud": {
+          "n": 330,
+          "acc": 0.7667
+        },
+        "synth_Social_Engineering_Manipulation": {
+          "n": 53,
+          "acc": 0.1509
+        }
+      }
+    }
+  },
+  "scam_rules_engine": {
+    "file": "scam_rules.json",
+    "evaluation": {
+      "rule_count": 53,
+      "benign_stress_test_n": 20,
+      "benign_stress_mean_score": 0.0,
+      "benign_stress_max_score": 0.0,
+      "benign_stress_fp_rate": 0.0,
+      "heldout_harmless_mean_score": 0.0005,
+      "heldout_harmless_fp_rate": 0.0009,
+      "heldout_harmful_mean_score": 0.2163,
+      "heldout_harmful_recall_at_035": 0.3151,
+      "heldout_ph_synth_harmful_recall": 0.8674,
+      "heldout_ph_synth_harmless_fp": 0.0
     }
   },
   "cascade_simulation": [
     {
-      "scenario": "Real Camera Video while Scrolling",
-      "stage1_pred": "Face_Deepfake",
-      "stage1_fake_confidence": 0.7859,
+      "scenario": "Real Scrolling Feed (UI Screen)",
+      "clip_source_tag": "ui_screen",
+      "input_text_sample": "Following | For You | Shop 11.11 Sale | Search GCash",
+      "stage1_pred": "NonVideo_UI_Scroll",
       "stage1_probs": {
-        "Real": 0.2141,
-        "AI_Generated_Video": 0.0696,
-        "Face_Deepfake": 0.7164
+        "Real": 0.0062,
+        "AI_Generated_Video": 0.0134,
+        "Face_Deepfake": 0.0078,
+        "NonVideo_UI_Scroll": 0.9726
       },
-      "stage2_triggered": true,
-      "stage2_pred": "Harmless_AI_Entertainment",
-      "stage2_harmful_confidence": 0.001
+      "stage1_fake_confidence": 0.0211,
+      "stage2_triggered": false,
+      "scam_rules_score": 0.0,
+      "scam_rules_hits": []
     },
     {
-      "scenario": "Harmless AI Video (Taglish Entertainment)",
+      "scenario": "Real Beauty-Filtered Selfie/Vlog",
+      "clip_source_tag": "real_beauty_filtered",
+      "input_text_sample": "GRWM routine! Full skincare products sa link in bio #beautyph #fyp",
+      "stage1_pred": "Real",
+      "stage1_probs": {
+        "Real": 0.9958,
+        "AI_Generated_Video": 0.0013,
+        "Face_Deepfake": 0.0013,
+        "NonVideo_UI_Scroll": 0.0016
+      },
+      "stage1_fake_confidence": 0.0026,
+      "stage2_triggered": false,
+      "scam_rules_score": 0.0,
+      "scam_rules_hits": []
+    },
+    {
+      "scenario": "Real TikTok Screen Recording (HUD)",
+      "clip_source_tag": "real_tiktok_screenrec",
+      "input_text_sample": "Hey guys food trip tayo sa Baguio today! #tiktokph #vlog",
+      "stage1_pred": "Real",
+      "stage1_probs": {
+        "Real": 0.9815,
+        "AI_Generated_Video": 0.0026,
+        "Face_Deepfake": 0.0139,
+        "NonVideo_UI_Scroll": 0.002
+      },
+      "stage1_fake_confidence": 0.0165,
+      "stage2_triggered": false,
+      "scam_rules_score": 0.0,
+      "scam_rules_hits": []
+    },
+    {
+      "scenario": "Real Video Call (Low-Light Asian)",
+      "clip_source_tag": "real_videocall_asian",
+      "input_text_sample": "Ma pauwi na ako galing work, traffic sa EDSA",
+      "stage1_pred": "Real",
+      "stage1_probs": {
+        "Real": 0.9652,
+        "AI_Generated_Video": 0.0094,
+        "Face_Deepfake": 0.023,
+        "NonVideo_UI_Scroll": 0.0024
+      },
+      "stage1_fake_confidence": 0.0324,
+      "stage2_triggered": false,
+      "scam_rules_score": 0.0,
+      "scam_rules_hits": []
+    },
+    {
+      "scenario": "Viral AI Short w/ HUD + PH Phishing OCR",
+      "clip_source_tag": "ai_social_hud",
+      "input_text_sample": "GCash Log in | Ang iyong account ay ma-dedeactivate sa loob ng 24 oras. I-verify dito: https://gcash-verify-ph.top/mpin Enter 4-digit MPIN &",
       "stage1_pred": "AI_Generated_Video",
-      "stage1_fake_confidence": 0.9975,
       "stage1_probs": {
-        "Real": 0.0025,
-        "AI_Generated_Video": 0.9963,
-        "Face_Deepfake": 0.0012
+        "Real": 0.0479,
+        "AI_Generated_Video": 0.9383,
+        "Face_Deepfake": 0.0032,
+        "NonVideo_UI_Scroll": 0.0106
       },
+      "stage1_fake_confidence": 0.9414,
       "stage2_triggered": true,
-      "stage2_pred": "Harmless_AI_Entertainment",
-      "stage2_harmful_confidence": 0.0
-    },
-    {
-      "scenario": "Deepfake Celebrity Scam Video",
-      "stage1_pred": "Face_Deepfake",
-      "stage1_fake_confidence": 0.9548,
-      "stage1_probs": {
-        "Real": 0.0452,
-        "AI_Generated_Video": 0.019,
-        "Face_Deepfake": 0.9358
-      },
-      "stage2_triggered": true,
-      "stage2_pred": "Scam_Financial_Fraud",
-      "stage2_harmful_confidence": 0.999
-    },
-    {
-      "scenario": "AI Video with Phishing Login Overlay",
-      "stage1_pred": "AI_Generated_Video",
-      "stage1_fake_confidence": 0.9975,
-      "stage1_probs": {
-        "Real": 0.0025,
-        "AI_Generated_Video": 0.9963,
-        "Face_Deepfake": 0.0012
-      },
-      "stage2_triggered": true,
+      "scam_rules_score": 1.0,
+      "scam_rules_hits": [
+        "phish_brand_spoof_domain",
+        "phish_suspicious_tld_url",
+        "phish_tagalog_click_verify",
+        "cred_enter_mpin_otp_form"
+      ],
       "stage2_pred": "Phishing_Malicious_Link",
+      "stage2_probs": {
+        "Harmless": 0.0001,
+        "Scam_Financial_Fraud": 0.0065,
+        "Phishing_Malicious_Link": 0.9918,
+        "Social_Engineering_Manipulation": 0.0017
+      },
+      "stage2_harmful_confidence": 0.9999
+    },
+    {
+      "scenario": "AI Avatar/Influencer + Partial Taglish Scam",
+      "clip_source_tag": "ai_avatar_echomimic",
+      "input_text_sample": "guys nakita nyo ba tong bagong crypto app, naghulog lang ako P300 doble agad naging P5,000 sa loob ng 24 oras, PM mo ko sa telegr",
+      "stage1_pred": "AI_Generated_Video",
+      "stage1_probs": {
+        "Real": 0.0006,
+        "AI_Generated_Video": 0.9977,
+        "Face_Deepfake": 0.0007,
+        "NonVideo_UI_Scroll": 0.0009
+      },
+      "stage1_fake_confidence": 0.9984,
+      "stage2_triggered": true,
+      "scam_rules_score": 0.52,
+      "scam_rules_hits": [
+        "tl_doble_pera_balik"
+      ],
+      "stage2_pred": "Scam_Financial_Fraud",
+      "stage2_probs": {
+        "Harmless": 0.003,
+        "Scam_Financial_Fraud": 0.9956,
+        "Phishing_Malicious_Link": 0.0008,
+        "Social_Engineering_Manipulation": 0.0006
+      },
+      "stage2_harmful_confidence": 0.997
+    },
+    {
+      "scenario": "Lip-Sync Deepfake + Authority SE Script",
+      "clip_source_tag": "df_wav2lip",
+      "input_text_sample": "This is Agent Rico from NBI. May warrant of arrest ka for money laundering. Settle P25,000 via GCash now. Huwag mong sasabihin kahit kanino.",
+      "stage1_pred": "Face_Deepfake",
+      "stage1_probs": {
+        "Real": 0.1695,
+        "AI_Generated_Video": 0.0152,
+        "Face_Deepfake": 0.8112,
+        "NonVideo_UI_Scroll": 0.0042
+      },
+      "stage1_fake_confidence": 0.8263,
+      "stage2_triggered": true,
+      "scam_rules_score": 1.0,
+      "scam_rules_hits": [
+        "imp_nbi_pnp_warrant",
+        "urg_secrecy_isolation"
+      ],
+      "stage2_pred": "Social_Engineering_Manipulation",
+      "stage2_probs": {
+        "Harmless": 0.0,
+        "Scam_Financial_Fraud": 0.0,
+        "Phishing_Malicious_Link": 0.0,
+        "Social_Engineering_Manipulation": 1.0
+      },
       "stage2_harmful_confidence": 1.0
     },
     {
-      "scenario": "Deepfake Tagalog Fake News Video",
-      "stage1_pred": "Face_Deepfake",
-      "stage1_fake_confidence": 0.9548,
+      "scenario": "Viral AI Short + Benign Taglish Caption",
+      "clip_source_tag": "ai_social_shorts",
+      "input_text_sample": "Full recipe sa link in bio! Express Send Receipt Successfully sent PHP 500.00 Ref No 801234567890 #tiktokph #foodie",
+      "stage1_pred": "AI_Generated_Video",
       "stage1_probs": {
-        "Real": 0.0452,
-        "AI_Generated_Video": 0.019,
-        "Face_Deepfake": 0.9358
+        "Real": 0.0496,
+        "AI_Generated_Video": 0.8941,
+        "Face_Deepfake": 0.0509,
+        "NonVideo_UI_Scroll": 0.0055
       },
+      "stage1_fake_confidence": 0.9449,
       "stage2_triggered": true,
-      "stage2_pred": "Harmless_AI_Entertainment",
-      "stage2_harmful_confidence": 0.0002
+      "scam_rules_score": 0.0,
+      "scam_rules_hits": [],
+      "stage2_pred": "Harmless",
+      "stage2_probs": {
+        "Harmless": 0.9302,
+        "Scam_Financial_Fraud": 0.0369,
+        "Phishing_Malicious_Link": 0.0299,
+        "Social_Engineering_Manipulation": 0.0031
+      },
+      "stage2_harmful_confidence": 0.0698
     }
   ]
 }

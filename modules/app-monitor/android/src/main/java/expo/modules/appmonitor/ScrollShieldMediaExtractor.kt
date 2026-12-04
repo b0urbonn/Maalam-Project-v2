@@ -163,7 +163,11 @@ object ScrollShieldMediaExtractor {
     return applyExifRotation(file, raw)
   }
 
-  private fun runOcrOnBitmap(bitmap: Bitmap): String {
+  private fun runOcrOnBitmap(bitmap: Bitmap): String = runOcrBlocksOnBitmap(bitmap).first
+
+  /** Returns OCR text plus per-block normalized bounds (0..1 of the source
+   *  bitmap) so JS can localize which on-screen text triggered a finding. */
+  private fun runOcrBlocksOnBitmap(bitmap: Bitmap): Pair<String, List<Map<String, Any>>> {
     return runCatching {
       val longEdge = maxOf(bitmap.width, bitmap.height)
       val ocrBmp = if (longEdge > 1280) {
@@ -180,11 +184,21 @@ object ScrollShieldMediaExtractor {
       try {
         val input = InputImage.fromBitmap(ocrBmp, 0)
         val result = Tasks.await(textRecognizer.process(input), 6, TimeUnit.SECONDS)
-        result.text?.trim().orEmpty()
+        val blocks = result.textBlocks.mapNotNull { block ->
+          val box = block.boundingBox ?: return@mapNotNull null
+          mapOf(
+            "text" to block.text,
+            "x" to (box.left.toFloat() / ocrBmp.width),
+            "y" to (box.top.toFloat() / ocrBmp.height),
+            "width" to (box.width().toFloat() / ocrBmp.width),
+            "height" to (box.height().toFloat() / ocrBmp.height)
+          )
+        }
+        (result.text?.trim().orEmpty()) to blocks
       } finally {
         if (ocrBmp !== bitmap) ocrBmp.recycle()
       }
-    }.getOrDefault("")
+    }.getOrDefault("" to emptyList())
   }
 
   fun extractImageSignals(context: Context, uri: String, includeOcr: Boolean): Map<String, Any?> {
@@ -195,12 +209,14 @@ object ScrollShieldMediaExtractor {
       val height = bitmap.height
       val rgbBytes = bitmapToRgb192(bitmap)
       val scrollClip = buildTallScrollClipRgb(bitmap)
+      val ocrBlocks = if (includeOcr) runOcrBlocksOnBitmap(bitmap).second else emptyList()
       val ocrText = if (includeOcr) runOcrOnBitmap(bitmap) else ""
       val urls = extractUrls(ocrText)
       return mapOf(
         "rgbBase64" to Base64.encodeToString(rgbBytes, Base64.NO_WRAP),
         "scrollClipBase64" to scrollClip?.let { Base64.encodeToString(it, Base64.NO_WRAP) },
         "ocrText" to ocrText,
+        "ocrBlocks" to ocrBlocks,
         "urls" to urls,
         "width" to width,
         "height" to height

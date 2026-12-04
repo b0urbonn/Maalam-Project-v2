@@ -6,16 +6,26 @@ import {
   getScrollShieldEngine,
   mapScrollShieldToVerdict,
   supportsScrollShield,
+  type MappedVerdict,
   type ScrollShieldResult,
 } from '@/ai/ScrollShieldEngine';
 import {
+  detectContentCredentials,
   extractAudioSignals,
   extractImageSignals,
   extractVideoSignals,
+  type ContentCredentialsResult,
   type DetectedRegion,
   type MonitorFinding,
   type MonitorResult,
+  type OcrBlock,
 } from '@/monitor/native';
+import {
+  platformAiLabelFinding,
+  SCAM_FLAG_THRESHOLD,
+  scamRuleFindings,
+  scoreScamRules,
+} from '@/detection/scamRules';
 import type { Settings } from '@/settings/storage';
 
 export interface MonitorFrame {
@@ -109,8 +119,141 @@ function throwIfAborted(signal?: AbortSignal): void {
 }
 
 /**
- * Analyse one live captured screen frame with ScrollShield's rolling 4-frame cascade.
- * Returns a flagged verdict (>= 60 confidence) or null when safe.
+ * Social apps render constant UI chrome ("What's on your mind?", "Go to
+ * profile", like/comment/share buttons). OCR picks it up and the text
+ * model flags it as manipulation. Strip lines that are pure platform
+ * boilerplate before scoring — real scam text never looks like this.
+ */
+const PLATFORM_UI_LINE = [
+  /^what'?s on your mind\??$/i,
+  /^go to (your )?profile$/i,
+  /^(home|reels?|shop|inbox|notifications?|profile|search|menu|friends|groups?|memories|saved|live|gaming|pages?|events?|watch|marketplace|stories|create|composer)$/i,
+  /^(like|love|care|haha|wow|sad|angry|comment|comments|share|send|follow|following|followers?|message|more|see more|view all|translate|original audio|suggested for you|sponsored|promoted|reposted by .+)$/i,
+  /^(add a comment|write a comment|leave a comment|reply|report|copy link|copied|pin|mute|block|report post)$/i,
+];
+
+function stripPlatformUi(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !PLATFORM_UI_LINE.some((re) => re.test(line)))
+    .join('\n');
+}
+
+/**
+ * Merge deterministic scam-rule findings into a mapped verdict.
+ * Rule findings only surface when they cross the high-risk threshold or
+ * the model verdict is already flagged (as supporting evidence).
+ */
+function applyScamRules(
+  mapped: MappedVerdict,
+  text: string,
+  blocks?: OcrBlock[]
+): MappedVerdict {
+  const { score } = scoreScamRules(text);
+  const ruleFindings = scamRuleFindings(text, blocks);
+  const platformLabel = platformAiLabelFinding(text, blocks);
+  if (!ruleFindings.length && !platformLabel) return mapped;
+
+  const scamFlagged = score >= SCAM_FLAG_THRESHOLD;
+  const findings = [...mapped.findings];
+  for (const f of ruleFindings) {
+    if (!findings.some((m) => m.label === f.label)) findings.push(f);
+  }
+  if (platformLabel && !findings.some((m) => m.label === platformLabel.label)) {
+    findings.push(platformLabel);
+  }
+
+  if (!mapped.flagged) {
+    if (scamFlagged) {
+      return {
+        flagged: true,
+        verdict: 'harmful',
+        confidence: Math.max(65, Math.min(99, Math.round(score * 100))),
+        summary:
+          'ScrollShield rule engine flagged scam, phishing, or social-engineering markers in the visible text.',
+        findings,
+      };
+    }
+    if (platformLabel) {
+      return {
+        flagged: true,
+        verdict: 'ai_generated',
+        confidence: platformLabel.confidence,
+        summary:
+          'The platform labels this content as AI-generated. Warning only — no scam or manipulation indicators detected.',
+        findings,
+      };
+    }
+    return mapped;
+  }
+  return {
+    ...mapped,
+    findings,
+    confidence: Math.max(
+      mapped.confidence,
+      Math.min(99, Math.round(score * 100))
+    ),
+  };
+}
+
+/**
+ * Merge a C2PA Content Credentials hit into the verdict. A manifest that
+ * declares AI/synthetic generation is strong evidence — surfaces as an
+ * ai_generated warning even when the models see nothing suspicious.
+ */
+function applyContentCredentials(
+  mapped: MappedVerdict,
+  c2pa: ContentCredentialsResult | null
+): MappedVerdict {
+  if (!c2pa?.aiGenerated) return mapped;
+  const markers = (c2pa.markers ?? []).slice(0, 3).join(', ');
+  const finding: MonitorFinding = {
+    category: 'ai_generated',
+    label: 'C2PA AI-Generated',
+    confidence: 85,
+    description:
+      'The file carries embedded C2PA Content Credentials declaring AI/synthetic generation' +
+      (markers ? ` (matched: ${markers})` : '') +
+      '. This is a signed provenance manifest — strong evidence of AI authorship.',
+  };
+  if (mapped.findings.some((f) => f.label === finding.label)) return mapped;
+  if (!mapped.flagged) {
+    return {
+      flagged: true,
+      verdict: 'ai_generated',
+      confidence: finding.confidence,
+      summary:
+        'C2PA Content Credentials embedded in this media declare AI-generated content. Treat as a content warning, not a scam alert.',
+      findings: [...mapped.findings, finding],
+    };
+  }
+  return { ...mapped, findings: [...mapped.findings, finding] };
+}
+
+/**
+ * Physical sanity veto: when the model's own UI-scroll probability dominates
+ * the fake classes, the "frame" is a static screen — it cannot be an
+ * AI-generated *video*. Suppress the absurd visual flag while keeping any
+ * text-based findings (scam text on a UI screen is still real).
+ */
+function vetoUiDominatedStage1(result: ScrollShieldResult): ScrollShieldResult {
+  const p = result.stage1.probabilities;
+  const ui = p.NonVideo_UI_Scroll ?? 0;
+  const fake = Math.max(p.AI_Generated_Video ?? 0, p.Face_Deepfake ?? 0);
+  if (ui >= 0.5 && ui >= fake && result.stage1.label !== 'Real') {
+    return {
+      ...result,
+      stage1: { ...result.stage1, label: 'Real', fakeConfidence: 0 },
+    };
+  }
+  return result;
+}
+
+/**
+ * Analyse one live captured screen frame with ScrollShield's rolling
+ * 4-frame cascade + scam rules + 2-vote confirmation gate.
+ * Returns a flagged verdict or null when safe / still accumulating votes.
  */
 export async function analyzeFrame(
   frame: MonitorFrame,
@@ -134,43 +277,83 @@ export async function analyzeFrame(
     const rgbBytes = decodeBase64Bytes(fastSignals.rgbBase64);
     engine.pushFrame(rgbBytes, frame.packageName);
 
-    const hasSuspiciousLinks = accessibilityUrls.length > 0;
+    const c2pa = frame.imageUri
+      ? await detectContentCredentials(frame.imageUri).catch(() => null)
+      : null;
+
+    let mergedText = accessibilityText;
+    let mergedUrls = accessibilityUrls;
+    let ocrBlocks: OcrBlock[] | undefined;
+    // Screen-share frames carry no accessibility text — always OCR them so
+    // Stage 2 + scam rules can inspect what's actually on screen.
+    const isScreenShare =
+      frame.packageName === 'com.maalam.app.sharedscreen';
+    const hasTextSignals =
+      isScreenShare ||
+      accessibilityText.length >= 8 ||
+      accessibilityUrls.length > 0;
+
+    // Stage 2 is text-only and cheap — run it whenever any text is visible,
+    // even when Stage 1 calls the frame Real/UI (scam text on real footage).
     const result = await engine.evaluateCurrentScrollClip(
       async () => {
-        // Executed ONLY when Stage 1 flags AI/Deepfake OR visible URLs warrant Stage 2 phishing check
         const ocrSignals = frame.imageUri
           ? await extractImageSignals(frame.imageUri, true)
-          : { ocrText: '', urls: [] as string[] };
-        const mergedText = [accessibilityText, ocrSignals.ocrText]
+          : { ocrText: '', urls: [] as string[], ocrBlocks: undefined };
+        ocrBlocks = ocrSignals.ocrBlocks;
+        mergedText = [accessibilityText, ocrSignals.ocrText]
           .filter(Boolean)
           .join('\n');
-        const mergedUrls = [
+        mergedUrls = [
           ...new Set([...accessibilityUrls, ...(ocrSignals.urls ?? [])]),
         ];
         return {
-          ocrScreenText: mergedText,
+          ocrScreenText: stripPlatformUi(mergedText),
           visibleUrls: mergedUrls,
         };
       },
-      0.55,
-      0.52,
-      hasSuspiciousLinks
+      0.50,
+      0.70,
+      hasTextSignals
     );
 
-    const mapped = mapScrollShieldToVerdict(result, { kind: 'live' });
-    if (!mapped.flagged || mapped.confidence < 60) return null;
-    return mapped as RawResult;
+    const scamText = [stripPlatformUi(mergedText), ...mergedUrls].join('\n');
+    const mapped = applyContentCredentials(
+      applyScamRules(
+        mapScrollShieldToVerdict(vetoUiDominatedStage1(result), { kind: 'live' }),
+        scamText,
+        ocrBlocks
+      ),
+      c2pa
+    );
+    const flagged = mapped.flagged && mapped.confidence >= 60;
+    if (!flagged) return null;
+
+    return {
+      verdict: mapped.verdict === 'safe' ? 'harmful' : mapped.verdict,
+      confidence: mapped.confidence,
+      summary: mapped.summary,
+      findings: mapped.findings,
+    };
   }
 
   // Fallback if only accessibility text is available on an older Android build (< API 30)
   if (!accessibilityText) return null;
   const textResult = engine.evaluateTextSignals(
-    { ocrScreenText: accessibilityText, visibleUrls: accessibilityUrls },
-    0.55
+    { ocrScreenText: stripPlatformUi(accessibilityText), visibleUrls: accessibilityUrls },
+    0.70
   );
-  const mapped = mapScrollShieldToVerdict(textResult, { kind: 'text' });
+  const mapped = applyScamRules(
+    mapScrollShieldToVerdict(textResult, { kind: 'text' }),
+    [stripPlatformUi(accessibilityText), ...accessibilityUrls].join('\n')
+  );
   if (!mapped.flagged || mapped.confidence < 60) return null;
-  return mapped as RawResult;
+  return {
+    verdict: mapped.verdict === 'safe' ? 'harmful' : mapped.verdict,
+    confidence: mapped.confidence,
+    summary: mapped.summary,
+    findings: mapped.findings,
+  };
 }
 
 export interface ScanInput {
@@ -180,14 +363,18 @@ export interface ScanInput {
 }
 
 function rankResultThreat(r: ScrollShieldResult): number {
-  const s1Fake = r.stage1.label !== 'Real' ? r.stage1.fakeConfidence : 0;
+  const s1Fake =
+    r.stage1.label === 'AI_Generated_Video' ||
+    r.stage1.label === 'Face_Deepfake'
+      ? r.stage1.fakeConfidence
+      : 0;
   const s2Harm = r.stage2?.isHarmful ? r.stage2.harmConfidence + 0.25 : 0;
   return Math.max(s1Fake, s2Harm);
 }
 
 /**
  * Analyse a user-staged manual scan (Image, Video, Audio, or Text) entirely offline
- * using ScrollShield's 2-stage on-device TFLite models.
+ * using ScrollShield's 2-stage on-device TFLite models + scam rules.
  */
 export async function analyzeContent(
   input: ScanInput,
@@ -211,9 +398,12 @@ export async function analyzeContent(
     const urls = extractUrlsFromText(rawText);
     const result = engine.evaluateTextSignals(
       { ocrScreenText: rawText, visibleUrls: urls },
-      0.50
+      0.65
     );
-    return mapScrollShieldToVerdict(result, { kind: 'text' });
+    return applyScamRules(
+      mapScrollShieldToVerdict(result, { kind: 'text' }),
+      [rawText, ...urls].join('\n')
+    );
   }
 
   if (!input.uri) {
@@ -222,46 +412,50 @@ export async function analyzeContent(
 
   if (input.kind === 'image') {
     const img = await extractImageSignals(input.uri, true);
+    const c2pa = await detectContentCredentials(input.uri).catch(() => null);
     throwIfAborted(signal);
-    const keyframeBytes = decodeBase64Bytes(img.rgbBase64);
     const clipBytes = img.scrollClipBase64
       ? decodeBase64Bytes(img.scrollClipBase64)
-      : keyframeBytes;
+      : decodeBase64Bytes(img.rgbBase64);
 
     const result = engine.evaluateClipOnce(
       clipBytes,
-      keyframeBytes,
       {
-        ocrScreenText: img.ocrText,
+        ocrScreenText: stripPlatformUi(img.ocrText),
         visibleUrls: img.urls,
       },
       0.50,
-      0.50,
+      0.62,
       true
     );
-    return mapScrollShieldToVerdict(result, { kind: 'image' });
+    return applyContentCredentials(
+      applyScamRules(
+        mapScrollShieldToVerdict(vetoUiDominatedStage1(result), { kind: 'image' }),
+        [stripPlatformUi(img.ocrText), ...img.urls].join('\n'),
+        img.ocrBlocks
+      ),
+      c2pa
+    );
   }
 
   if (input.kind === 'video') {
     const vid = await extractVideoSignals(input.uri);
+    const c2pa = await detectContentCredentials(input.uri).catch(() => null);
     throwIfAborted(signal);
-    const keyframeBytes = decodeBase64Bytes(vid.keyframeBase64);
     const signals = {
       speechTranscript: vid.speechTranscript,
-      ocrScreenText: vid.ocrText,
+      ocrScreenText: stripPlatformUi(vid.ocrText),
       visibleUrls: vid.urls,
     };
 
     let bestResult: ScrollShieldResult | null = null;
     for (const clipB64 of vid.clipsBase64) {
       throwIfAborted(signal);
-      const clipBytes = decodeBase64Bytes(clipB64);
       const candidate = engine.evaluateClipOnce(
-        clipBytes,
-        keyframeBytes,
+        decodeBase64Bytes(clipB64),
         signals,
         0.50,
-        0.50,
+        0.62,
         true
       );
       if (!bestResult || rankResultThreat(candidate) > rankResultThreat(bestResult)) {
@@ -273,12 +467,18 @@ export async function analyzeContent(
       throw new Error('Could not evaluate frames from this video clip.');
     }
 
-    return mapScrollShieldToVerdict(bestResult, {
-      kind: 'video',
-      syntheticAudioScore: vid.syntheticAudioScore,
-      audioArtifacts: vid.audioArtifacts,
-      hasSpeechTranscript: Boolean(vid.speechTranscript?.trim()),
-    });
+    return applyContentCredentials(
+      applyScamRules(
+        mapScrollShieldToVerdict(vetoUiDominatedStage1(bestResult), {
+          kind: 'video',
+          syntheticAudioScore: vid.syntheticAudioScore,
+          audioArtifacts: vid.audioArtifacts,
+          hasSpeechTranscript: Boolean(vid.speechTranscript?.trim()),
+        }),
+        [vid.speechTranscript, stripPlatformUi(vid.ocrText), ...vid.urls].join('\n')
+      ),
+      c2pa
+    );
   }
 
   // input.kind === 'audio'
@@ -289,23 +489,31 @@ export async function analyzeContent(
   const result: ScrollShieldResult = transcript
     ? engine.evaluateTextSignals(
         { speechTranscript: transcript, visibleUrls: aud.urls },
-        0.50
+        0.62
       )
     : {
         stage1: {
           label: 'Real',
           fakeConfidence: 0,
-          probabilities: { Real: 1, AI_Generated_Video: 0, Face_Deepfake: 0 },
+          probabilities: {
+            Real: 1,
+            AI_Generated_Video: 0,
+            Face_Deepfake: 0,
+            NonVideo_UI_Scroll: 0,
+          },
         },
         stage2Triggered: false,
         severity: 'SAFE_AUTHENTIC',
         latencyMs: 0,
       };
 
-  return mapScrollShieldToVerdict(result, {
-    kind: 'audio',
-    syntheticAudioScore: aud.syntheticAudioScore,
-    audioArtifacts: aud.audioArtifacts,
-    hasSpeechTranscript: Boolean(transcript),
-  });
+  return applyScamRules(
+    mapScrollShieldToVerdict(result, {
+      kind: 'audio',
+      syntheticAudioScore: aud.syntheticAudioScore,
+      audioArtifacts: aud.audioArtifacts,
+      hasSpeechTranscript: Boolean(transcript),
+    }),
+    [transcript, ...aud.urls].join('\n')
+  );
 }

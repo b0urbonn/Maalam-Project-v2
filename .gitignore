@@ -52,3 +52,6 @@ modules/**/android/.gradle/
 
 # rendered demo video output
 demo-video/out/
+
+# local model backups
+*.tflite.bak

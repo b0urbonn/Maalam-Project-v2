@@ -1,14 +1,17 @@
 import { toByteArray } from 'base64-js';
 import type { MonitorFinding } from '@/monitor/native';
 
-export type Stage1Class = 'Real' | 'AI_Generated_Video' | 'Face_Deepfake';
+export type Stage1Class =
+  | 'Real'
+  | 'AI_Generated_Video'
+  | 'Face_Deepfake'
+  | 'NonVideo_UI_Scroll';
 
 export type Stage2HarmClass =
-  | 'Harmless_AI_Entertainment'
+  | 'Harmless'
   | 'Scam_Financial_Fraud'
   | 'Phishing_Malicious_Link'
-  | 'Impersonation_FakeNews'
-  | 'Unsafe_Harmful_Content';
+  | 'Social_Engineering_Manipulation';
 
 export type AlertSeverity =
   | 'SAFE_AUTHENTIC'
@@ -26,7 +29,7 @@ export interface ScrollShieldResult {
   stage2?: {
     harmLabel: Stage2HarmClass;
     isHarmful: boolean;
-    harmConfidence: number; // 1 - P(Harmless_AI_Entertainment)
+    harmConfidence: number; // 1 - P(Harmless)
     extractedSignalsPreview: string;
     probabilities: Record<Stage2HarmClass, number>;
   };
@@ -45,30 +48,30 @@ export type MultimodalExtractorFn = () => Promise<MultimodalSignals>;
 export const IMG_SIZE = 192;
 export const CLIP_LEN = 4;
 export const FRAME_FLOATS = IMG_SIZE * IMG_SIZE * 3;
-export const MAX_UTF8_BYTES = 320;
+export const MAX_UTF8_BYTES = 512;
 
 export const STAGE1_CLASSES: Stage1Class[] = [
   'Real',
   'AI_Generated_Video',
   'Face_Deepfake',
+  'NonVideo_UI_Scroll',
 ];
 
 export const STAGE2_CLASSES: Stage2HarmClass[] = [
-  'Harmless_AI_Entertainment',
+  'Harmless',
   'Scam_Financial_Fraud',
   'Phishing_Malicious_Link',
-  'Impersonation_FakeNews',
-  'Unsafe_Harmful_Content',
+  'Social_Engineering_Manipulation',
 ];
 
 const URL_PATTERN =
   /\b(?:https?:\/\/[^\s"'<>]+|www\.[^\s"'<>]+|[a-z0-9][a-z0-9-]{1,61}\.(?:com|net|org|ph|gov|edu|io|co|me|app|dev|top|xyz|info|site|online|vip|link|click|shop|live|win|bet|cc|tk|ml|ga|cf)(?:\/[^\s"'<>]*)?)/gi;
 
 /**
- * Zero-dependency UTF-8 encoder into fixed Int32Array(320) [0..255].
+ * Zero-dependency UTF-8 encoder into fixed Int32Array(512) [0..255].
  * Handles English, Tagalog/Taglish, emojis, punycode URLs, and symbols natively.
  */
-export function encodeUtf8Bytes320(text: string): Int32Array {
+export function encodeUtf8Bytes(text: string): Int32Array {
   const out = new Int32Array(MAX_UTF8_BYTES);
   const trimmed = (text || '').trim();
   if (!trimmed) return out;
@@ -130,28 +133,23 @@ export function combineSignalsText(signals: MultimodalSignals): string {
 }
 
 const HARM_META: Record<
-  Exclude<Stage2HarmClass, 'Harmless_AI_Entertainment'>,
+  Exclude<Stage2HarmClass, 'Harmless'>,
   { label: string; description: string }
 > = {
   Scam_Financial_Fraud: {
     label: 'Scam / Financial Fraud',
     description:
-      'ScrollShield Stage 2 detected financial scam, giveaway lure, or social-engineering patterns.',
+      'ScrollShield Stage 2 detected financial scam, investment lure, or social-engineering fraud patterns.',
   },
   Phishing_Malicious_Link: {
     label: 'Phishing / Malicious Link',
     description:
-      'ScrollShield Stage 2 detected deceptive login UI or credential-harvesting links.',
+      'ScrollShield Stage 2 detected deceptive login UI, credential harvesting, or malicious links.',
   },
-  Impersonation_FakeNews: {
-    label: 'Impersonation / Fake News',
+  Social_Engineering_Manipulation: {
+    label: 'Social Engineering / Impersonation',
     description:
-      'ScrollShield Stage 2 detected fabricated news claims or public-figure impersonation.',
-  },
-  Unsafe_Harmful_Content: {
-    label: 'Unsafe / Harmful Content',
-    description:
-      'ScrollShield Stage 2 flagged abusive, threatening, or cyber-harm material.',
+      'ScrollShield Stage 2 detected impersonation, urgency pressure, or manipulation tactics.',
   },
 };
 
@@ -189,6 +187,9 @@ export function mapScrollShieldToVerdict(
     opts.kind === 'live' || opts.kind === 'image' || opts.kind === 'video';
 
   // 1. Stage 1 Visual Authenticity Findings
+  const stage1Breakdown = visualModality
+    ? `Stage 1 scores — AI ${Math.round((stage1.probabilities.AI_Generated_Video ?? 0) * 100)}%, Deepfake ${Math.round((stage1.probabilities.Face_Deepfake ?? 0) * 100)}%, Real ${Math.round((stage1.probabilities.Real ?? 0) * 100)}%, UI ${Math.round((stage1.probabilities.NonVideo_UI_Scroll ?? 0) * 100)}%.`
+    : '';
   if (visualModality && stage1.label !== 'Real') {
     if (stage1.label === 'Face_Deepfake') {
       const conf = clampPct(
@@ -196,10 +197,11 @@ export function mapScrollShieldToVerdict(
       );
       findings.push({
         category: 'deepfake',
-        label: 'Face Deepfake Detected',
+        label: 'Face Swap / Deepfake',
         confidence: conf,
         description:
-          'ScrollShield Stage 1 forensic SRM high-pass and spatio-temporal analysis detected facial manipulation or synthetic re-enactment.',
+          'Frame analysis detected facial manipulation artifacts — synthetic face swap, re-enactment, or lip-sync inconsistency in the captured frames. ' +
+          stage1Breakdown,
       });
     } else if (stage1.label === 'AI_Generated_Video') {
       const conf = clampPct(
@@ -210,10 +212,11 @@ export function mapScrollShieldToVerdict(
         label:
           opts.kind === 'image'
             ? 'AI-Generated Image'
-            : 'AI-Generated Video',
+            : 'AI-Generated Content',
         confidence: conf,
         description:
-          'ScrollShield Stage 1 detected diffusion upsampling textures and synthetic visual artifacts.',
+          'Frame analysis detected synthetic visual artifacts consistent with AI generation (diffusion textures, unnatural detail). Note: this analyzes captured frames, not the full video. ' +
+          stage1Breakdown,
       });
     }
   }
@@ -237,7 +240,7 @@ export function mapScrollShieldToVerdict(
   if (
     stage2 &&
     stage2.isHarmful &&
-    stage2.harmLabel !== 'Harmless_AI_Entertainment'
+    stage2.harmLabel !== 'Harmless'
   ) {
     const meta = HARM_META[stage2.harmLabel];
     const classProb = stage2.probabilities[stage2.harmLabel] ?? stage2.harmConfidence;
@@ -256,11 +259,11 @@ export function mapScrollShieldToVerdict(
   if (findings.length === 0) {
     let safeProb = stage1.probabilities.Real;
     if (!visualModality && stage2) {
-      safeProb = stage2.probabilities.Harmless_AI_Entertainment;
+      safeProb = stage2.probabilities.Harmless;
     } else if (visualModality && stage2) {
       safeProb = Math.min(
         stage1.probabilities.Real,
-        stage2.probabilities.Harmless_AI_Entertainment
+        stage2.probabilities.Harmless
       );
     }
     if (opts.kind === 'audio' && !stage2) {
@@ -302,7 +305,7 @@ export function mapScrollShieldToVerdict(
 
   const topConfidence = Math.max(...findings.map((f) => f.confidence));
   const harmLabelText =
-    stage2?.isHarmful && stage2.harmLabel !== 'Harmless_AI_Entertainment'
+    stage2?.isHarmful && stage2.harmLabel !== 'Harmless'
       ? HARM_META[stage2.harmLabel].label.toLowerCase()
       : null;
 
@@ -315,10 +318,10 @@ export function mapScrollShieldToVerdict(
     summary =
       opts.kind === 'audio'
         ? 'ScrollShield detected synthetic or cloned voice artifacts in this audio recording.'
-        : 'ScrollShield Stage 1 detected likely facial deepfake manipulation.';
+        : 'ScrollShield Stage 1 detected likely facial deepfake manipulation — synthetic face swap or re-enactment artifacts.';
   } else if (hasAiGen) {
     summary =
-      'ScrollShield detected AI-generated media. Stage 2 found no accompanying scam, phishing, or harmful threat.';
+      'AI-generated content detected in the captured frames — synthetic visuals consistent with AI generation (diffusion textures, unnatural detail). No scam, phishing, or manipulation indicators found. Treat as a content warning, not an alert.';
   } else {
     summary = `ScrollShield Stage 2 flagged ${harmLabelText ?? 'harmful content'} in the analyzed content.`;
   }

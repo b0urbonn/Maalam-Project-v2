@@ -28,7 +28,15 @@ export function DetectionRow({ detection }: { detection: Detection }) {
           {relativeTime(detection.createdAt)}
         </Text>
       </View>
-      <View style={[styles.chip, { backgroundColor: theme.danger }]}>
+      <View
+        style={[
+          styles.chip,
+          {
+            backgroundColor:
+              detection.verdict === 'ai_generated' ? theme.warning : theme.danger,
+          },
+        ]}
+      >
         <Text style={styles.chipText}>{detection.confidence}%</Text>
       </View>
     </SmoothPressable>

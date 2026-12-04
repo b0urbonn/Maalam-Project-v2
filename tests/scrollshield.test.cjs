@@ -25,20 +25,20 @@ function loadHelpers() {
 }
 
 const {
-  encodeUtf8Bytes320,
+  encodeUtf8Bytes,
   extractUrlsFromText,
   mapScrollShieldToVerdict,
 } = loadHelpers();
 
-test('encodeUtf8Bytes320 encodes English, Tagalog/Taglish, and multi-byte UTF-8 into Int32Array(320)', () => {
+test('encodeUtf8Bytes encodes English, Tagalog/Taglish, and multi-byte UTF-8 into Int32Array(512)', () => {
   const sample = 'Mag-ingat sa GCash scam! 🚨 paypa1-verify.top';
-  const encoded = encodeUtf8Bytes320(sample);
-  assert.equal(encoded.length, 320);
+  const encoded = encodeUtf8Bytes(sample);
+  assert.equal(encoded.length, 512);
   const expected = Buffer.from(sample, 'utf8');
   for (let i = 0; i < expected.length; i++) {
     assert.equal(encoded[i], expected[i]);
   }
-  for (let i = expected.length; i < 320; i++) {
+  for (let i = expected.length; i < 512; i++) {
     assert.equal(encoded[i], 0);
   }
 });
@@ -59,7 +59,12 @@ test('mapScrollShieldToVerdict maps safe authentic video to safe verdict', () =>
       stage1: {
         label: 'Real',
         fakeConfidence: 0.12,
-        probabilities: { Real: 0.88, AI_Generated_Video: 0.07, Face_Deepfake: 0.05 },
+        probabilities: {
+          Real: 0.88,
+          AI_Generated_Video: 0.07,
+          Face_Deepfake: 0.05,
+          NonVideo_UI_Scroll: 0,
+        },
       },
       stage2Triggered: false,
       severity: 'SAFE_AUTHENTIC',
@@ -73,13 +78,41 @@ test('mapScrollShieldToVerdict maps safe authentic video to safe verdict', () =>
   assert.equal(verdict.findings.length, 0);
 });
 
+test('mapScrollShieldToVerdict maps NonVideo_UI_Scroll screens to safe verdict', () => {
+  const verdict = mapScrollShieldToVerdict(
+    {
+      stage1: {
+        label: 'NonVideo_UI_Scroll',
+        fakeConfidence: 0.0,
+        probabilities: {
+          Real: 0.01,
+          AI_Generated_Video: 0.0,
+          Face_Deepfake: 0.0,
+          NonVideo_UI_Scroll: 0.99,
+        },
+      },
+      stage2Triggered: false,
+      severity: 'SAFE_AUTHENTIC',
+      latencyMs: 14,
+    },
+    { kind: 'live' }
+  );
+  assert.equal(verdict.flagged, false);
+  assert.equal(verdict.verdict, 'safe');
+});
+
 test('mapScrollShieldToVerdict combines Face_Deepfake + Scam_Financial_Fraud findings', () => {
   const verdict = mapScrollShieldToVerdict(
     {
       stage1: {
         label: 'Face_Deepfake',
         fakeConfidence: 0.95,
-        probabilities: { Real: 0.05, AI_Generated_Video: 0.02, Face_Deepfake: 0.93 },
+        probabilities: {
+          Real: 0.05,
+          AI_Generated_Video: 0.02,
+          Face_Deepfake: 0.93,
+          NonVideo_UI_Scroll: 0,
+        },
       },
       stage2Triggered: true,
       stage2: {
@@ -88,11 +121,10 @@ test('mapScrollShieldToVerdict combines Face_Deepfake + Scam_Financial_Fraud fin
         harmConfidence: 0.99,
         extractedSignalsPreview: 'Double your crypto in 10 minutes',
         probabilities: {
-          Harmless_AI_Entertainment: 0.01,
+          Harmless: 0.01,
           Scam_Financial_Fraud: 0.97,
           Phishing_Malicious_Link: 0.01,
-          Impersonation_FakeNews: 0.01,
-          Unsafe_Harmful_Content: 0.0,
+          Social_Engineering_Manipulation: 0.01,
         },
       },
       severity: 'CRITICAL_DEEPFAKE_SCAM',
@@ -114,7 +146,12 @@ test('mapScrollShieldToVerdict flags text phishing link via Stage 2', () => {
       stage1: {
         label: 'Real',
         fakeConfidence: 0,
-        probabilities: { Real: 1, AI_Generated_Video: 0, Face_Deepfake: 0 },
+        probabilities: {
+          Real: 1,
+          AI_Generated_Video: 0,
+          Face_Deepfake: 0,
+          NonVideo_UI_Scroll: 0,
+        },
       },
       stage2Triggered: true,
       stage2: {
@@ -123,11 +160,10 @@ test('mapScrollShieldToVerdict flags text phishing link via Stage 2', () => {
         harmConfidence: 0.98,
         extractedSignalsPreview: 'paypa1-verify.top/login',
         probabilities: {
-          Harmless_AI_Entertainment: 0.02,
+          Harmless: 0.02,
           Scam_Financial_Fraud: 0.01,
           Phishing_Malicious_Link: 0.96,
-          Impersonation_FakeNews: 0.01,
-          Unsafe_Harmful_Content: 0.0,
+          Social_Engineering_Manipulation: 0.01,
         },
       },
       severity: 'CRITICAL_DEEPFAKE_SCAM',

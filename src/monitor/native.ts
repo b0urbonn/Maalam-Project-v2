@@ -27,12 +27,20 @@ export interface MonitorFinding {
   cropUri?: string;
 }
 
+export interface ContentCredentialsResult {
+  hasManifest?: boolean;
+  aiGenerated?: boolean;
+  markers?: string[];
+}
+
 export interface MonitorResult {
   detectionId: string;
   verdict: 'deepfake' | 'ai_generated' | 'harmful';
   confidence: number;
   summary: string;
   findings: MonitorFinding[];
+  /** Frame JPEG with highlight boxes drawn around flagged regions. */
+  annotatedUri?: string;
 }
 
 export interface MonitorConfig {
@@ -44,10 +52,20 @@ export interface MonitorConfig {
   darkTheme: boolean;
 }
 
+/** One OCR text block with normalized bounds (0..1 of the source image). */
+export interface OcrBlock {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface ExtractedImageSignals {
   rgbBase64: string;
   scrollClipBase64?: string | null;
   ocrText: string;
+  ocrBlocks?: OcrBlock[];
   urls: string[];
   width: number;
   height: number;
@@ -76,6 +94,8 @@ interface AppMonitorModule {
   captureScreenOnce?: () => Promise<string | null>;
   readClipboardText?: () => Promise<string>;
   cropDetectedRegions?: (uri: string, regions: DetectedRegion[]) => Promise<(string | null)[]>;
+  annotateDetectedRegions?: (uri: string, regions: DetectedRegion[]) => Promise<string | null>;
+  detectContentCredentials?: (uri: string) => Promise<ContentCredentialsResult>;
   extractImageSignals?: (uri: string, includeOcr: boolean) => Promise<ExtractedImageSignals>;
   extractVideoSignals?: (uri: string) => Promise<ExtractedVideoSignals>;
   extractAudioSignals?: (uri: string) => Promise<ExtractedAudioSignals>;
@@ -166,6 +186,19 @@ export function stopScreenShare(): void {
 /** Older APKs continue scanning until rebuilt with OpenCV support. */
 export async function cropDetectedRegions(uri: string, regions: DetectedRegion[]): Promise<(string | null)[]> {
   return native?.cropDetectedRegions?.(uri, regions) ?? [];
+}
+
+/** Returns a JPEG of the captured frame with highlight boxes drawn around
+ *  each detected region, or null when unavailable/failed. */
+export async function annotateDetectedRegions(uri: string, regions: DetectedRegion[]): Promise<string | null> {
+  return native?.annotateDetectedRegions?.(uri, regions) ?? null;
+}
+
+/** Scans a media file for embedded C2PA Content Credentials and reports
+ *  whether they declare AI/synthetic generation. Empty object when the
+ *  file is unavailable or carries no manifest. */
+export async function detectContentCredentials(uri: string): Promise<ContentCredentialsResult> {
+  return native?.detectContentCredentials?.(uri) ?? {};
 }
 
 export async function readClipboardText(): Promise<string> {

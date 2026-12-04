@@ -1,0 +1,684 @@
+{
+  "schema_version": "2.0",
+  "regex_flags": "i",
+  "score_aggregation": "clamped_sum_0_to_1",
+  "thresholds": {
+    "warn": 0.35,
+    "high_risk": 0.55
+  },
+  "categories": [
+    "credential_request",
+    "financial_scam",
+    "impersonation_authority",
+    "phishing_link",
+    "tagalog_scam_marker",
+    "urgency_pressure"
+  ],
+  "rule_count": 53,
+  "rules": [
+    {
+      "id": "fin_double_money_en",
+      "pattern_regex": "\\b(double|triple|multiply)\\s+(your\\s+)?(money|cash|gcash|maya|crypto|btc|eth|usdt|deposit|investment|payout)\\b",
+      "weight": 0.45,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Double your GCash deposit within 1 hour!"
+    },
+    {
+      "id": "fin_guaranteed_return",
+      "pattern_regex": "\\b(guaranteed|sure|100%|zero[\\s-]?risk|no[\\s-]?loss)\\s+.{0,24}(return|profit|income|payout|roi|win\\s*rate|earnings?)\\b",
+      "weight": 0.42,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Guaranteed 30% daily return with zero risk"
+    },
+    {
+      "id": "fin_advance_fee_en",
+      "pattern_regex": "\\b(processing|registration|activation|clearance|release|reservation|unlock|membership|withdrawal)\\s+fee\\b.{0,45}\\b(claim|win|prize|raffle|loan|payout|package|release|ship|gcash|maya|transfer)\\b|\\b(claim|prize|raffle|loan|payout|won)\\b.{0,45}\\b(processing|registration|activation|advance)\\s+fee\\b",
+      "weight": 0.48,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Pay a P250 processing fee via GCash to claim your raffle prize"
+    },
+    {
+      "id": "fin_crypto_giveaway_send",
+      "pattern_regex": "\\bsend\\s+[0-9.]+\\s*(btc|eth|usdt|sol|bnb|trx)\\b.{0,40}\\b(receive|get|back|double|giveaway)\\b",
+      "weight": 0.55,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Send 0.1 ETH and receive 0.2 ETH back instantly"
+    },
+    {
+      "id": "fin_task_recharge_scam",
+      "pattern_regex": "\\b(like\\s*(and|&)\\s*(follow|subscribe)|rate\\s+(hotels|products)|task\\s+job)\\b.{0,50}\\b(earn|daily|per\\s*day|recharge|commission|telegram|whatsapp|p[0-9]|php|₱)\\b",
+      "weight": 0.42,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Task job: Like & follow, earn P3,000/day, message on Telegram"
+    },
+    {
+      "id": "fin_recharge_unlock",
+      "pattern_regex": "\\b(recharge|deposit|top[\\s-]?up)\\b.{0,30}\\b(unlock|commission|level\\s*[0-9]|withdraw|vip\\s*task)\\b",
+      "weight": 0.45,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Recharge P500 first to unlock commission level 2"
+    },
+    {
+      "id": "fin_crypto_trading_lure",
+      "pattern_regex": "\\b(ai\\s+trading\\s+bot|secret\\s+investment\\s+app|vip\\s+signal\\s+group|mining\\s+app\\s+na\\s+nagbabayad|passive\\s+income\\s+crypto)\\b",
+      "weight": 0.42,
+      "category": "financial_scam",
+      "lang": "taglish",
+      "example": "Secret investment app / AI trading bot paying weekly"
+    },
+    {
+      "id": "fin_daily_payout_lure",
+      "pattern_regex": "\\b(earn|make|win)\\s+(up\\s+to\\s+)?(₱|php\\s*|p|\\$|usd\\s*)[0-9,]{3,}\\s*(daily|a\\s+day|per\\s+day|weekly|every\\s+day|per\\s+week)\\b",
+      "weight": 0.35,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Earn P15,000 daily from home"
+    },
+    {
+      "id": "fin_lottery_won_claim",
+      "pattern_regex": "\\b(congratulations|congrats)\\b.{0,35}\\b(you\\s+(have\\s+)?won|selected\\s+winner|nanalo\\s+ka)\\b.{0,50}\\b(claim|fee|gcash|maya|click|link|send|card|bank)\\b",
+      "weight": 0.45,
+      "category": "financial_scam",
+      "lang": "taglish",
+      "example": "Congratulations! You have won P25,000, click to claim"
+    },
+    {
+      "id": "fin_fake_loan_advance",
+      "pattern_regex": "\\b(pautang|instant\\s+loan|fast\\s+loan|cash\\s+loan)\\b.{0,50}\\b(no\\s+collateral|approved\\s+in\\s+[0-9]+\\s*min|advance\\s+fee|processing\\s+fee)\\b",
+      "weight": 0.42,
+      "category": "financial_scam",
+      "lang": "taglish",
+      "example": "Pautang agad no collateral, advance fee P300 via GCash"
+    },
+    {
+      "id": "fin_giftcard_payment",
+      "pattern_regex": "\\b(buy|purchase|send)\\s+[0-9]+\\s*(google\\s+play|apple|itunes|steam|razer|amazon)\\s+(gift\\s*)?cards?\\b",
+      "weight": 0.55,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Buy 5 Google Play gift cards asap and send me the codes"
+    },
+    {
+      "id": "fin_no_cod_reservation",
+      "pattern_regex": "\\b(reservation\\s+fee|downpayment\\s+muna|bayad\\s+muna)\\b.{0,35}\\b(gcash|maya|bago\\s+ship|no\\s+cod|cod\\s+not\\s+available)\\b",
+      "weight": 0.4,
+      "category": "financial_scam",
+      "lang": "taglish",
+      "example": "Reservation fee via GCash muna bago ship, no COD"
+    },
+    {
+      "id": "fin_unclaimed_refund_rebate",
+      "pattern_regex": "\\b(unclaimed|pending)\\s+(tax\\s+|withdrawal\\s+)?(refund|rebate|compensation|settlement|payout|balance)\\b.{0,55}\\b(claim|release|fee|click|visit|http|www\\.|verify|bank|tax\\s+settlement)\\b",
+      "weight": 0.44,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Your pending withdrawal balance requires a tax settlement fee to claim"
+    },
+    {
+      "id": "fin_crypto_wallet_seed",
+      "pattern_regex": "\\b(seed\\s+phrase|recovery\\s+phrase|12-?word\\s+phrase|private\\s+key|metamask\\s+wallet.{0,25}(suspend|verif))\\b",
+      "weight": 0.58,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Your MetaMask wallet will be suspended unless you verify your seed phrase"
+    },
+    {
+      "id": "phish_brand_spoof_domain",
+      "pattern_regex": "\\b(gcash|maya|paymaya|bdo|bpi|metrobank|landbank|unionbank|rcbc|pnb|shopee|lazada|lto|sss|dswd|bir|dict|meralco|philhealth|pagibig|lbc|jnt|philpost|meta|netflix|paypal|amazon|apple|microsoft)[\\-.](verify|claim|reward|secure|update|login|ayuda|promo|bonus|help|support|refund|account|alert|portal|online|ph)[a-z0-9\\-]*\\.(com|net|org|top|xyz|site|online|click|vip|icu|cc|live|shop|info|co|ph)\\b",
+      "weight": 0.6,
+      "category": "phishing_link",
+      "lang": "taglish",
+      "example": "gcash-verify-reward.top/claim"
+    },
+    {
+      "id": "phish_suspicious_tld_url",
+      "pattern_regex": "(https?://)?[a-z0-9][a-z0-9\\-]{2,}\\.(top|xyz|icu|click|vip|buzz|cyou|cfd|sbs|gq|tk|ml|ga|cf)(/[a-z0-9_\\-./?=&%]*)?",
+      "weight": 0.42,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "https://bdo-secure.xyz/login"
+    },
+    {
+      "id": "phish_shortener_with_lure",
+      "pattern_regex": "\\b(verify|claim|unlock|reactivate|suspend|deactivate|parcel|violation|refund|reward|ayuda|bonus|free\\s+load|login|appeal)\\b.{0,70}\\b(bit\\.ly|tinyurl\\.com|cutt\\.ly|t\\.co|rb\\.gy|s\\.id|shorturl\\.at|ow\\.ly)/[a-z0-9]+",
+      "weight": 0.48,
+      "category": "phishing_link",
+      "lang": "taglish",
+      "example": "Verify your account now: bit.ly/gcash9x"
+    },
+    {
+      "id": "phish_account_locked_link",
+      "pattern_regex": "\\b(account|card|sim(\\s+card)?|wallet|page)\\s+(has\\s+been\\s+|will\\s+be\\s+|is\\s+)?(temporarily\\s+)?(locked|suspended|deactivated|disabled|restricted|frozen|blocked)\\b.{0,65}(http|www\\.|\\.[a-z]{2,4}/|verify|reactivate|appeal|confirm|restore|click|dito)",
+      "weight": 0.5,
+      "category": "phishing_link",
+      "lang": "taglish",
+      "example": "Your BDO account has been temporarily locked. Verify now: bdo-secure.top"
+    },
+    {
+      "id": "phish_points_expire_redeem",
+      "pattern_regex": "\\b(reward\\s+)?points\\s*(\\([0-9,]+\\))?\\s*(will\\s+)?(expire|expiring)\\b.{0,45}\\b(redeem|claim|click|http|www\\.|\\.[a-z]{2,4})\\b",
+      "weight": 0.45,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "Your GCash reward points (12,500) expire today! Redeem now"
+    },
+    {
+      "id": "phish_parcel_hold_update",
+      "pattern_regex": "\\b(parcel|package|delivery|shipment)\\s+(is\\s+)?(on\\s+hold|suspended|undelivered|incomplete\\s+address|customs\\s+fee)\\b.{0,60}(update|pay|reschedule|click|http|\\.[a-z]{2,4})",
+      "weight": 0.45,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "LBC: Your parcel is on hold due to incomplete address. Update within 12 hrs"
+    },
+    {
+      "id": "phish_sim_deactivation",
+      "pattern_regex": "\\b(sim(\\s+card)?\\s+(will\\s+be\\s+|is\\s+|ay\\s+ma-?)?(deactivat\\w*|block\\w*|disconnect\\w*)|re-?register\\s+your\\s+sim)\\b",
+      "weight": 0.5,
+      "category": "phishing_link",
+      "lang": "taglish",
+      "example": "DICT: Your SIM will be deactivated today. Re-register here"
+    },
+    {
+      "id": "phish_login_to_watch",
+      "pattern_regex": "\\b(click\\s+to\\s+watch|watch\\s+the\\s+(full|viral|scandal)\\s+video)\\b.{0,50}\\b(login|log\\s*in|sign\\s*in|password|facebook)\\b",
+      "weight": 0.5,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "Click to watch the viral video (login with Facebook to view)"
+    },
+    {
+      "id": "phish_unpaid_violation_bill",
+      "pattern_regex": "\\b(unpaid\\s+(traffic\\s+)?violation|license\\s+suspension|electricity\\s+will\\s+be\\s+disconnected|overdue\\s+toll)\\b.{0,60}(pay|settle|http|\\.[a-z]{2,4})",
+      "weight": 0.48,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "LTO: Unpaid traffic violation of P2,500. Pay now to avoid license suspension"
+    },
+    {
+      "id": "phish_tagalog_click_verify",
+      "pattern_regex": "\\b(i-?verify\\s+ang\\s+(iyong\\s+)?account|i-?click\\s+ang\\s+link|mag-?log\\s*in\\s+(dito\\s+)?para\\s+ma-?claim|ma-?dedeactivate\\s+sa\\s+loob\\s+ng)\\b",
+      "weight": 0.5,
+      "category": "phishing_link",
+      "lang": "tl",
+      "example": "Ang iyong account ay ma-dedeactivate sa loob ng 24 oras. I-verify dito"
+    },
+    {
+      "id": "phish_unusual_login_click",
+      "pattern_regex": "\\b(unusual\\s+(sign[\\s-]?in|login|activity)|unrecognized\\s+device|new\\s+device\\s+signed\\s+in|suspicious\\s+(activity|login|transaction))\\b.{0,70}\\b(verify|confirm|cancel|secure|click|visit|http|www\\.|\\.[a-z]{2,4}/)\\b",
+      "weight": 0.45,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "Unusual login detected on your account. Verify now at http://secure-bank-check.com/login"
+    },
+    {
+      "id": "phish_shipping_fee_link",
+      "pattern_regex": "\\b(shipping|redelivery|customs|handling)\\s+fee\\b.{0,55}\\b(pay\\s+now|visit|click|http|www\\.|\\.[a-z]{2,4}|actions?\\s+will\\s+be\\s+taken)\\b",
+      "weight": 0.48,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "Your package has a £2.99 shipping fee, to pay this now visit http://track-parcel.info"
+    },
+    {
+      "id": "phish_billing_failed_update",
+      "pattern_regex": "\\b(billing\\s+failed|payment\\s+(failed|declined)|auto-?renewal\\s+(charge|recorded))\\b.{0,65}\\b(update\\s+(your\\s+)?(card|payment|billing)|http|www\\.|\\.[a-z]{2,4}|call\\s+to\\s+cancel)\\b",
+      "weight": 0.44,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "Netflix billing failed: update your payment details at netflix-help.top"
+    },
+    {
+      "id": "cred_enter_mpin_otp_form",
+      "pattern_regex": "\\b(enter|input|type|provide|confirm|submit|fill(\\s+in)?|ilagay|ibigay|pakibigay|basahin)\\s+(your\\s+|the\\s+|ang\\s+|po\\s+ang\\s+|po\\s+yung\\s+)?([46]-?digit\\s+)?(m-?pin|otp|one[\\s-]?time\\s+(pin|password|code)|authentication\\s+code|verification\\s+code|security\\s+code|cvv|card\\s+details|bank\\s+login|online\\s+banking\\s+(username|password))\\b",
+      "weight": 0.55,
+      "category": "credential_request",
+      "lang": "taglish",
+      "example": "Enter your 4-digit MPIN and 6-digit authentication code"
+    },
+    {
+      "id": "cred_read_otp_verbal",
+      "pattern_regex": "\\b(read\\s+me|tell\\s+me|send\\s+me|give\\s+me|reply\\s+with|basahin\\s+niyo|sabihin\\s+sa\\s+akin)\\s+.{0,25}\\b(otp|code|pin|mpin|password)\\b",
+      "weight": 0.55,
+      "category": "credential_request",
+      "lang": "taglish",
+      "example": "Please read me the 6-digit OTP we just sent to your phone"
+    },
+    {
+      "id": "cred_remote_access_app",
+      "pattern_regex": "\\b(install|download)\\s+(anydesk|teamviewer|rustdesk|quicksupport)\\b.{0,45}\\b(code|id|fix|virus|bank|account|refund|support)\\b",
+      "weight": 0.58,
+      "category": "credential_request",
+      "lang": "en",
+      "example": "Install AnyDesk and give me the 9-digit code so I can fix your phone"
+    },
+    {
+      "id": "cred_mother_maiden_pii",
+      "pattern_regex": "\\b(mother'?s\\s+maiden\\s+name|atm\\s+pin|card\\s+number\\s+and\\s+(cvv|expiry)|cvv\\s+code)\\b",
+      "weight": 0.5,
+      "category": "credential_request",
+      "lang": "en",
+      "example": "Provide your full name, birthday, mother's maiden name and card number"
+    },
+    {
+      "id": "cred_fake_login_screen",
+      "pattern_regex": "\\b(sign\\s*in\\s+to\\s+continue|log\\s*in\\s*\\|\\s*mobile\\s+number|enter\\s+your\\s+4-?digit\\s+mpin)\\b",
+      "weight": 0.48,
+      "category": "credential_request",
+      "lang": "en",
+      "example": "GCash Log in | Mobile number | Enter your 4-digit MPIN"
+    },
+    {
+      "id": "imp_nbi_pnp_warrant",
+      "pattern_regex": "\\b(nbi|pnp|cybercrime\\s+desk|police|federal\\s+agent|irs|bir|court\\s+order)\\b.{0,55}\\b(warrant\\s+of\\s+arrest|arrest\\s+warrant|money\\s+laundering|bail\\s+bond|makulong|avoid\\s+arrest|legal\\s+action|tax\\s+debt|ipadadala.{0,15}police)\\b",
+      "weight": 0.58,
+      "category": "impersonation_authority",
+      "lang": "taglish",
+      "example": "Agent from NBI: May warrant of arrest ka, settle P25,000 now"
+    },
+    {
+      "id": "imp_fraud_dept_caller",
+      "pattern_regex": "\\b(fraud\\s+department|security\\s+department|technical\\s+support|customer\\s+care\\s+desk)\\b.{0,55}\\b(otp|code|pin|mpin|transfer\\s+your\\s+funds|safe\\s+account|cloned|unauthorized|virus)\\b",
+      "weight": 0.5,
+      "category": "impersonation_authority",
+      "lang": "en",
+      "example": "Calling from BDO fraud department, read me the OTP to secure your account"
+    },
+    {
+      "id": "imp_fake_gov_ayuda",
+      "pattern_regex": "\\b(dswd|sss|pag-?ibig|philhealth|dole|bir|pcso|gov(ernment)?)\\b.{0,50}\\b(cash\\s+assistance|ayuda|benefit\\s+claim|tax\\s+refund|naaprubahan)\\b.{0,55}\\b(registration\\s+fee|processing\\s+fee|gcash|mpin|bank\\s+login|click|http|\\.[a-z]{2,4})\\b",
+      "weight": 0.52,
+      "category": "impersonation_authority",
+      "lang": "taglish",
+      "example": "DSWD cash assistance P10,000! Pay P200 registration fee sa GCash"
+    },
+    {
+      "id": "imp_family_new_number",
+      "pattern_regex": "\\b(ma|mom|mama|dad|papa|ate|kuya|tita|tito)\\b.{0,22}\\b(bagong\\s+number|new\\s+number|nasira\\s+(ang\\s+)?phone|lost\\s+my\\s+phone|stuck\\s+abroad|nasa\\s+ospital|naaksidente)\\b.{0,55}\\b(send|padala|pa-?send|ipadala|gcash|maya|money|pera|wire|emergency)\\b",
+      "weight": 0.55,
+      "category": "impersonation_authority",
+      "lang": "taglish",
+      "example": "Ma, bagong number ko 'to. Pa-send muna ng P5,000 sa GCash, emergency"
+    },
+    {
+      "id": "imp_ceo_manager_urgent",
+      "pattern_regex": "\\b(your\\s+manager|from\\s+(hr|ceo)|in\\s+a\\s+(client\\s+)?meeting)\\b.{0,55}\\b(gift\\s*cards?|wire\\s+transfer|do\\s+not\\s+call|confidential\\s+transfer)\\b",
+      "weight": 0.52,
+      "category": "impersonation_authority",
+      "lang": "en",
+      "example": "Hi it's your manager in a meeting, buy 5 gift cards asap"
+    },
+    {
+      "id": "imp_ssn_government_suspend",
+      "pattern_regex": "\\b(social\\s+security\\s+(number|administration)|ssn|tax\\s+office|hmrc|ato)\\b.{0,55}\\b(suspended|legal\\s+action|arrest|verify\\s+your\\s+(identity|ssn|details)|owe\\s+back\\s+taxes)\\b",
+      "weight": 0.52,
+      "category": "impersonation_authority",
+      "lang": "en",
+      "example": "Your Social Security number has been suspended, verify your details to avoid legal action"
+    },
+    {
+      "id": "cred_verify_account_pin",
+      "pattern_regex": "\\b(verify|confirm)\\s+(your\\s+)?(account\\s+number|social\\s+security|bank\\s+details|credit\\s+card\\s+(number|information)|pin\\s+number|password)\\b",
+      "weight": 0.48,
+      "category": "credential_request",
+      "lang": "en",
+      "example": "Please verify your account number and PIN number for security purposes"
+    },
+    {
+      "id": "urg_secrecy_isolation",
+      "pattern_regex": "\\b(do\\s+not\\s+tell\\s+anyone|don'?t\\s+tell\\s+(your\\s+)?(family|husband|wife|parents)|huwag\\s+mong\\s+sasabihin|wag\\s+mo\\s+(muna\\s+)?sabihin|huwag\\s+mo\\s+nang\\s+tanungin\\s+family|do\\s+not\\s+hang\\s+up|don'?t\\s+hang\\s+up)\\b",
+      "weight": 0.45,
+      "category": "urgency_pressure",
+      "lang": "taglish",
+      "example": "Huwag mong sasabihin kahit kanino, don't hang up"
+    },
+    {
+      "id": "urg_account_freeze_countdown",
+      "pattern_regex": "\\b((within|in)\\s+(15|20|30)\\s+minutes|(within|in)\\s+(1|2|12|24)\\s+hours?|sa\\s+loob\\s+ng\\s+[0-9]+\\s+(oras|minuto)|before\\s+midnight)\\b.{0,45}\\b(frozen|suspended|deactivated|deleted|arrest|confiscate|disconnected|lose\\s+everything|leak)\\b|\\b(frozen|suspended|deactivated|disconnected|confiscated)\\s+(in|within)\\s+([0-9]+\\s+(minutes?|hours?|hrs?)|24h)\\b",
+      "weight": 0.4,
+      "category": "urgency_pressure",
+      "lang": "taglish",
+      "example": "Your bank account will be frozen in 30 minutes unless you transfer funds"
+    },
+    {
+      "id": "urg_sextortion_blackmail",
+      "pattern_regex": "\\b(private\\s+videos?|watching\\s+you\\s+through\\s+your\\s+camera|send\\s+to\\s+all\\s+your\\s+contacts|leak\\s+it\\s+to\\s+your\\s+contacts)\\b",
+      "weight": 0.65,
+      "category": "urgency_pressure",
+      "lang": "en",
+      "example": "I have your private videos, send P10,000 or I leak to all your contacts"
+    },
+    {
+      "id": "urg_romance_customs_trap",
+      "pattern_regex": "\\b(stuck\\s+at\\s+(customs|airport|immigration|naia)|na-?hold\\s+ang\\s+padala)\\b.{0,55}\\b(clearance\\s+fee|tax|send|padala|pakisend|gcash|money|pera)\\b",
+      "weight": 0.55,
+      "category": "urgency_pressure",
+      "lang": "taglish",
+      "example": "Babe I'm stuck at customs in NAIA, need P10,000 clearance fee"
+    },
+    {
+      "id": "urg_safe_holding_transfer",
+      "pattern_regex": "\\btransfer\\s+(your\\s+)?(funds|money|balance)\\s+to\\s+(this|our|a)\\s+((safe|holding|secure|verification)\\s+){1,2}account\\b",
+      "weight": 0.6,
+      "category": "urgency_pressure",
+      "lang": "en",
+      "example": "Transfer your funds to this safe holding account for verification"
+    },
+    {
+      "id": "urg_last_chance_scarcity",
+      "pattern_regex": "\\b(decide\\s+(right\\s+)?now\\s+or\\s+lose|last\\s+chance.{0,20}slots?\\s+na\\s+lang|ends\\s+in\\s+[0-9]+\\s+min(s|utes)?\\s+.{0,25}(send|deposit|claim|giveaway))\\b",
+      "weight": 0.32,
+      "category": "urgency_pressure",
+      "lang": "taglish",
+      "example": "LAST CHANCE! 3 slots na lang, decide right now or lose forever"
+    },
+    {
+      "id": "tl_kumita_kada_araw",
+      "pattern_regex": "\\b(kumita\\s+ng|kikita\\s+ka\\s+na\\s+ng|auto\\s+(₱|p|php)?[0-9,]+\\s*(daily|weekly))\\b.{0,45}\\b(kada\\s+araw|a\\s+day|weekly|walang\\s+puhunan|mag-?invest|mag-?deposit|invite\\s+[0-9]+\\s+friends?|doble\\s+agad)\\b",
+      "weight": 0.45,
+      "category": "tagalog_scam_marker",
+      "lang": "tl",
+      "example": "Kumita ng P5,000 kada araw! Mag-invest lang ng P200 at doble agad"
+    },
+    {
+      "id": "tl_doble_pera_balik",
+      "pattern_regex": "\\b(doble\\s+agad|send\\s+(₱|p|php\\s*)?[0-9,]+\\s+balik\\s+(₱|p|php\\s*)?[0-9,]+|naghulog\\s+lang\\s+ako.{0,25}naging)\\b",
+      "weight": 0.52,
+      "category": "tagalog_scam_marker",
+      "lang": "taglish",
+      "example": "Send P300 balik P3,000 within 1 hour, 100% legit"
+    },
+    {
+      "id": "tl_free_load_share_gc",
+      "pattern_regex": "\\b(free\\s+load|libreng\\s+(load|data|gcash|₱|p[0-9]))\\b.{0,55}\\b(share\\s+sa|i-?share\\s+sa|i-?claim\\s+dito|comment\\s+ang\\s+number|pang-?activate)\\b",
+      "weight": 0.48,
+      "category": "tagalog_scam_marker",
+      "lang": "taglish",
+      "example": "FREE LOAD P300 sa Smart/Globe! I-share sa 10 GCs at i-claim dito"
+    },
+    {
+      "id": "tl_paluwagan_online",
+      "pattern_regex": "\\b(paluwagan\\s+online|hulog\\s+(₱|p|php\\s*)?[0-9,]+\\s+daily.{0,25}payout)\\b",
+      "weight": 0.45,
+      "category": "tagalog_scam_marker",
+      "lang": "tl",
+      "example": "Paluwagan online: hulog P200 daily, payout P5,000 sa ika-7 araw"
+    },
+    {
+      "id": "tl_walang_talo_payout",
+      "pattern_regex": "\\b(walang\\s+talo|sure\\s+ball.{0,20}(payout|kita)|marami\\s+nang\\s+nag-?payout|payout\\s+proof\\s+sa\\s+comments)\\b",
+      "weight": 0.38,
+      "category": "tagalog_scam_marker",
+      "lang": "taglish",
+      "example": "100% legit, marami nang nag-payout, payout proof sa comments"
+    },
+    {
+      "id": "tl_bayad_training_kit",
+      "pattern_regex": "\\b(bayad\\s+muna|magbayad\\s+(lang\\s+)?ng)\\s+(₱|p|php\\s*)?[0-9,]+\\s*(para\\s+sa\\s+(training\\s+kit|activation|registration|processing)|registration\\s+fee)\\b",
+      "weight": 0.5,
+      "category": "tagalog_scam_marker",
+      "lang": "tl",
+      "example": "Bayad muna P250 para sa training kit at activation"
+    },
+    {
+      "id": "tl_sim_cloned_code",
+      "pattern_regex": "\\b(na-?clone\\s+ang\\s+sim|may\\s+unauthorized\\s+charge\\s+po\\s+kayo).{0,55}\\b(code|otp|mpin|ibigay|pakibigay)\\b",
+      "weight": 0.55,
+      "category": "tagalog_scam_marker",
+      "lang": "taglish",
+      "example": "Na-clone ang SIM ninyo, ibigay po ang 6-digit code"
+    },
+    {
+      "id": "tl_wrong_number_romance",
+      "pattern_regex": "\\b(mali\\s+yata\\s+na-?send\\s+ko|typed\\s+one\\s+digit\\s+wrong)\\b.{0,55}\\b(whatsapp|telegram|friends|special\\s+connection|saan\\s+ka\\s+nakatira)\\b",
+      "weight": 0.45,
+      "category": "tagalog_scam_marker",
+      "lang": "taglish",
+      "example": "Mali yata na-send ko sorry, saan ka nakatira? Can we talk on WhatsApp"
+    },
+    {
+      "id": "gen_tech_support_scam",
+      "pattern_regex": "\\b(microsoft|apple|google|amazon|netflix)\\s+(tech(nical)?\\s+)?support\\b.{0,60}\\b((call|dial|ring|contact)\\s+(this\\s+|our\\s+)?(number|toll[\\s-]?free\\s+line|us|now|immediately|back)|(call|dial)\\s+now)\\b",
+      "weight": 0.55,
+      "category": "impersonation_authority",
+      "lang": "en",
+      "example": "Microsoft tech support: call this number now"
+    },
+    {
+      "id": "gen_device_infected_popup",
+      "pattern_regex": "\\b(your\\s+(device|computer|phone|pc)\\s+(is\\s+)?(infected|compromised|hacked)|virus\\s+detected\\s+on\\s+your\\s+(device|phone))\\b.{0,50}\\b(call|dial|click|scan|fix)\\b",
+      "weight": 0.55,
+      "category": "impersonation_authority",
+      "lang": "en",
+      "example": "Your device is infected — call now to fix"
+    },
+    {
+      "id": "gen_irs_tax_refund",
+      "pattern_regex": "\\b(irs|hmrc|tax\\s+(office|refund|rebate)|stimulus\\s+check|tax\\s+relief|unclaimed\\s+(tax\\s+)?money)\\b.{0,55}\\b(refund|claim|suspended|verify|release|owe|pay)\\b",
+      "weight": 0.5,
+      "category": "impersonation_authority",
+      "lang": "en",
+      "example": "IRS: your tax refund is pending — verify now"
+    },
+    {
+      "id": "gen_romance_scam_open",
+      "pattern_regex": "\\b(i'?m\\s+(a\\s+)?(widow|divorced|military|doctor|engineer)|i\\s+live\\s+(abroad|overseas)|my\\s+(husband|wife)\\s+(passed|died))\\b.{0,60}\\b(love|relationship|marry|money|send)\\b",
+      "weight": 0.45,
+      "category": "social_engineering",
+      "lang": "en",
+      "example": "I'm a widow doctor — I need help with money"
+    },
+    {
+      "id": "gen_romance_send_money",
+      "pattern_regex": "\\b(send\\s+(me\\s+)?(money|gift\\s*cards?|itunes|steam\\s+cards?|crypto)|western\\s+union|moneygram|wire\\s+transfer)\\b.{0,40}\\b(customs|airport|hospital|bills?|taxes|visa)\\b",
+      "weight": 0.55,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Please send gift cards for customs fees"
+    },
+    {
+      "id": "gen_job_reshipping_scam",
+      "pattern_regex": "\\b(work\\s+from\\s+home|reshipping|package\\s+forwarding|mystery\\s+shopper|product\\s+reviewer)\\b.{0,50}\\b(earn|make|\\$|deposit|check|money\\s*order)\\b",
+      "weight": 0.5,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Work from home reshipping — earn $500/week"
+    },
+    {
+      "id": "gen_job_upfront_fee",
+      "pattern_regex": "\\b(job\\s+offer|interview|hiring|position|employment)\\b.{0,50}\\b(pay|fee|deposit|training\\s+cost|equipment\\s+fee|registration\\s+fee)\\b.{0,40}\\b(advance|upfront|before\\s+(you\\s+)?start|to\\s+(secure|confirm))\\b",
+      "weight": 0.5,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Pay $50 registration fee for job"
+    },
+    {
+      "id": "gen_crypto_airdrop_phish",
+      "pattern_regex": "\\b(claim\\s+your\\s+(free\\s+|bonus\\s+)?(airdrop|reward|tokens?|crypto)|free\\s+(btc|eth|usdt|crypto)\\s+(giveaway|airdrop)|wallet\\s+connect\\s+to\\s+claim)\\b",
+      "weight": 0.55,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "Claim your free airdrop — connect wallet"
+    },
+    {
+      "id": "gen_crypto_seed_backup",
+      "pattern_regex": "\\b(backup|verify|confirm|sync)\\s+your\\s+(seed\\s+phrase|recovery\\s+phrase|wallet|crypto\\s+wallet)\\b",
+      "weight": 0.58,
+      "category": "credential_request",
+      "lang": "en",
+      "example": "Verify your seed phrase to secure wallet"
+    },
+    {
+      "id": "gen_bank_card_blocked",
+      "pattern_regex": "\\b(your\\s+(debit|credit|bank)\\s+card\\s+(has\\s+been\\s+)?(blocked|frozen|suspended|deactivated|limited))\\b.{0,50}\\b(reactivate|verify|call|click|unblock)\\b",
+      "weight": 0.5,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "Your debit card has been blocked — reactivate now"
+    },
+    {
+      "id": "gen_bank_generic_verify",
+      "pattern_regex": "\\b(chase|wells\\s+fargo|bank\\s+of\\s+america|barclays|hsbc|citibank|capital\\s+one|goldman\\s+sachs|td\\s+bank|scotiabank|rbc)\\b.{0,40}\\b(verify|suspend|fraud|unauthorized|alert)\\b",
+      "weight": 0.48,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "Chase alert: verify your account for fraud"
+    },
+    {
+      "id": "gen_prize_sweepstakes",
+      "pattern_regex": "\\b(congratulations|you\\s+have\\s+been\\s+selected|you\\s+won)\\b.{0,40}\\b(lottery|sweepstake|prize|jackpot|million|inheritance)\\b.{0,50}\\b(claim|fee|tax|process)\\b",
+      "weight": 0.5,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "You won the lottery — pay processing fee"
+    },
+    {
+      "id": "gen_inheritance_scam",
+      "pattern_regex": "\\b(inheritance|unclaimed\\s+(funds|estate|fortune)|deceased\\s+(relative|beneficiary)|lawyer\\s+contact\\s+you)\\b.{0,50}\\b(claim|transfer|fee|percentage|share)\\b",
+      "weight": 0.5,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Unclaimed inheritance — lawyer will transfer share"
+    },
+    {
+      "id": "gen_charity_disaster",
+      "pattern_regex": "\\b(donation|donate|charity|relief\\s+fund|help\\s+us)\\b.{0,40}\\b(urgent|disaster|crisis|emergency)\\b.{0,40}\\b(gift\\s*cards?|wire|crypto|bitcoin)\\b",
+      "weight": 0.42,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Donate via Bitcoin for disaster relief"
+    },
+    {
+      "id": "gen_timeshare_resale",
+      "pattern_regex": "\\b(timeshare|vacation\\s+club|resort\\s+membership)\\b.{0,50}\\b(buy\\s*back|sell\\s+your|upgrade|guaranteed\\s+profit|exit)\\b",
+      "weight": 0.38,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Guaranteed profit buying back your timeshare"
+    },
+    {
+      "id": "gen_urgent_ceo_giftcard",
+      "pattern_regex": "\\b(buy\\s+(me\\s+)?(some\\s+)?gift\\s*cards?|purchase\\s+gift\\s*cards?|get\\s+gift\\s*cards?)\\b.{0,40}\\b(right\\s+now|immediately|asap|urgent|meeting)\\b",
+      "weight": 0.55,
+      "category": "impersonation_authority",
+      "lang": "en",
+      "example": "Buy gift cards now — I'm in a meeting"
+    },
+    {
+      "id": "gen_fake_interview_fee",
+      "pattern_regex": "\\b(job\\s+offer|interview|hiring|position)\\b.{0,45}\\b(pay|fee|deposit|training\\s+cost|equipment\\s+fee|background\\s+check\\s+fee)\\b.{0,30}\\b(advance|upfront|before\\s+start)\\b",
+      "weight": 0.48,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Pay $200 training fee before starting job"
+    },
+    {
+      "id": "gen_fake_delivery_redelivery",
+      "pattern_regex": "\\b(your\\s+(package|parcel|shipment|order)\\s+(could\\s+not\\s+be\\s+delivered|is\\s+on\\s+hold|has\\s+a\\s+problem))\\b.{0,50}\\b(redelivery\\s+fee|customs\\s+fee|reschedule|pay\\s+now)\\b",
+      "weight": 0.48,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "Package on hold — pay redelivery fee"
+    },
+    {
+      "id": "gen_fake_subscription_charge",
+      "pattern_regex": "\\b(unexpected\\s+(charge|subscription|payment)|unauthorized\\s+(charge|transaction|subscription))\\b.{0,50}\\b(cancel|refund|dispute|verify|call)\\b",
+      "weight": 0.42,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "Unexpected subscription charge — call to cancel"
+    },
+    {
+      "id": "gen_fake_password_expire",
+      "pattern_regex": "\\b(your\\s+password\\s+(will\\s+)?expire|password\\s+expir\\w+\\s+(today|soon)|account\\s+password\\s+must\\s+be\\s+changed)\\b.{0,50}\\b(click|update|verify|reset)\\b",
+      "weight": 0.45,
+      "category": "phishing_link",
+      "lang": "en",
+      "example": "Your password expires today — click to update"
+    },
+    {
+      "id": "gen_fake_two_factor",
+      "pattern_regex": "\\b(two[\\s-]?factor|2fa|verification\\s+code|one[\\s-]?time\\s+password)\\b.{0,45}\\b(never\\s+share|do\\s+not\\s+share|someone\\s+asked|bank\\s+will\\s+never)\\b",
+      "weight": 0.35,
+      "category": "credential_request",
+      "lang": "en",
+      "example": "Your bank will never ask for your 2FA code"
+    },
+    {
+      "id": "gen_fake_insurance",
+      "pattern_regex": "\\b(your\\s+(car|health|life|auto)\\s+insurance\\s+(has\\s+)?(expired|lapsed|cancelled))\\b.{0,50}\\b(renew|reinstate|pay|verify)\\b",
+      "weight": 0.4,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Your insurance expired — pay to reinstate"
+    },
+    {
+      "id": "gen_fake_shipping_customs",
+      "pattern_regex": "\\b(customs\\s+(fee|duty|clearance)|import\\s+duty|customs\\s+broker)\\b.{0,45}\\b(pay|release|clear|click|verify)\\b",
+      "weight": 0.45,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Pay customs fee to release your package"
+    },
+    {
+      "id": "gen_fake_bill_overdue",
+      "pattern_regex": "\\b(overdue\\s+(bill|payment|invoice|account)|final\\s+notice|past\\s+due)\\b.{0,50}\\b(pay|suspend|disconnect|legal\\s+action|collections)\\b",
+      "weight": 0.45,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Overdue bill — pay now to avoid disconnection"
+    },
+    {
+      "id": "gen_fake_friend_in_trouble",
+      "pattern_regex": "\\b(my\\s+(phone|number|account)\\s+(was\\s+)?(stolen|hacked|lost)|i\\s+lost\\s+my\\s+phone|this\\s+is\\s+my\\s+new\\s+number)\\b.{0,55}\\b(send|need|help|money|urgent)\\b",
+      "weight": 0.5,
+      "category": "social_engineering",
+      "lang": "en",
+      "example": "This is my new number — I need money urgently"
+    },
+    {
+      "id": "gen_fake_pet_scam",
+      "pattern_regex": "\\b(missing\\s+(pet|dog|cat)|found\\s+your\\s+(dog|cat|pet)|reward\\s+for\\s+finding)\\b.{0,50}\\b(vet\\s+bill|reward|deposit|send|pay)\\b",
+      "weight": 0.45,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Found your dog — pay vet bill to get it back"
+    },
+    {
+      "id": "gen_fake_hospital_bill",
+      "pattern_regex": "\\b(hospital\\s+bill|medical\\s+bill|surgery\\s+cost|emergency\\s+room)\\b.{0,45}\\b(unpaid|overdue|need\\s+payment|send\\s+money)\\b",
+      "weight": 0.45,
+      "category": "financial_scam",
+      "lang": "en",
+      "example": "Hospital bill unpaid — send money now"
+    },
+    {
+      "id": "ai_label_made_with_ai",
+      "pattern_regex": "\\b(made\\s+(with|using)\\s+ai|ai[-\\s]?generated|ai[-\\s]made|ai\\s+info|creator\\s+labeled\\s+as\\s+ai|synthetic\\s+media|ai\\s+profile|ai\\s+avatar)\\b",
+      "weight": 0.3,
+      "category": "platform_ai_label",
+      "lang": "en",
+      "example": "Made with AI"
+    },
+    {
+      "id": "ai_label_tagalog",
+      "pattern_regex": "\\b(gawa\\s+sa\\s+ai|ai\\s+generated|ginawa\\s+ng\\s+ai)\\b",
+      "weight": 0.3,
+      "category": "platform_ai_label",
+      "lang": "tl",
+      "example": "Gawa sa AI"
+    },
+    {
+      "id": "ai_label_platform_variants",
+      "pattern_regex": "\\b(altered\\s+(or\\s+)?(synthetic|content)|created\\s+(with|by|using)\\s+ai|ai[-\\s]?creator|virtual\\s+(influencer|avatar|human|creator)|labeled\\s+as\\s+ai|marked\\s+as\\s+ai|this\\s+(content|media|video|image|audio)\\s+(was\\s+|is\\s+)?(made|created|generated)\\s+(with|by|using)\\s+ai|contains\\s+(ai[-\\s]?generated|synthetic)\\s+(content|media))\\b",
+      "weight": 0.4,
+      "category": "platform_ai_label",
+      "lang": "en",
+      "example": "Altered or synthetic content"
+    }
+  ]
+}

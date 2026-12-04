@@ -19,6 +19,8 @@ export function verdictLabel(verdict: Detection['verdict'] | 'safe' | string): s
   }
 }
 
+export type DetectionFeedback = 'accurate' | 'false_positive';
+
 export interface Detection {
   id: string;
   packageName: string;
@@ -30,6 +32,7 @@ export interface Detection {
   screenshotUri: string | null;
   screenText: string | null;
   provider: string | null;
+  feedback: DetectionFeedback | null;
   createdAt: number;
 }
 
@@ -44,6 +47,7 @@ interface Row {
   screenshot_uri: string | null;
   screen_text: string | null;
   provider: string | null;
+  feedback: string | null;
   created_at: number;
 }
 
@@ -64,6 +68,7 @@ function toDetection(row: Row): Detection {
     screenshotUri: row.screenshot_uri,
     screenText: row.screen_text,
     provider: row.provider,
+    feedback: row.feedback === 'accurate' || row.feedback === 'false_positive' ? row.feedback : null,
     createdAt: row.created_at,
   };
 }
@@ -79,6 +84,14 @@ export async function insertDetection(d: Detection): Promise<void> {
     JSON.stringify(d.findings), d.screenshotUri, d.screenText, d.provider,
     d.createdAt
   );
+}
+
+export async function setDetectionFeedback(
+  id: string,
+  feedback: DetectionFeedback | null
+): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE detections SET feedback = ? WHERE id = ?', feedback, id);
 }
 
 export async function listDetections(limit?: number): Promise<Detection[]> {

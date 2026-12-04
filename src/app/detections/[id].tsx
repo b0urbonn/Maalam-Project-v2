@@ -1,9 +1,16 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AnnotatedFrame } from '@/components/AnnotatedFrame';
 import { Button } from '@/components/Button';
+import { VerdictFeedback } from '@/components/VerdictFeedback';
 import { VerdictReport } from '@/components/VerdictReport';
-import { deleteDetection, getDetection, type Detection } from '@/db/detections';
+import {
+  deleteDetection,
+  getDetection,
+  setDetectionFeedback,
+  type Detection,
+} from '@/db/detections';
 import { launchApp } from '@/monitor/native';
 import { useTheme } from '@/theme';
 import { confirmAction } from '@/utils/confirm';
@@ -52,10 +59,10 @@ export default function DetectionDetailScreen() {
       contentContainerStyle={styles.scroll}
     >
       {detection.screenshotUri && (
-        <Image
-          source={{ uri: detection.screenshotUri }}
+        <AnnotatedFrame
+          uri={detection.screenshotUri}
+          findings={detection.findings}
           style={[styles.shot, { borderColor: theme.border }]}
-          resizeMode="contain"
         />
       )}
 
@@ -68,6 +75,14 @@ export default function DetectionDetailScreen() {
         confidence={detection.confidence}
         summary={detection.summary}
         findings={detection.findings}
+      />
+
+      <VerdictFeedback
+        initial={detection.feedback}
+        onSubmit={(feedback) => {
+          setDetection((d) => (d ? { ...d, feedback } : d));
+          if (id) void setDetectionFeedback(id, feedback).catch(() => {});
+        }}
       />
 
       <Button

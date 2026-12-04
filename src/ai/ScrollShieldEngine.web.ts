@@ -25,7 +25,6 @@ export class ScrollShieldEngine {
   }
   evaluateClipOnce(
     _clipOrFrame: Uint8Array | Float32Array,
-    _keyframeRgb: Uint8Array | Float32Array,
     _signals: MultimodalSignals
   ): ScrollShieldResult {
     throw new Error('ScrollShield on-device TFLite runs in the Android app.');

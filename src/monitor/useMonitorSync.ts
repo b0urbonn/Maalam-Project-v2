@@ -15,7 +15,7 @@ export function useMonitorSync() {
       enabled: settings.onboarded && settings.monitoringEnabled && apps.length > 0,
       packages: apps.map((a) => a.packageName),
       labels: Object.fromEntries(apps.map((a) => [a.packageName, a.label])),
-      minIntervalMs: 2500,
+      minIntervalMs: 4000,
       darkTheme: settings.theme === 'dark',
     });
   }, [

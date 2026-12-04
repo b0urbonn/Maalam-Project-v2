@@ -68,6 +68,10 @@ const MIGRATIONS: string[] = [
   CREATE INDEX IF NOT EXISTS idx_detections_package_created
     ON detections (package_name, created_at);
   `,
+  `
+  ALTER TABLE detections ADD COLUMN feedback TEXT;
+  ALTER TABLE scans ADD COLUMN feedback TEXT;
+  `,
 ];
 
 export function newId(): string {

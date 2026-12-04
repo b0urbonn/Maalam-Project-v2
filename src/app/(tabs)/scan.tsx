@@ -309,6 +309,7 @@ export default function ScanScreen() {
         summary: result.summary,
         findings: croppedFindings,
         provider: 'scrollshield',
+        feedback: null,
         createdAt: Date.now(),
       });
       persisted = true;

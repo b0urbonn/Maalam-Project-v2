@@ -85,6 +85,14 @@ class AppMonitorModule : Module() {
       ScreenRegionCropper.crop(context, uri, regions)
     }
 
+    AsyncFunction("annotateDetectedRegions") { uri: String, regions: List<Map<String, Double>> ->
+      ScreenRegionCropper.annotate(context, uri, regions)
+    }
+
+    AsyncFunction("detectContentCredentials") { uri: String ->
+      ScreenC2paDetector.detect(context, uri)
+    }
+
     AsyncFunction("extractImageSignals") { uri: String, includeOcr: Boolean ->
       ScrollShieldMediaExtractor.extractImageSignals(context, uri, includeOcr)
     }

@@ -24,12 +24,20 @@ export interface MonitorFinding {
   cropUri?: string;
 }
 
+export interface ContentCredentialsResult {
+  hasManifest?: boolean;
+  aiGenerated?: boolean;
+  markers?: string[];
+}
+
 export interface MonitorResult {
   detectionId: string;
   verdict: 'deepfake' | 'ai_generated' | 'harmful';
   confidence: number;
   summary: string;
   findings: MonitorFinding[];
+  /** Frame JPEG with highlight boxes drawn around flagged regions. */
+  annotatedUri?: string;
 }
 
 export interface MonitorConfig {
@@ -132,6 +140,8 @@ export async function requestScreenShare(): Promise<boolean> {
 export function stopScreenShare(): void {}
 
 export async function cropDetectedRegions(_uri: string, _regions: DetectedRegion[]): Promise<(string | null)[]> { return []; }
+export async function annotateDetectedRegions(_uri: string, _regions: DetectedRegion[]): Promise<string | null> { return null; }
+export async function detectContentCredentials(_uri: string): Promise<ContentCredentialsResult> { return {}; }
 
 export async function readClipboardText(): Promise<string> {
   return navigator.clipboard.readText();

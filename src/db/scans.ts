@@ -6,6 +6,7 @@ import { getDb } from '@/db/client';
 import { deleteFindingCrops } from '@/attachments/regionCrops';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { MonitorFinding } from '@/monitor/native';
+import type { DetectionFeedback } from '@/db/detections';
 
 export type ScanKind = 'image' | 'video' | 'audio' | 'text';
 export type ScanVerdict = 'deepfake' | 'ai_generated' | 'harmful' | 'safe';
@@ -20,6 +21,7 @@ export interface Scan {
   summary: string;
   findings: MonitorFinding[];
   provider: string | null;
+  feedback: DetectionFeedback | null;
   createdAt: number;
 }
 
@@ -33,6 +35,7 @@ interface Row {
   summary: string;
   findings: string;
   provider: string | null;
+  feedback: string | null;
   created_at: number;
 }
 
@@ -52,6 +55,7 @@ function toScan(row: Row): Scan {
     summary: row.summary,
     findings,
     provider: row.provider,
+    feedback: row.feedback === 'accurate' || row.feedback === 'false_positive' ? row.feedback : null,
     createdAt: row.created_at,
   };
 }
@@ -65,6 +69,14 @@ export async function insertScan(s: Scan): Promise<void> {
     s.id, s.kind, s.mediaUri, s.text, s.verdict, s.confidence, s.summary,
     JSON.stringify(s.findings), s.provider, s.createdAt
   );
+}
+
+export async function setScanFeedback(
+  id: string,
+  feedback: DetectionFeedback | null
+): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE scans SET feedback = ? WHERE id = ?', feedback, id);
 }
 
 export async function listScans(): Promise<Scan[]> {
