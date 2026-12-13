@@ -1,8 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
+import { PixelIcon } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { CoverageRings } from '@/components/history/CoverageRings';
 import { TimelineList } from '@/components/history/TimelineList';
@@ -142,7 +142,7 @@ export default function HistoryScreen() {
           onPress={() => setStreakModalOpen(true)}
           style={[styles.streakBadge, { backgroundColor: theme.card, borderColor: streakInfo.streak > 0 ? 'rgba(255, 107, 0, 0.4)' : theme.border }]}
         >
-          <Ionicons name={streakInfo.streak > 0 ? 'flame' : 'flame-outline'} size={16} color={streakInfo.streak > 0 ? '#FF6B00' : theme.textSecondary} />
+          <PixelIcon name="flame" size={16} color={streakInfo.streak > 0 ? '#FF6B00' : theme.textSecondary} />
           <Text style={[styles.streakNumber, { color: streakInfo.streak > 0 ? theme.text : theme.textSecondary }]}>{streakInfo.streak}</Text>
           <Text style={[styles.streakLabel, { color: theme.textSecondary }]}>{streakInfo.streak === 1 ? 'day streak' : 'days streak'}</Text>
         </SmoothPressable>
@@ -155,12 +155,12 @@ export default function HistoryScreen() {
 
       <CoverageRings day={coverage} loading={!loaded || !!error || !available.alerts || !available.scans} reference={{ screenMinutes: Math.max(120, coverage.screenMinutes ?? 0), alerts: Math.max(5, coverage.alerts), scans: Math.max(8, coverage.scans) }} />
 
-      {!!error && <View style={[styles.error, { backgroundColor: theme.card, borderColor: theme.border }]}><Ionicons name="information-circle-outline" size={20} color={theme.textSecondary} /><Text accessibilityRole="alert" style={[typography.caption, styles.flex, { color: theme.textSecondary }]}>{error}</Text><Button label="Retry" variant="secondary" onPress={refresh} /></View>}
+      {!!error && <View style={[styles.error, { backgroundColor: theme.card, borderColor: theme.border }]}><PixelIcon name="info" size={20} color={theme.textSecondary} /><Text accessibilityRole="alert" style={[typography.caption, styles.flex, { color: theme.textSecondary }]}>{error}</Text><Button label="Retry" variant="secondary" onPress={refresh} /></View>}
       <View style={styles.timelineHeading}><Text accessibilityRole="header" style={[typography.sectionTitle, { color: theme.text }]}>Timeline</Text><Text style={[typography.caption, { color: theme.textSecondary }]}>{showAll ? `${items.length} ${items.length === 1 ? 'item' : 'items'}` : `Recent ${recentItems.length} of ${items.length}`}</Text></View>
       {showAll && dayCounts.length > 0 && (
         <View style={[styles.daySummary, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <View style={styles.daySummaryHeader}>
-            <Ionicons name="calendar-outline" size={14} color={theme.textSecondary} />
+            <PixelIcon name="calendar" size={14} color={theme.textSecondary} />
             <Text accessibilityRole="header" style={[typography.caption, styles.daySummaryTitle, { color: theme.textSecondary }]}>Activity by day</Text>
           </View>
           <View style={styles.dayCells}>
@@ -186,10 +186,10 @@ export default function HistoryScreen() {
           onPress={() => setShowAll(true)}
           style={[styles.seeAll, { backgroundColor: theme.card, borderColor: theme.border }]}
         >
-          <Ionicons name="calendar-outline" size={16} color={theme.tint} />
+          <PixelIcon name="calendar" size={16} color={theme.tint} />
           <Text style={[typography.label, styles.flex, { color: theme.tint }]}>See complete history</Text>
           <Text style={[typography.caption, { color: theme.textSecondary }]}>+{hiddenCount} more</Text>
-          <Ionicons name="chevron-down" size={16} color={theme.tint} />
+          <PixelIcon name="chevron-down" size={16} color={theme.tint} />
         </SmoothPressable>
       )}
       {hasMore && showAll && (
@@ -200,7 +200,7 @@ export default function HistoryScreen() {
           style={[styles.seeAll, { backgroundColor: theme.card, borderColor: theme.border }]}
         >
           <Text style={[typography.label, styles.flex, { color: theme.tint }]}>Show recent only</Text>
-          <Ionicons name="chevron-up" size={16} color={theme.tint} />
+          <PixelIcon name="chevron-up" size={16} color={theme.tint} />
         </SmoothPressable>
       )}
     </ScrollView>

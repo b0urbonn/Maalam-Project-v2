@@ -1,6 +1,5 @@
 // Home "This week" card: paired bars per day for screen time in protected
 // apps and alerts raised. Bars grow in with a stagger; tapping a day selects it.
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -12,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
 import { Button } from '@/components/Button';
+import { PixelIcon } from '@/components/PixelIcon';
 import { PulseRing } from '@/components/PulseRing';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { formatMinutes, recentDayStarts, type DayActivity } from '@/hooks/useWeeklyActivity';
@@ -174,7 +174,7 @@ export function ActivityChart({
           layout={layoutGlide}
           style={[styles.notice, { backgroundColor: theme.background, borderColor: theme.border }]}
         >
-          <Ionicons name="hourglass-outline" size={20} color={theme.tint} />
+          <PixelIcon name="hourglass" size={20} color={theme.tint} />
           <Text style={[styles.noticeText, { color: theme.text }]}>
             {hasApps
               ? 'Allow usage access to see time spent in your protected apps.'

@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, type Href } from 'expo-router';
 import React from 'react';
 import {
@@ -8,6 +7,7 @@ import {
   View,
 } from 'react-native';
 import { Button } from '@/components/Button';
+import { PixelIcon } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { useTheme } from '@/theme';
 
@@ -75,7 +75,7 @@ export function StreakDetailsModal({
               onPress={onClose}
               style={[styles.closeButton, { backgroundColor: theme.buttonSecondary }]}
             >
-              <Ionicons name="close" size={20} color={theme.text} />
+              <PixelIcon name="close" size={20} color={theme.text} />
             </SmoothPressable>
           </View>
 
@@ -90,8 +90,8 @@ export function StreakDetailsModal({
                 },
               ]}
             >
-              <Ionicons
-                name={streak > 0 ? 'flame' : 'flame-outline'}
+              <PixelIcon
+                name="flame"
                 size={44}
                 color={streak > 0 ? '#FF6B00' : theme.textSecondary}
               />
@@ -198,8 +198,8 @@ export function StreakDetailsModal({
                         },
                       ]}
                     >
-                      <Ionicons
-                        name={d.active ? 'flame' : 'remove'}
+                      <PixelIcon
+                        name={d.active ? 'flame' : 'minus'}
                         size={16}
                         color={d.active ? '#FFFFFF' : theme.textSecondary}
                       />
@@ -225,7 +225,7 @@ export function StreakDetailsModal({
           <View style={styles.buttonGroup}>
             <Button
               label="View Full History"
-              icon="time-outline"
+              icon="clock"
               onPress={() => {
                 onClose();
                 router.push('/(tabs)/history' as Href);

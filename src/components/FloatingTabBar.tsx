@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, type Href, type Tabs } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
@@ -18,6 +17,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PixelIcon, type PixelIconName } from '@/components/PixelIcon';
 import { PulseRing } from '@/components/PulseRing';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { useDetectorStatus } from '@/hooks/useAiStatus';
@@ -76,10 +76,10 @@ export function FloatingTabBar({ state, descriptors, navigation }: TabBarProps) 
     : !connected ? 'Reconnect'
     : appCount === 0 ? 'Choose apps'
     : 'Set up';
-  const protectionIcon =
-    protectionState === 'protected' ? 'shield-checkmark'
-    : protectionState === 'paused' ? 'shield-outline'
-    : 'shield-half-outline';
+  const protectionIcon: PixelIconName =
+    protectionState === 'protected' ? 'shield'
+    : protectionState === 'paused' ? 'shield-minus'
+    : 'shield-half';
   const pillWidth = Math.min(560, Math.max(1, screenWidth - 32));
   const notchRadius = PROTECTION_SIZE / 2 + NOTCH_GAP;
 
@@ -195,7 +195,7 @@ export function FloatingTabBar({ state, descriptors, navigation }: TabBarProps) 
                         maxScale={protectionState === 'setup' ? 1.22 : 1.12}
                       />
                       <Animated.View key={protectionIcon} entering={pop()}>
-                        <Ionicons name={protectionIcon} size={25} color="#FFFFFF" />
+                        <PixelIcon name={protectionIcon} size={25} color="#FFFFFF" />
                       </Animated.View>
                       <Text
                         numberOfLines={1}

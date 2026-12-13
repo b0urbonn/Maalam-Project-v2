@@ -1,14 +1,14 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, type Href } from 'expo-router';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { PixelIcon, type PixelIconName } from '@/components/PixelIcon';
 import { AVATAR_OPTIONS, ProfileAvatar } from '@/components/ProfileAvatar';
 import { Section } from '@/components/Section';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { useSettings } from '@/settings/SettingsContext';
 import { useTheme, type Theme } from '@/theme';
 
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
+type IconName = PixelIconName;
 
 export function formatJoinDate(ts: number): string {
   if (!ts) return '—';
@@ -80,7 +80,7 @@ export default function ProfileScreen() {
               { backgroundColor: theme.buttonPrimary, borderColor: theme.card, opacity: pressed ? 0.75 : 1 },
             ]}
           >
-            <Ionicons name="shuffle" size={16} color="#FFFFFF" />
+            <PixelIcon name="shuffle" size={16} color="#FFFFFF" />
           </SmoothPressable>
         </View>
 
@@ -114,7 +114,7 @@ export default function ProfileScreen() {
                   { backgroundColor: theme.buttonSecondary, opacity: pressed ? 0.72 : 1 },
                 ]}
               >
-                <Ionicons name="checkmark" size={15} color={theme.tint} />
+                <PixelIcon name="check" size={15} color={theme.tint} />
               </SmoothPressable>
             </View>
           ) : (
@@ -134,7 +134,7 @@ export default function ProfileScreen() {
                   { backgroundColor: theme.buttonSecondary, opacity: pressed ? 0.72 : 1 },
                 ]}
               >
-                <Ionicons name="pencil" size={13} color={theme.tint} />
+                <PixelIcon name="edit" size={13} color={theme.tint} />
               </SmoothPressable>
             </>
           )}
@@ -148,14 +148,14 @@ export default function ProfileScreen() {
       <Section title="Protection" theme={theme}>
         <Row label="Status" value={protection} theme={theme} />
         <LinkRow
-          icon="apps-outline"
+          icon="layout-grid"
           label="Protected apps"
           value={`${appCount}`}
           onPress={() => router.push('/protected-apps' as Href)}
           theme={theme}
         />
         <LinkRow
-          icon="shield-checkmark-outline"
+          icon="shield"
           label="Detector engine"
           value="ScrollShield"
           onPress={() => router.push('/chat-settings' as Href)}
@@ -196,11 +196,11 @@ function LinkRow({
       style={[styles.row, styles.linkRow, { backgroundColor: theme.background }]}
     >
       <View style={[styles.rowIcon, { backgroundColor: theme.buttonSecondary }]}>
-        <Ionicons name={icon} size={16} color={theme.tint} />
+        <PixelIcon name={icon} size={16} color={theme.tint} />
       </View>
       <Text style={{ color: theme.text, fontSize: 15, flex: 1 }}>{label}</Text>
       {value ? <Text style={{ color: theme.textSecondary, fontSize: 14 }}>{value}</Text> : null}
-      <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+      <PixelIcon name="chevron-right" size={18} color={theme.textSecondary} />
     </SmoothPressable>
   );
 }

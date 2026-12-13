@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import type { Theme } from '@/theme';
+import { PixelIcon } from './PixelIcon';
 import { Popup } from './Popup';
 import { IconButton } from './Button';
 import { SmoothPressable } from './SmoothPressable';
@@ -26,7 +26,7 @@ export function Dropdown<T extends string>({ label, value, options, onChange, th
       <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
       <SmoothPressable accessibilityLabel={`${label}: ${selected?.label ?? value}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(true)} style={[styles.field, { backgroundColor: theme.buttonSecondary }]}>
         <Text style={[styles.flex, { color: theme.text, fontSize: 16, fontWeight: '500' }]}>{selected?.label ?? value}</Text>
-        <Ionicons name="chevron-down" size={18} color={theme.textSecondary} accessible={false} />
+        <PixelIcon name="chevron-down" size={18} color={theme.textSecondary} accessible={false} />
       </SmoothPressable>
       <Popup visible={open} onClose={() => setOpen(false)} label={label} style={styles.sheet}>
             <View style={styles.heading}>
@@ -41,7 +41,7 @@ export function Dropdown<T extends string>({ label, value, options, onChange, th
                     <Text style={{ color: theme.text, fontSize: 16, fontWeight: checked ? '600' : '400' }}>{item.label}</Text>
                     {item.description && <Text style={{ color: theme.textSecondary, fontSize: 13, marginTop: 4 }}>{item.description}</Text>}
                   </View>
-                  {checked && <Ionicons name="checkmark" size={22} color={theme.tint} accessible={false} />}
+                  {checked && <PixelIcon name="check" size={22} color={theme.tint} accessible={false} />}
                 </SmoothPressable>
               );
             }} />

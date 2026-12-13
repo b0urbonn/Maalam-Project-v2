@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import React, {
   useCallback,
@@ -23,6 +22,7 @@ import { Banner } from '@/components/Banner';
 import { ChatInput } from '@/components/ChatInput';
 import { ContextRing } from '@/components/ContextRing';
 import { IconButton } from '@/components/Button';
+import { PixelIcon, type PixelIconName } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { MessageBubble } from '@/components/MessageBubble';
 import {
@@ -52,14 +52,14 @@ const DB_WRITE_THROTTLE_MS = 500;
 /** The app has a single chat; all messages belong to this conversation. */
 const id = 'main';
 
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
+type IconName = PixelIconName;
 
 /** Starter prompts shown on an empty scan. Edit these for your app. */
 export const SUGGESTIONS: { icon: IconName; label: string; prompt: string }[] = [
-  { icon: 'image-outline', label: 'Check an image', prompt: 'Is this image a deepfake or AI-generated? List the artifacts you see.' },
-  { icon: 'document-text-outline', label: 'Check a message', prompt: 'Check this content for harmful material: ' },
-  { icon: 'mic-outline', label: 'Check a voice clip', prompt: 'Analyze this recording: does the voice sound synthetic, and is the content harmful?' },
-  { icon: 'help-circle-outline', label: 'Spot the signs', prompt: 'What are the telltale signs of a deepfake image?' },
+  { icon: 'image', label: 'Check an image', prompt: 'Is this image a deepfake or AI-generated? List the artifacts you see.' },
+  { icon: 'file-text', label: 'Check a message', prompt: 'Check this content for harmful material: ' },
+  { icon: 'mic', label: 'Check a voice clip', prompt: 'Analyze this recording: does the voice sound synthetic, and is the content harmful?' },
+  { icon: 'help-circle', label: 'Spot the signs', prompt: 'What are the telltale signs of a deepfake image?' },
 ];
 
 export default function ChatScreen() {
@@ -393,7 +393,7 @@ export default function ChatScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={insets.top} style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <IconButton icon="chevron-back" label="Back to Home" onPress={() => router.navigate('/' as Href)} />
+        <IconButton icon="chevron-left" label="Back to Home" onPress={() => router.navigate('/' as Href)} />
         <View style={styles.flex}>
           <Text style={[styles.title, { color: theme.text }]}>Maalam</Text>
           <View style={styles.statusRow}>
@@ -404,8 +404,8 @@ export default function ChatScreen() {
           </View>
         </View>
         <ContextRing usage={context} theme={theme} />
-        <IconButton icon="trash-outline" label="Clear scans" onPress={clearChat} disabled={generating || messages.length === 0} />
-        <IconButton icon="settings-outline" label="Detector settings" onPress={openSettings} />
+        <IconButton icon="trash" label="Clear scans" onPress={clearChat} disabled={generating || messages.length === 0} />
+        <IconButton icon="settings" label="Detector settings" onPress={openSettings} />
       </View>
       {banner}
       {messages.length === 0 ? (
@@ -433,7 +433,7 @@ export default function ChatScreen() {
                   problem !== null && styles.chipDisabled,
                 ]}
               >
-                <Ionicons name={s.icon} size={18} color={theme.tint} />
+                <PixelIcon name={s.icon} size={18} color={theme.tint} />
                 <Text style={{ color: theme.text, fontSize: 14, fontWeight: '500' }}>
                   {s.label}
                 </Text>

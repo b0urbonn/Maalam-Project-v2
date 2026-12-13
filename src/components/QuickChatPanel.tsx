@@ -116,11 +116,11 @@ export function QuickChatPanel({ visible, onClose }: { visible: boolean; onClose
         </View>}
         <TextInput ref={inputRef} accessibilityLabel="Message or public URL" multiline maxLength={5000} editable={!busy} value={input} onChangeText={setInput} placeholder="Ask a question, paste text or https://…" placeholderTextColor={theme.textSecondary} style={[styles.input, { color: theme.text, borderColor: theme.border, backgroundColor: theme.inputBackground }]} />
         <View style={styles.actions}>
-          <Button label="Screenshot / image" icon="image-outline" variant="secondary" onPress={() => void attach('image')} disabled={busy} />
-          <Button label="Video" icon="videocam-outline" variant="secondary" onPress={() => void attach('video')} disabled={busy} />
-          <Button label="Audio" icon="mic-outline" variant="secondary" onPress={() => void attach('audio')} disabled={busy} />
-          <Button label="Capture screen" icon="scan-outline" variant="secondary" onPress={() => void attach('screen')} disabled={busy} />
-          <Button label="Paste link / text" icon="clipboard-outline" variant="secondary" onPress={() => void pasteLink()} disabled={busy} />
+          <Button label="Screenshot / image" icon="image" variant="secondary" onPress={() => void attach('image')} disabled={busy} />
+          <Button label="Video" icon="video" variant="secondary" onPress={() => void attach('video')} disabled={busy} />
+          <Button label="Audio" icon="mic" variant="secondary" onPress={() => void attach('audio')} disabled={busy} />
+          <Button label="Capture screen" icon="scan" variant="secondary" onPress={() => void attach('screen')} disabled={busy} />
+          <Button label="Paste link / text" icon="clipboard-paste" variant="secondary" onPress={() => void pasteLink()} disabled={busy} />
           <Button label="Send" icon="arrow-up" onPress={() => void send()} disabled={busy || (!input.trim() && !attachment)} />
         </View>
         <Text style={[styles.hint, { color: theme.textSecondary }]}>Public links may supply text, an image preview, or a downloadable clip. Private posts need a screenshot or file. {Platform.OS === 'android' ? 'Capture screen opens Android’s chooser, then takes one screenshot after 4 seconds and scans it. Attach a file and press Send to scan it.' : 'Capture screen opens the browser chooser and scans the selected screen. Attach a file and press Send to scan it.'}</Text>

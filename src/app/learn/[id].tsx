@@ -47,7 +47,7 @@ export default function LessonScreen() {
       {next && (
         <Button
           label={`Next lesson: ${next.title}`}
-          icon="arrow-forward-outline"
+          icon="arrow-right"
           onPress={() => router.push(`/learn/${next.id}` as Href)}
           style={{ marginTop: 12 }}
         />

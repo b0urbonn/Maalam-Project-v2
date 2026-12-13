@@ -1,7 +1,6 @@
 // Web/preview surface that mirrors the Android MaalamMonitorService overlay:
 // draggable pill indicator, floating utility bar, alert banner and detection
 // report popup over a fake app feed or live video call.
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -15,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { Button } from '@/components/Button';
+import { PixelIcon } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { useReduceMotion } from '@/components/AccessibilityPreferences';
 import { newId } from '@/db/client';
@@ -422,7 +422,7 @@ export default function MonitorPreviewScreen() {
           onPress={() => router.back()}
           style={[styles.backBtn, { backgroundColor: theme.card, borderColor: theme.border }]}
         >
-          <Ionicons name="chevron-back" size={18} color={theme.text} />
+          <PixelIcon name="chevron-left" size={18} color={theme.text} />
           <Text style={[styles.backBtnText, { color: theme.text }]}>Back to Scan</Text>
         </SmoothPressable>
         <Text style={[styles.topNavTitle, { color: theme.textSecondary }]}>
@@ -461,8 +461,8 @@ export default function MonitorPreviewScreen() {
                 <View style={styles.hudCornerTR} />
                 <View style={styles.hudCornerBL} />
                 <View style={styles.hudCornerBR} />
-                <Ionicons
-                  name={result ? 'warning' : 'person'}
+                <PixelIcon
+                  name={result ? 'alert-triangle' : 'user'}
                   size={76}
                   color={result ? ALERT_RED : '#555566'}
                 />
@@ -492,16 +492,16 @@ export default function MonitorPreviewScreen() {
             {/* In-Call Controls Strip */}
             <View style={styles.callControlsStrip}>
               <View style={styles.controlCircle}>
-                <Ionicons name="mic" size={20} color="#FFFFFF" />
+                <PixelIcon name="mic" size={20} color="#FFFFFF" />
               </View>
               <View style={styles.controlCircle}>
-                <Ionicons name="videocam" size={20} color="#FFFFFF" />
+                <PixelIcon name="video" size={20} color="#FFFFFF" />
               </View>
               <View style={styles.controlCircle}>
-                <Ionicons name="volume-high" size={20} color="#FFFFFF" />
+                <PixelIcon name="volume" size={20} color="#FFFFFF" />
               </View>
               <View style={[styles.controlCircle, styles.endCallCircle]}>
-                <Ionicons name="call" size={20} color="#FFFFFF" />
+                <PixelIcon name="phone" size={20} color="#FFFFFF" />
               </View>
             </View>
           </View>
@@ -510,7 +510,7 @@ export default function MonitorPreviewScreen() {
           DEMO_POSTS.map((post, i) => (
             <View key={i} style={styles.post}>
               <View style={styles.postImage}>
-                <Ionicons name="image-outline" size={40} color="#9A9AA3" />
+                <PixelIcon name="image" size={40} color="#9A9AA3" />
               </View>
               <Text style={styles.postCaption} numberOfLines={2}>
                 {post.caption}
@@ -528,7 +528,7 @@ export default function MonitorPreviewScreen() {
         {/* Alert banner */}
         {barVisible && (
           <SmoothPressable style={styles.alertBar} onPress={openPopup}>
-            <Ionicons name="warning" size={16} color="#FFFFFF" />
+            <PixelIcon name="alert-triangle" size={16} color="#FFFFFF" />
             <Text style={styles.alertTitle}>
               Potential {result?.verdict.replace('_', ' ')} detected · Tap to view
             </Text>
@@ -547,7 +547,7 @@ export default function MonitorPreviewScreen() {
             style={styles.pillTap}
           >
             <Animated.View style={{ opacity: scanning ? pulse : 1 }}>
-              <Ionicons name="shield-checkmark" size={16} color={stateColor} />
+              <PixelIcon name="shield" size={16} color={stateColor} />
             </Animated.View>
           </SmoothPressable>
           {result && (
@@ -590,13 +590,13 @@ export default function MonitorPreviewScreen() {
                   hitSlop={8}
                   style={styles.closeBtn}
                 >
-                  <Ionicons name="open-outline" size={19} color={theme.textSecondary} />
+                  <PixelIcon name="external-link" size={19} color={theme.textSecondary} />
                 </SmoothPressable>
               </View>
               <View style={styles.linkChain}>
                 <View style={[styles.appLogoBox, { backgroundColor: theme.buttonSecondary, borderColor: theme.border }]}>
-                  <Ionicons
-                    name={isVideoCall ? 'videocam' : 'musical-notes'}
+                  <PixelIcon
+                    name={isVideoCall ? 'video' : 'music'}
                     size={27}
                     color={theme.text}
                   />
@@ -610,7 +610,7 @@ export default function MonitorPreviewScreen() {
                       }),
                     }}
                   >
-                    <Ionicons name="link" size={15} color={theme.textSecondary} />
+                    <PixelIcon name="link" size={15} color={theme.textSecondary} />
                   </Animated.View>
                   <Animated.View
                     style={[
@@ -650,7 +650,7 @@ export default function MonitorPreviewScreen() {
                   hitSlop={8}
                   style={styles.closeBtn}
                 >
-                  <Ionicons name="close" size={22} color={theme.textSecondary} />
+                  <PixelIcon name="close" size={22} color={theme.textSecondary} />
                 </SmoothPressable>
               </View>
             </View>
@@ -666,7 +666,7 @@ export default function MonitorPreviewScreen() {
                 },
               ]}
             >
-              <Ionicons name="sparkles" size={16} color={stateColor} />
+              <PixelIcon name="sparkles" size={16} color={stateColor} />
               <Text style={[styles.motionBannerText, { color: stateColor }]} numberOfLines={1}>
                 {scanning
                   ? 'Analyzing stream in real-time…'
@@ -736,7 +736,7 @@ export default function MonitorPreviewScreen() {
             {result && liveMode && (
               <View style={[styles.verdictMini, { backgroundColor: alpha(theme.danger, 0.08), borderColor: alpha(theme.danger, 0.35) }]}>
                 <View style={styles.verdictMiniTop}>
-                  <Ionicons name="warning" size={16} color={theme.danger} />
+                  <PixelIcon name="alert-triangle" size={16} color={theme.danger} />
                   <Text style={[styles.verdictMiniLabel, { color: theme.danger }]} numberOfLines={1}>
                     {result.verdict.replace('_', ' ').toUpperCase()} · {result.confidence}%
                   </Text>
@@ -776,7 +776,7 @@ export default function MonitorPreviewScreen() {
             >
               {liveMode ? (
                 <View style={[styles.modeHint, { backgroundColor: theme.inputBackground, borderColor: theme.border }]}>
-                  <Ionicons name="scan" size={17} color={stateColor} />
+                  <PixelIcon name="scan" size={17} color={stateColor} />
                   <Text style={[styles.modeHintText, { color: theme.textSecondary }]}>
                     Live Mode is auto-scanning this screen. Switch to Manual Mode to inspect on demand.
                   </Text>
@@ -786,10 +786,10 @@ export default function MonitorPreviewScreen() {
                   {/* Staged Screenshot Preview Chip */}
                   {stagedScreenshot && (
                     <View style={[styles.screenshotChip, { backgroundColor: alpha(theme.tint, 0.12), borderColor: alpha(theme.tint, 0.35) }]}>
-                      <Ionicons name="image" size={16} color={theme.tint} />
+                      <PixelIcon name="image" size={16} color={theme.tint} />
                       <Text style={[styles.screenshotChipText, { color: theme.tint }]} numberOfLines={1}>Screenshot attached · ready to verify</Text>
                       <SmoothPressable onPress={() => setStagedScreenshot(null)} hitSlop={6}>
-                        <Ionicons name="close-circle" size={16} color={theme.textSecondary} />
+                        <PixelIcon name="x-circle" size={16} color={theme.textSecondary} />
                       </SmoothPressable>
                     </View>
                   )}
@@ -817,7 +817,7 @@ export default function MonitorPreviewScreen() {
                         >
                           {m.image && (
                             <View style={styles.chatImage}>
-                              <Ionicons name="image" size={22} color="rgba(255,255,255,0.9)" />
+                              <PixelIcon name="image" size={22} color="rgba(255,255,255,0.9)" />
                             </View>
                           )}
                           <Text
@@ -844,7 +844,7 @@ export default function MonitorPreviewScreen() {
                           ]}
                         >
                           <View style={styles.verdictMiniTop}>
-                            <Ionicons name="warning" size={16} color={theme.danger} />
+                            <PixelIcon name="alert-triangle" size={16} color={theme.danger} />
                             <Text
                               style={[styles.verdictMiniLabel, { color: theme.danger }]}
                               numberOfLines={1}
@@ -896,15 +896,15 @@ export default function MonitorPreviewScreen() {
                         onPress={attachScreenshot}
                         accessibilityLabel="Attach a screenshot or image"
                       >
-                        <Ionicons name="image" size={16} color="#FFFFFF" />
+                        <PixelIcon name="image" size={16} color="#FFFFFF" />
                         <Text style={styles.chipTextAccent}>Attach</Text>
                       </SmoothPressable>
                       <SmoothPressable style={[styles.chip, { backgroundColor: theme.buttonSecondary }]} onPress={detectLink} accessibilityLabel="Detect link on this screen">
-                        <Ionicons name="link" size={16} color={theme.text} />
+                        <PixelIcon name="link" size={16} color={theme.text} />
                         <Text style={[styles.chipText, { color: theme.text }]}>Detect link</Text>
                       </SmoothPressable>
                       <SmoothPressable style={[styles.chip, { backgroundColor: theme.buttonSecondary }]} onPress={pasteLink} accessibilityLabel="Paste from clipboard">
-                        <Ionicons name="clipboard-outline" size={16} color={theme.text} />
+                        <PixelIcon name="clipboard-paste" size={16} color={theme.text} />
                         <Text style={[styles.chipText, { color: theme.text }]}>Paste link</Text>
                       </SmoothPressable>
                     </Animated.View>
@@ -919,7 +919,7 @@ export default function MonitorPreviewScreen() {
                       style={[styles.plusBtn, { backgroundColor: theme.buttonSecondary }]}
                     >
                       <Animated.View style={{ transform: [{ rotate: plusRotate }] }}>
-                        <Ionicons name="add" size={18} color={theme.text} />
+                        <PixelIcon name="plus" size={18} color={theme.text} />
                       </Animated.View>
                     </SmoothPressable>
                     <TextInput
@@ -939,7 +939,7 @@ export default function MonitorPreviewScreen() {
                       disabled={toolBusy || (!toolInput.trim() && !stagedScreenshot)}
                       style={[styles.toolsSend, { backgroundColor: theme.buttonPrimary }, (!toolInput.trim() && !stagedScreenshot || toolBusy) && { opacity: 0.5 }]}
                     >
-                      <Ionicons name="arrow-up" size={17} color="#FFFFFF" />
+                      <PixelIcon name="arrow-up" size={17} color="#FFFFFF" />
                     </SmoothPressable>
                   </View>
                 </View>
@@ -959,7 +959,7 @@ export default function MonitorPreviewScreen() {
             />
             <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
               <View style={styles.badgeRow}>
-                <Ionicons name="warning" size={20} color={theme.danger} />
+                <PixelIcon name="alert-triangle" size={20} color={theme.danger} />
                 <View style={styles.verdictBadge}>
                   <Text style={styles.verdictBadgeText}>
                     {result.verdict.replace('_', ' ').toUpperCase()}

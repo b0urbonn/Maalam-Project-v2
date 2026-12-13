@@ -1,6 +1,5 @@
 // Searchable multi-select list of installed launcher apps, like a game
 // launcher's picker. Selection is a list of {packageName, label}.
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -11,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { PixelIcon } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { getInstalledApps, type InstalledApp } from '@/monitor/native';
 import type { MonitoredApp } from '@/settings/storage';
@@ -64,7 +64,7 @@ export function AppPicker({
           { backgroundColor: theme.inputBackground, borderColor: theme.border },
         ]}
       >
-        <Ionicons name="search" size={18} color={theme.textSecondary} />
+        <PixelIcon name="search" size={18} color={theme.textSecondary} />
         <TextInput
           accessibilityLabel="Search apps"
           value={query}
@@ -102,8 +102,8 @@ export function AppPicker({
                   {item.packageName}
                 </Text>
               </View>
-              <Ionicons
-                name={checked ? 'checkbox' : 'square-outline'}
+              <PixelIcon
+                name={checked ? 'check-square' : 'square-empty'}
                 size={22}
                 color={checked ? theme.tint : theme.textSecondary}
               />

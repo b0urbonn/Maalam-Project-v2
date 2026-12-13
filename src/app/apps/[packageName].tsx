@@ -1,9 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { DetectionRow } from '@/components/DetectionRow';
+import { PixelIcon } from '@/components/PixelIcon';
 import { listDetectionsForApp, type Detection } from '@/db/detections';
 import { appIconUri, launchApp } from '@/monitor/native';
 import { useSettings } from '@/settings/SettingsContext';
@@ -44,7 +44,7 @@ export default function AppDetailScreen() {
             </Text>
             <Button
               label={`Open ${label}`}
-              icon="open-outline"
+              icon="external-link"
               onPress={() => void launchApp(pkg)}
               style={{ marginTop: 10 }}
             />
@@ -53,7 +53,7 @@ export default function AppDetailScreen() {
         renderItem={({ item }) => <DetectionRow detection={item} />}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Ionicons name="shield-checkmark-outline" size={48} color={theme.success} />
+            <PixelIcon name="shield" size={48} color={theme.success} />
             <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>
               No alerts for {label} yet.
             </Text>

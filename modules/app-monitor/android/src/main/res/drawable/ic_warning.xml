@@ -1,3 +1,4 @@
+<!-- Pixelicons tonal: alert-triangle -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -5,5 +6,23 @@
     android:viewportHeight="24">
   <path
       android:fillColor="#FFFFFF"
-      android:pathData="M1,21h22L12,2 1,21zM13,18h-2v-2h2v2zM13,14h-2v-4h2v4z"/>
+      android:fillAlpha="0.34"
+      android:fillType="evenOdd"
+      android:pathData="M10.4,4.4L3,17.4A1.8,1.8 0 0,0 4.6,20H19.4A1.8,1.8 0 0,0 21,17.4L13.6,4.4A1.8,1.8 0 0,0 10.4,4.4Z" />
+  <path
+      android:pathData="M10.4,4.4L3,17.4A1.8,1.8 0 0,0 4.6,20H19.4A1.8,1.8 0 0,0 21,17.4L13.6,4.4A1.8,1.8 0 0,0 10.4,4.4Z"
+      android:strokeColor="#FFFFFF"
+      android:strokeAlpha="0.22"
+      android:strokeWidth="0.9"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M12,9.4V13.6"
+      android:strokeColor="#FFFFFF"
+      android:strokeWidth="1.9"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:fillColor="#FFFFFF"
+      android:pathData="M12,15.85A1.05,1.05 0 1,0 12,17.95A1.05,1.05 0 1,0 12,15.85Z" />
 </vector>

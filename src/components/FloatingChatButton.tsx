@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import React, { useCallback, useEffect } from 'react';
 import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
@@ -14,6 +13,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { TAB_BAR_GAP, TAB_BAR_HEIGHT } from '@/components/FloatingTabBar';
+import { PixelIcon } from '@/components/PixelIcon';
 import { SPRING, SPRING_BOUNCY } from '@/motion';
 import { useTheme } from '@/theme';
 
@@ -118,7 +118,7 @@ export function FloatingChatButton() {
           style,
         ]}
       >
-        <Ionicons name="chatbubble-ellipses" size={26} color="#FFFFFF" />
+        <PixelIcon name="message" size={26} color="#FFFFFF" />
       </Animated.View>
     </GestureDetector>
   );

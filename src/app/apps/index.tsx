@@ -1,8 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
+import { PixelIcon, type PixelIconName } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { detectionStatsByApp, type AppDetectionStats } from '@/db/detections';
 import { useDetectorStatus } from '@/hooks/useAiStatus';
@@ -16,7 +16,7 @@ import { useSettings } from '@/settings/SettingsContext';
 import { relativeTime } from '@/utils/time';
 import { useTheme } from '@/theme';
 
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
+type IconName = PixelIconName;
 type ProtectionState = 'protected' | 'paused' | 'setup';
 
 /** Protection controls, protected-apps launcher, and per-app alert history. */
@@ -59,22 +59,22 @@ export default function ProtectedAppsScreen() {
     : state === 'paused' ? theme.textSecondary
     : settings.theme === 'dark' ? theme.warning : '#D97706';
   const protectionIcon: IconName =
-    state === 'protected' ? 'shield-checkmark'
-    : state === 'paused' ? 'shield-outline'
-    : 'shield-half-outline';
+    state === 'protected' ? 'shield'
+    : state === 'paused' ? 'shield-minus'
+    : 'shield-half';
   const protectionLabel = state === 'protected' ? 'Protected' : state === 'paused' ? 'Paused' : !serviceOn ? 'Enable accessibility' : !connected ? 'Reconnect service' : appCount === 0 ? 'Choose apps' : 'Set up AI';
   const action: { label: string; icon: IconName; primary: boolean; onPress: () => void } =
     !serviceOn
-      ? { label: 'Turn on protection', icon: 'shield-checkmark-outline', primary: true, onPress: openAccessibilitySettings }
+      ? { label: 'Turn on protection', icon: 'shield', primary: true, onPress: openAccessibilitySettings }
       : !connected
-        ? { label: 'Reconnect in Accessibility settings', icon: 'refresh-outline', primary: true, onPress: openAccessibilitySettings }
+        ? { label: 'Reconnect in Accessibility settings', icon: 'refresh', primary: true, onPress: openAccessibilitySettings }
       : appCount === 0
-        ? { label: 'Choose apps', icon: 'apps-outline', primary: true, onPress: () => router.push('/protected-apps' as Href) }
+        ? { label: 'Choose apps', icon: 'layout-grid', primary: true, onPress: () => router.push('/protected-apps' as Href) }
         : problem
-          ? { label: 'Set up AI', icon: 'sparkles-outline', primary: true, onPress: () => router.push('/chat-settings' as Href) }
+          ? { label: 'Set up AI', icon: 'sparkles', primary: true, onPress: () => router.push('/chat-settings' as Href) }
           : state === 'paused'
-            ? { label: 'Resume protection', icon: 'play-outline', primary: true, onPress: () => void update('monitoringEnabled', true) }
-            : { label: 'Pause protection', icon: 'pause-outline', primary: false, onPress: () => void update('monitoringEnabled', false) };
+            ? { label: 'Resume protection', icon: 'play', primary: true, onPress: () => void update('monitoringEnabled', true) }
+            : { label: 'Pause protection', icon: 'pause', primary: false, onPress: () => void update('monitoringEnabled', false) };
 
   return (
     <ScrollView
@@ -88,7 +88,7 @@ export default function ProtectedAppsScreen() {
       <View style={[styles.protectionCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
         <View style={styles.protectionSummary}>
           <View style={[styles.protectionIcon, { backgroundColor: protectionColor }]}>
-            <Ionicons name={protectionIcon} size={20} color="#FFFFFF" />
+            <PixelIcon name={protectionIcon} size={20} color="#FFFFFF" />
           </View>
           <View style={styles.flex}>
             <Text style={[styles.protectionTitle, { color: theme.text }]}>{protectionLabel}</Text>
@@ -105,13 +105,13 @@ export default function ProtectedAppsScreen() {
 
       {apps.length === 0 ? (
         <View style={styles.empty}>
-          <Ionicons name="apps-outline" size={48} color={theme.textSecondary} />
+          <PixelIcon name="layout-grid" size={48} color={theme.textSecondary} />
           <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>
             No apps protected yet.
           </Text>
           <Button
             label="Choose apps"
-            icon="apps-outline"
+            icon="layout-grid"
             onPress={() => router.push('/protected-apps' as Href)}
           />
         </View>
@@ -147,7 +147,7 @@ export default function ProtectedAppsScreen() {
           </View>
           <Button
             label="Edit apps"
-            icon="create-outline"
+            icon="edit"
             onPress={() => router.push('/protected-apps' as Href)}
             style={{ marginTop: 8 }}
           />
@@ -174,7 +174,7 @@ export default function ProtectedAppsScreen() {
                       : 'No alerts'}
                   </Text>
                 </View>
-                <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+                <PixelIcon name="chevron-right" size={18} color={theme.textSecondary} />
               </SmoothPressable>
             );
           })}

@@ -1,10 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, type PressableProps } from 'react-native';
 import { useTheme } from '@/theme';
+import { PixelIcon, type PixelIconName } from './PixelIcon';
 import { SmoothPressable } from './SmoothPressable';
 
-type Icon = React.ComponentProps<typeof Ionicons>['name'];
+type Icon = PixelIconName;
 type Variant = 'primary' | 'secondary' | 'destructive' | 'destructiveSecondary';
 
 export function Button({
@@ -39,7 +39,7 @@ export function Button({
         typeof style === 'function' ? style(state) : style,
       ]}
     >
-      {loading ? <ActivityIndicator color={foreground} /> : icon ? <Ionicons name={icon} size={20} color={foreground} accessible={false} /> : null}
+      {loading ? <ActivityIndicator color={foreground} /> : icon ? <PixelIcon name={icon} size={20} color={foreground} accessible={false} /> : null}
       <Text style={[styles.label, { color: foreground }]}>{label}</Text>
     </SmoothPressable>
   );
@@ -64,7 +64,7 @@ export function IconButton({ icon, label, variant = 'secondary', loading = false
       hitSlop={4}
       style={(state) => [styles.iconButton, { backgroundColor: background, opacity: props.disabled ? 0.5 : state.pressed ? 0.85 : 1 }, typeof style === 'function' ? style(state) : style]}
     >
-      {loading ? <ActivityIndicator color={foreground} /> : <Ionicons name={icon} size={22} color={foreground} accessible={false} />}
+      {loading ? <ActivityIndicator color={foreground} /> : <PixelIcon name={icon} size={22} color={foreground} accessible={false} />}
     </SmoothPressable>
   );
 }

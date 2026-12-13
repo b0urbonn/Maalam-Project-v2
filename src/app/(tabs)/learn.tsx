@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, type Href } from 'expo-router';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PixelIcon } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { LESSONS } from '@/learn/lessons';
 import { useTheme } from '@/theme';
@@ -29,7 +29,7 @@ export default function LearnScreen() {
           style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}
         >
           <View style={[styles.iconWrap, { backgroundColor: theme.buttonSecondary }]}>
-            <Ionicons name={lesson.icon} size={24} color={theme.tint} />
+            <PixelIcon name={lesson.icon} size={24} color={theme.tint} />
           </View>
           <View style={styles.flex}>
             <Text style={[styles.cardTitle, { color: theme.text }]}>{lesson.title}</Text>
@@ -40,7 +40,7 @@ export default function LearnScreen() {
               {lesson.readMinutes} min read
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+          <PixelIcon name="chevron-right" size={18} color={theme.textSecondary} />
         </SmoothPressable>
       ))}
     </ScrollView>

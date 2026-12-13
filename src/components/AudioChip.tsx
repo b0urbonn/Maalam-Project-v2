@@ -1,8 +1,8 @@
 // Inline play/pause chip for a voice-message attachment inside a bubble.
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { PixelIcon } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { useTheme } from '../theme';
 
@@ -41,7 +41,7 @@ export function AudioChip({ uri, isUser }: { uri: string; isUser: boolean }) {
         hitSlop={10}
         style={[styles.button, { backgroundColor: isUser ? '#004A99' : theme.buttonPrimary }]}
       >
-        <Ionicons
+        <PixelIcon
           name={status.playing ? 'pause' : 'play'}
           size={14}
           color="#FFFFFF"

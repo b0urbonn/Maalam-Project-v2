@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Asset } from 'expo-asset';
 import React, { useEffect, useState } from 'react';
 import {
@@ -15,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppPicker } from '@/components/AppPicker';
 import { Button } from '@/components/Button';
+import { PixelIcon } from '@/components/PixelIcon';
 import { AVATAR_OPTIONS, ProfileAvatar } from '@/components/ProfileAvatar';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { ONBOARDING_IMAGES } from '@/generated/onboardingImages';
@@ -137,7 +137,7 @@ export default function OnboardingScreen() {
                     { backgroundColor: theme.buttonPrimary, borderColor: theme.background },
                   ]}
                 >
-                  <Ionicons name="shuffle" size={14} color="#FFFFFF" />
+                  <PixelIcon name="shuffle" size={14} color="#FFFFFF" />
                 </View>
               </SmoothPressable>
               <Text style={[styles.title, { color: theme.text }]}>
@@ -178,8 +178,8 @@ export default function OnboardingScreen() {
             </>
           ) : isProtectionStep ? (
             <>
-              <Ionicons
-                name={serviceOn ? 'shield-checkmark' : 'shield-half-outline'}
+              <PixelIcon
+                name={serviceOn ? 'shield' : 'shield-half'}
                 size={88}
                 color={serviceOn ? theme.success : theme.tint}
               />
@@ -194,7 +194,7 @@ export default function OnboardingScreen() {
               </Text>
               <Button
                 label={serviceOn ? connected ? 'Accessibility is on' : 'Accessibility enabled · reconnect' : 'Open Accessibility settings'}
-                icon={serviceOn ? 'checkmark-circle-outline' : 'settings-outline'}
+                icon={serviceOn ? 'check-circle' : 'settings'}
                 disabled={serviceOn && connected}
                 onPress={openAccessibilitySettings}
               />

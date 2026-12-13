@@ -1,8 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { DetectionRow } from '@/components/DetectionRow';
+import { PixelIcon } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { listDetectionsSince, type Detection } from '@/db/detections';
 import { useSettings } from '@/settings/SettingsContext';
@@ -48,7 +48,7 @@ export default function AlertsScreen() {
         }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Ionicons name="checkmark-circle-outline" size={48} color={theme.success} />
+            <PixelIcon name="check-circle" size={48} color={theme.success} />
             <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>
               You are all caught up.
             </Text>

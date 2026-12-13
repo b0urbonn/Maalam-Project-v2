@@ -1,8 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useReduceMotion } from '@/components/AccessibilityPreferences';
+import { PixelIcon } from '@/components/PixelIcon';
 import { useTheme } from '@/theme';
 
 const SIZE = 56;
@@ -67,6 +67,6 @@ export function FloatingChatButton() {
         transform: dragging ? 'scale(1.06)' : 'scale(1)',
         transition: reduceMotion ? 'none' : 'transform 120ms ease',
       }}
-    ><Ionicons name="chatbubble-ellipses" size={26} color="#FFFFFF" /></button>
+    ><PixelIcon name="message" size={26} color="#FFFFFF" /></button>
   );
 }

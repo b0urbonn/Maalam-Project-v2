@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -16,6 +15,7 @@ import { ActivityChart } from '@/components/ActivityChart';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
 import { IconButton } from '@/components/Button';
 import { MascotImage } from '@/components/MascotImage';
+import { PixelIcon } from '@/components/PixelIcon';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { StreakDetailsModal } from '@/components/StreakDetailsModal';
@@ -287,8 +287,8 @@ export default function HomeScreen() {
               { backgroundColor: theme.card, opacity: pressed ? 0.85 : 1 },
             ]}
           >
-            <Ionicons
-              name={streakInfo.streak > 0 ? 'flame' : 'flame-outline'}
+            <PixelIcon
+              name="flame"
               size={15}
               color={streakInfo.streak > 0 ? '#FF6B00' : theme.textSecondary}
             />
@@ -306,7 +306,7 @@ export default function HomeScreen() {
           <View style={styles.headerRightActions}>
             <View>
               <IconButton
-                icon="notifications-outline"
+                icon="bell"
                 label={unread > 0 ? `Alerts, ${unread} new` : 'Alerts'}
                 variant="ghost"
                 onPress={() => router.push('/alerts' as Href)}
@@ -317,7 +317,7 @@ export default function HomeScreen() {
                 </Animated.View>
               )}
             </View>
-            <IconButton icon="settings-outline" label="Settings" variant="ghost" onPress={() => router.push('/settings' as Href)} />
+            <IconButton icon="settings" label="Settings" variant="ghost" onPress={() => router.push('/settings' as Href)} />
             <SmoothPressable
               accessibilityRole="button"
               accessibilityLabel={name ? `Profile, ${name}` : 'Profile'}
@@ -429,7 +429,7 @@ export default function HomeScreen() {
               ]}
             >
               <View style={[styles.statIcon, { backgroundColor: theme.buttonSecondary }]}>
-                <Ionicons name="shield-checkmark-outline" size={22} color={theme.tint} />
+                <PixelIcon name="shield" size={22} color={theme.tint} />
               </View>
               <AnimatedNumber value={appCount} style={[styles.statValue, { color: theme.text }]} />
               <Text style={[styles.statLabel, { color: theme.textSecondary }]}>monitored apps</Text>
@@ -444,7 +444,7 @@ export default function HomeScreen() {
               ]}
             >
               <View style={[styles.statIcon, { backgroundColor: theme.buttonSecondary }]}>
-                <Ionicons name="notifications-outline" size={20} color={theme.tint} />
+                <PixelIcon name="bell" size={20} color={theme.tint} />
               </View>
               <AnimatedNumber value={unread} style={[styles.statValue, { color: theme.text }]} />
               <Text style={[styles.statLabel, { color: theme.textSecondary }]}>new alerts</Text>
@@ -465,7 +465,7 @@ export default function HomeScreen() {
               ]}
             >
               <View style={[styles.actionIcon, { backgroundColor: theme.buttonSecondary }]}>
-                <Ionicons name="scan-outline" size={22} color={theme.tint} />
+                <PixelIcon name="scan" size={22} color={theme.tint} />
               </View>
               <Text style={[styles.actionTitle, { color: theme.text }]}>Check content</Text>
               <Text style={[styles.actionHint, { color: theme.textSecondary }]}>Scan a photo or message</Text>
@@ -480,7 +480,7 @@ export default function HomeScreen() {
               ]}
             >
               <View style={[styles.actionIcon, { backgroundColor: theme.buttonSecondary }]}>
-                <Ionicons name="chatbubble-ellipses-outline" size={22} color={theme.tint} />
+                <PixelIcon name="message" size={22} color={theme.tint} />
               </View>
               <Text style={[styles.actionTitle, { color: theme.text }]}>Ask Maalam</Text>
               <Text style={[styles.actionHint, { color: theme.textSecondary }]}>Get help with a concern</Text>
@@ -500,7 +500,7 @@ export default function HomeScreen() {
             ]}
           >
             <View style={[styles.tipIcon, { backgroundColor: theme.buttonSecondary }]}>
-              <Ionicons name={featuredLesson.icon} size={22} color={theme.tint} />
+              <PixelIcon name={featuredLesson.icon} size={22} color={theme.tint} />
             </View>
             <View style={styles.tipCopy}>
               <Text style={[styles.actionTitle, { color: theme.text }]}>{featuredLesson.title}</Text>
@@ -509,7 +509,7 @@ export default function HomeScreen() {
               </Text>
               <Text style={[styles.tipLink, { color: theme.tint }]}>{featuredLesson.readMinutes} min read · Read tip</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+            <PixelIcon name="chevron-right" size={18} color={theme.textSecondary} />
           </SmoothPressable>
         </Animated.View>
 

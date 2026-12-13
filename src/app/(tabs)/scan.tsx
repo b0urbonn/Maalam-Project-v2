@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -26,6 +25,7 @@ import {
   LiveScanPickerModal,
   type SelectedLiveTarget,
 } from '@/components/LiveScanPickerModal';
+import { PixelIcon, type PixelIconName } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { analyzeContent, type ScanInput } from '@/detection/analyze';
 import { newId } from '@/db/client';
@@ -46,7 +46,7 @@ import { showMessage } from '@/utils/confirm';
 import { useTheme } from '@/theme';
 import { typography } from '@/typography';
 
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
+type IconName = PixelIconName;
 type Kind = ScanInput['kind'];
 type ScanTab = 'live' | Kind;
 
@@ -58,12 +58,12 @@ interface StagedItem {
   size?: number;
 }
 
-const TABS: { kind: ScanTab; icon: IconName; activeIcon: IconName; label: string; badgeLabel: string }[] = [
-  { kind: 'live', icon: 'radio-outline', activeIcon: 'radio', label: 'Live', badgeLabel: 'Live Call' },
-  { kind: 'image', icon: 'image-outline', activeIcon: 'image', label: 'Image', badgeLabel: 'Photo' },
-  { kind: 'video', icon: 'videocam-outline', activeIcon: 'videocam', label: 'Video', badgeLabel: 'Video' },
-  { kind: 'audio', icon: 'mic-outline', activeIcon: 'mic', label: 'Audio', badgeLabel: 'Voice' },
-  { kind: 'text', icon: 'document-text-outline', activeIcon: 'document-text', label: 'Text', badgeLabel: 'Message' },
+const TABS: { kind: ScanTab; icon: IconName; label: string; badgeLabel: string }[] = [
+  { kind: 'live', icon: 'broadcast', label: 'Live', badgeLabel: 'Live Call' },
+  { kind: 'image', icon: 'image', label: 'Image', badgeLabel: 'Photo' },
+  { kind: 'video', icon: 'video', label: 'Video', badgeLabel: 'Video' },
+  { kind: 'audio', icon: 'mic', label: 'Audio', badgeLabel: 'Voice' },
+  { kind: 'text', icon: 'file-text', label: 'Text', badgeLabel: 'Message' },
 ];
 
 function formatSize(bytes?: number): string {
@@ -351,8 +351,8 @@ export default function ScanScreen() {
               },
             ]}
           >
-            <Ionicons
-              name="shield-checkmark"
+            <PixelIcon
+              name="shield"
               size={13}
               color={theme.success}
             />
@@ -377,7 +377,7 @@ export default function ScanScreen() {
           entering={fadeIn()}
           style={[styles.warnCard, { backgroundColor: theme.card, borderColor: theme.warning }]}
         >
-          <Ionicons name="alert-circle-outline" size={22} color={theme.warning} />
+          <PixelIcon name="alert-circle" size={22} color={theme.warning} />
           <Text style={[styles.flex, { color: theme.text, fontSize: 13, lineHeight: 18 }]}>
             {problem}
           </Text>
@@ -427,8 +427,8 @@ export default function ScanScreen() {
                 onPress={() => setSelected(tab.kind)}
                 style={styles.segment}
               >
-                <Ionicons
-                  name={active ? tab.activeIcon : tab.icon}
+                <PixelIcon
+                  name={tab.icon}
                   size={15}
                   color={
                     tab.kind === 'live' && active
@@ -473,7 +473,7 @@ export default function ScanScreen() {
           <View style={[styles.card, styles.liveCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <View style={styles.liveIntroRow}>
               <View style={[styles.liveIconTile, { backgroundColor: theme.buttonSecondary }]}>
-                <Ionicons name="scan-outline" size={22} color={theme.tint} />
+                <PixelIcon name="scan" size={22} color={theme.tint} />
               </View>
               <View style={styles.flex}>
                 <Text style={[styles.liveTitle, { color: theme.text }]}>Live scan</Text>
@@ -494,8 +494,8 @@ export default function ScanScreen() {
                 <Image source={{ uri: selectedLiveTarget.iconUri }} style={styles.liveSourceIcon} />
               ) : (
                 <View style={[styles.liveSourceIcon, styles.liveSourceFallback, { backgroundColor: theme.buttonSecondary }]}>
-                  <Ionicons
-                    name={selectedLiveScreen ? 'phone-portrait-outline' : selectedLiveTarget ? 'apps-outline' : 'add'}
+                  <PixelIcon
+                    name={selectedLiveScreen ? 'smartphone' : selectedLiveTarget ? 'layout-grid' : 'plus'}
                     size={20}
                     color={theme.tint}
                   />
@@ -515,7 +515,7 @@ export default function ScanScreen() {
                     : 'Select an app or share an app window or display'}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+              <PixelIcon name="chevron-right" size={18} color={theme.textSecondary} />
             </SmoothPressable>
 
             <View style={styles.liveStatusRow}>
@@ -555,7 +555,7 @@ export default function ScanScreen() {
                 ]}
               >
                 <View style={[styles.iconCircle, { backgroundColor: theme.buttonSecondary }]}>
-                  <Ionicons name="images-outline" size={34} color={theme.tint} />
+                  <PixelIcon name="gallery" size={34} color={theme.tint} />
                 </View>
                 <Text style={[styles.cardTitle, { color: theme.text }]}>
                   Select a photo to inspect
@@ -564,7 +564,7 @@ export default function ScanScreen() {
                   Checks faces and photos for manipulation, AI smoothing, distorted features, and synthetic artifacts.
                 </Text>
                 <View style={[styles.cardCTA, { backgroundColor: theme.buttonPrimary, opacity: busy ? 0.5 : 1 }]}>
-                  <Ionicons name="images-outline" size={20} color="#FFFFFF" accessible={false} />
+                  <PixelIcon name="gallery" size={20} color="#FFFFFF" accessible={false} />
                   <Text style={styles.cardCTALabel}>Choose from Photos</Text>
                 </View>
               </SmoothPressable>
@@ -584,7 +584,7 @@ export default function ScanScreen() {
                       disabled={busy}
                       style={styles.glassButton}
                     >
-                      <Ionicons name="swap-horizontal" size={14} color="#FFFFFF" />
+                      <PixelIcon name="arrow-left-right" size={14} color="#FFFFFF" />
                       <Text style={styles.glassButtonText}>Replace</Text>
                     </SmoothPressable>
                     <SmoothPressable
@@ -594,7 +594,7 @@ export default function ScanScreen() {
                       disabled={busy}
                       style={[styles.glassButton, styles.glassButtonDanger]}
                     >
-                      <Ionicons name="trash-outline" size={14} color="#FFFFFF" />
+                      <PixelIcon name="trash" size={14} color="#FFFFFF" />
                       <Text style={styles.glassButtonText}>Remove</Text>
                     </SmoothPressable>
                   </View>
@@ -605,7 +605,7 @@ export default function ScanScreen() {
                       {currentStaged.name ?? 'Selected photo'}
                     </Text>
                     <View style={styles.statusRow}>
-                      <Ionicons name="checkmark-circle" size={14} color={theme.success} />
+                      <PixelIcon name="check-circle" size={14} color={theme.success} />
                       <Text style={[styles.statusText, { color: theme.success }]}>
                         Photo ready for analysis
                       </Text>
@@ -637,7 +637,7 @@ export default function ScanScreen() {
                 ]}
               >
                 <View style={[styles.iconCircle, { backgroundColor: theme.buttonSecondary }]}>
-                  <Ionicons name="videocam-outline" size={34} color={theme.tint} />
+                  <PixelIcon name="video" size={34} color={theme.tint} />
                 </View>
                 <Text style={[styles.cardTitle, { color: theme.text }]}>
                   Select a video clip
@@ -646,7 +646,7 @@ export default function ScanScreen() {
                   ScrollShield inspects MP4, MOV, or WebM clips offline for AI generation, face deepfakes, and spoken or caption scams.
                 </Text>
                 <View style={[styles.cardCTA, { backgroundColor: theme.buttonPrimary, opacity: busy ? 0.5 : 1 }]}>
-                  <Ionicons name="videocam-outline" size={20} color="#FFFFFF" accessible={false} />
+                  <PixelIcon name="video" size={20} color="#FFFFFF" accessible={false} />
                   <Text style={styles.cardCTALabel}>Choose Video</Text>
                 </View>
               </SmoothPressable>
@@ -654,7 +654,7 @@ export default function ScanScreen() {
               <View style={[styles.card, styles.stagedCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
                 <View style={styles.fileRow}>
                   <View style={[styles.fileSquareIcon, { backgroundColor: theme.buttonSecondary }]}>
-                    <Ionicons name="videocam" size={28} color={theme.tint} />
+                    <PixelIcon name="video" size={28} color={theme.tint} />
                   </View>
                   <View style={styles.flex}>
                     <Text style={[styles.fileName, { color: theme.text }]} numberOfLines={1}>
@@ -668,7 +668,7 @@ export default function ScanScreen() {
                 <View style={styles.actionButtonGroup}>
                   <Button
                     label="Replace"
-                    icon="swap-horizontal"
+                    icon="arrow-left-right"
                     variant="secondary"
                     disabled={busy}
                     onPress={() => void pick('video')}
@@ -676,7 +676,7 @@ export default function ScanScreen() {
                   />
                   <Button
                     label="Remove"
-                    icon="trash-outline"
+                    icon="trash"
                     variant="destructiveSecondary"
                     disabled={busy}
                     onPress={() => removeStaged('video')}
@@ -723,7 +723,7 @@ export default function ScanScreen() {
                         },
                       ]}
                     >
-                      {!recorder.recording && <Ionicons name="mic" size={26} color="#FFFFFF" />}
+                      {!recorder.recording && <PixelIcon name="mic" size={26} color="#FFFFFF" />}
                     </View>
                   </SmoothPressable>
                   <Text
@@ -752,7 +752,7 @@ export default function ScanScreen() {
 
                     <Button
                       label="Choose Audio File"
-                      icon="folder-open-outline"
+                      icon="folder-open"
                       variant="secondary"
                       disabled={busy}
                       onPress={() => void pick('audio')}
@@ -781,7 +781,7 @@ export default function ScanScreen() {
                 <View style={styles.actionButtonGroup}>
                   <Button
                     label="Re-record"
-                    icon="mic-outline"
+                    icon="mic"
                     variant="secondary"
                     disabled={busy}
                     onPress={() => void record()}
@@ -789,7 +789,7 @@ export default function ScanScreen() {
                   />
                   <Button
                     label="Remove"
-                    icon="trash-outline"
+                    icon="trash"
                     variant="destructiveSecondary"
                     disabled={busy}
                     onPress={() => removeStaged('audio')}
@@ -879,14 +879,14 @@ export default function ScanScreen() {
             selected === 'live'
               ? selectedLiveScreen
                 ? monitorStatus.sharing
-                  ? 'stop-circle-outline'
-                  : 'share-outline'
+                  ? 'stop-circle'
+                  : 'screen-share'
                 : selectedLiveTarget
-                ? 'play-outline'
-                : 'apps-outline'
+                ? 'play'
+                : 'layout-grid'
               : running
               ? undefined
-              : 'scan-outline'
+              : 'scan'
           }
           loading={running}
           disabled={selected === 'live' ? false : !canRun || running}
@@ -903,8 +903,8 @@ export default function ScanScreen() {
         )}
         {selected !== 'live' && (
           <View style={styles.privacyCaption}>
-            <Ionicons
-              name="shield-checkmark-outline"
+            <PixelIcon
+              name="shield"
               size={13}
               color={theme.textSecondary}
             />

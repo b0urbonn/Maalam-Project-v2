@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -11,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { PixelIcon } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { useReduceMotion } from '@/components/AccessibilityPreferences';
 import { getInstalledApps, type InstalledApp } from '@/monitor/native';
@@ -93,12 +93,12 @@ export function LiveScanPickerModal({
               onPress={onClose}
               style={[styles.closeButton, { backgroundColor: theme.buttonSecondary }]}
             >
-              <Ionicons name="close" size={20} color={theme.text} />
+              <PixelIcon name="close" size={20} color={theme.text} />
             </SmoothPressable>
           </View>
 
           <View style={[styles.searchBar, { backgroundColor: theme.inputBackground, borderColor: theme.border }]}>
-            <Ionicons name="search" size={18} color={theme.textSecondary} />
+            <PixelIcon name="search" size={18} color={theme.textSecondary} />
             <TextInput
               accessibilityLabel="Search installed apps"
               value={query}
@@ -112,7 +112,7 @@ export function LiveScanPickerModal({
             />
             {!!query && Platform.OS !== 'ios' && (
               <SmoothPressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={8}>
-                <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
+                <PixelIcon name="x-circle" size={18} color={theme.textSecondary} />
               </SmoothPressable>
             )}
           </View>
@@ -141,13 +141,13 @@ export function LiveScanPickerModal({
                       ]}
                     >
                       <View style={[styles.screenIcon, { backgroundColor: theme.buttonSecondary }]}>
-                        <Ionicons name="phone-portrait-outline" size={21} color={theme.tint} />
+                        <PixelIcon name="smartphone" size={21} color={theme.tint} />
                       </View>
                       <View style={styles.flex}>
                         <Text style={[styles.appName, { color: theme.text }]}>App window or display</Text>
                         <Text style={[styles.appHint, { color: theme.textSecondary }]}>Android will let you choose what to share</Text>
                       </View>
-                      <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+                      <PixelIcon name="chevron-right" size={18} color={theme.textSecondary} />
                     </SmoothPressable>
                     <Text style={[styles.sectionHeading, styles.appsHeading, { color: theme.textSecondary }]}>
                       MONITOR AN APP{installedApps ? ` · ${installedApps.length}` : ''}
@@ -167,13 +167,13 @@ export function LiveScanPickerModal({
                   <Image source={{ uri: item.iconUri }} style={styles.appIcon} />
                 ) : (
                   <View style={[styles.appIcon, styles.appFallbackIcon, { backgroundColor: theme.buttonSecondary }]}>
-                    <Ionicons name="apps-outline" size={19} color={theme.textSecondary} />
+                    <PixelIcon name="layout-grid" size={19} color={theme.textSecondary} />
                   </View>
                 )}
                 <Text style={[styles.appName, styles.flex, { color: theme.text }]} numberOfLines={1}>
                   {item.label}
                 </Text>
-                <Ionicons name="chevron-forward" size={17} color={theme.textSecondary} />
+                <PixelIcon name="chevron-right" size={17} color={theme.textSecondary} />
               </SmoothPressable>
             )}
             ListEmptyComponent={
@@ -181,7 +181,7 @@ export function LiveScanPickerModal({
                 <ActivityIndicator color={theme.tint} style={styles.loading} />
               ) : (
                 <View style={styles.emptyWrap}>
-                  <Ionicons name="search-outline" size={28} color={theme.textSecondary} />
+                  <PixelIcon name="search" size={28} color={theme.textSecondary} />
                   <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
                     {query.trim() ? 'No matching apps found.' : 'No installed apps found.'}
                   </Text>

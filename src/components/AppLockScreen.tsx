@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
+import { PixelIcon } from '@/components/PixelIcon';
 import { authenticateWithDevice } from '@/security/deviceAuthentication';
 import { useTheme } from '@/theme';
 
@@ -60,7 +60,7 @@ export function AppLockScreen({ onUnlock, nickname }: AppLockScreenProps) {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.content}>
         <View style={[styles.avatarCircle, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <Ionicons name="lock-closed" size={38} color={theme.buttonPrimary} />
+          <PixelIcon name="lock" size={38} color={theme.buttonPrimary} />
         </View>
 
         <Text style={[styles.title, { color: theme.text }]}>
@@ -79,7 +79,7 @@ export function AppLockScreen({ onUnlock, nickname }: AppLockScreenProps) {
         <View style={styles.actionContainer}>
           <Button
             label={verifying ? 'Checking…' : 'Try again'}
-            icon="scan-outline"
+            icon="scan"
             onPress={() => void handleUnlock()}
             disabled={verifying}
             loading={verifying}
@@ -89,7 +89,7 @@ export function AppLockScreen({ onUnlock, nickname }: AppLockScreenProps) {
       </View>
 
       <View style={styles.footer}>
-        <Ionicons name="shield-checkmark-outline" size={16} color={theme.textSecondary} />
+        <PixelIcon name="shield" size={16} color={theme.textSecondary} />
         <Text style={[styles.footerText, { color: theme.textSecondary }]}>
           Authentication is checked by Android
         </Text>

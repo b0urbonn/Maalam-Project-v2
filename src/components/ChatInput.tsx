@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import React from 'react';
 import {
@@ -10,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { IconButton } from '@/components/Button';
+import { PixelIcon } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { useTheme, type Theme } from '../theme';
 
@@ -87,7 +87,7 @@ export function ChatInput({
           ]}
         >
           <View style={styles.trayHeader}>
-            <Ionicons name="attach" size={14} color={theme.tint} />
+            <PixelIcon name="paperclip" size={14} color={theme.tint} />
             <Text
               style={{
                 color: theme.textSecondary,
@@ -117,7 +117,7 @@ export function ChatInput({
                 hitSlop={8}
                 style={[styles.removeBtn, { backgroundColor: theme.buttonDanger }]}
               >
-                <Ionicons name="close" size={18} color="#FFFFFF" />
+                <PixelIcon name="close" size={18} color="#FFFFFF" />
               </SmoothPressable>
             </View>
           )}
@@ -132,7 +132,7 @@ export function ChatInput({
         </View>
       )}
       <View style={styles.inputRow}>
-        {!recording && onPickImage && <IconButton icon="attach-outline" label="Attach image" onPress={onPickImage} disabled={dimmed} style={styles.toolButton} />}
+        {!recording && onPickImage && <IconButton icon="paperclip" label="Attach image" onPress={onPickImage} disabled={dimmed} style={styles.toolButton} />}
 
         <View
           style={[
@@ -156,7 +156,7 @@ export function ChatInput({
                 hitSlop={8}
                 style={[styles.iconBtn, { backgroundColor: theme.buttonDanger }]}
               >
-                <Ionicons name="trash-outline" size={20} color="#FFFFFF" />
+                <PixelIcon name="trash" size={20} color="#FFFFFF" />
               </SmoothPressable>
             </View>
           ) : (
@@ -203,14 +203,14 @@ export function ChatInput({
             </>
           )}
         </View>
-        {!recording && showMic && <IconButton icon="mic-outline" label="Record voice message" onPress={onStartRecording} disabled={dimmed} style={styles.toolButton} />}
+        {!recording && showMic && <IconButton icon="mic" label="Record voice message" onPress={onStartRecording} disabled={dimmed} style={styles.toolButton} />}
         {recording ? (
           <SmoothPressable
             onPress={onStopRecording}
             accessibilityLabel="Use recording"
             style={[styles.action, { backgroundColor: theme.buttonPrimary }]}
           >
-            <Ionicons name="checkmark" size={22} color="#FFF" />
+            <PixelIcon name="check" size={22} color="#FFF" />
           </SmoothPressable>
         ) : generating ? (
           <SmoothPressable
@@ -218,7 +218,7 @@ export function ChatInput({
             accessibilityLabel="Stop generating"
             style={[styles.action, { backgroundColor: theme.buttonDanger }]}
           >
-            <Ionicons name="stop" size={22} color="#FFF" />
+            <PixelIcon name="stop" size={22} color="#FFF" />
           </SmoothPressable>
         ) : (
           <SmoothPressable
@@ -230,7 +230,7 @@ export function ChatInput({
               { backgroundColor: canSend ? theme.buttonPrimary : theme.buttonSecondary },
             ]}
           >
-            <Ionicons name="arrow-up" size={22} color={canSend ? '#FFFFFF' : theme.textSecondary} />
+            <PixelIcon name="arrow-up" size={22} color={canSend ? '#FFFFFF' : theme.textSecondary} />
           </SmoothPressable>
         )}
       </View>
@@ -279,7 +279,7 @@ function AudioPreview({
         hitSlop={6}
         style={[styles.audioPlay, { backgroundColor: theme.buttonPrimary }]}
       >
-        <Ionicons
+        <PixelIcon
           name={status.playing ? 'pause' : 'play'}
           size={20}
           color="#FFF"
@@ -299,7 +299,7 @@ function AudioPreview({
         hitSlop={8}
         style={[styles.removeBtn, { backgroundColor: theme.buttonDanger }]}
       >
-        <Ionicons name="close" size={18} color="#FFFFFF" />
+        <PixelIcon name="close" size={18} color="#FFFFFF" />
       </SmoothPressable>
     </View>
   );

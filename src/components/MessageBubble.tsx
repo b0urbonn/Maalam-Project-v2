@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
 import { Animated, Image, StyleSheet, Text, View } from 'react-native';
 import { useReduceMotion } from '@/components/AccessibilityPreferences';
+import { PixelIcon } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import type { MessageRow } from '../db/messages';
 import { useTheme } from '../theme';
@@ -121,7 +121,7 @@ export function MessageBubble({ message, pendingLabel, onRetry }: Props) {
           {message.status === 'error' && (
             <View style={styles.errorBlock}>
               <View style={styles.errorRow}>
-                <Ionicons
+                <PixelIcon
                   name="alert-circle"
                   size={14}
                   color={theme.danger}
@@ -132,7 +132,7 @@ export function MessageBubble({ message, pendingLabel, onRetry }: Props) {
               </View>
               {retryable && (
                 <View style={[styles.retry, { backgroundColor: theme.buttonPrimary }]}>
-                  <Ionicons name="refresh" size={14} color="#FFFFFF" />
+                  <PixelIcon name="refresh" size={14} color="#FFFFFF" />
                   <Text style={[styles.errorText, { color: '#FFFFFF', fontWeight: '600' }]}>Retry</Text>
                 </View>
               )}

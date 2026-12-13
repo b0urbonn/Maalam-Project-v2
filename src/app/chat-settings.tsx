@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
@@ -20,6 +19,7 @@ import { AnimatedSwitch } from '@/components/AnimatedSwitch';
 import { Button } from '@/components/Button';
 import { Dropdown, type DropdownOption } from '@/components/Dropdown';
 import { LocalHardwareStatus } from '@/components/LocalHardwareStatus';
+import { PixelIcon } from '@/components/PixelIcon';
 import { Section } from '@/components/Section';
 import { clearAllConversations } from '@/db/conversations';
 import { useLocalDevice, useSettings } from '@/settings/SettingsContext';
@@ -124,7 +124,7 @@ export default function ChatSettingsScreen() {
         />
         <Button
           label={promptSaved ? 'Saved' : 'Save'}
-          icon={promptSaved ? 'checkmark' : 'save-outline'}
+          icon={promptSaved ? 'check' : 'save'}
           onPress={savePrompt}
           loading={savingPrompt}
           disabled={promptDraft === settings.systemPrompt}
@@ -134,7 +134,7 @@ export default function ChatSettingsScreen() {
 
       <Button
         label="Clear chat history"
-        icon="trash-outline"
+        icon="trash"
         variant="destructiveSecondary"
         onPress={confirmClear}
         style={{ marginTop: 8 }}
@@ -223,9 +223,9 @@ function ScrollShieldSection({ theme }: { theme: Theme }) {
         ]}
       >
         <View style={styles.badgeHeader}>
-          <Ionicons
+          <PixelIcon
             name={
-              engineState === 'error' ? 'alert-circle' : 'shield-checkmark'
+              engineState === 'error' ? 'alert-circle' : 'shield'
             }
             size={18}
             color={engineState === 'error' ? theme.danger : theme.success}
@@ -396,7 +396,7 @@ function CloudChatbotSection({ theme }: { theme: Theme }) {
       />
       <Button
         label="Get API key"
-        icon="open-outline"
+        icon="external-link"
         variant="secondary"
         onPress={() => Linking.openURL('https://aistudio.google.com/apikey')}
         style={{ marginTop: 8, alignSelf: 'flex-start' }}

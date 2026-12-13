@@ -1,18 +1,16 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import React from 'react';
 import { Platform, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReduceMotion } from '@/components/AccessibilityPreferences';
 import { FloatingTabBar, TAB_BAR_GAP, TAB_BAR_HEIGHT } from '@/components/FloatingTabBar';
+import { PixelIcon, type PixelIconName } from '@/components/PixelIcon';
 import { useTheme } from '@/theme';
 
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
-
-/** Apple-style tab icon: filled when selected, outline when not. */
-function tabIcon(filled: IconName, outline: IconName) {
-  function TabIcon({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) {
-    return <Ionicons name={focused ? filled : outline} size={size} color={color} />;
+/** Pixelicons tonal tab icon. */
+function tabIcon(name: PixelIconName) {
+  function TabIcon({ color, size }: { color: ColorValue; focused: boolean; size: number }) {
+    return <PixelIcon name={name} size={size} color={color} />;
   }
   return TabIcon;
 }
@@ -46,19 +44,19 @@ export default function TabLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Home', tabBarIcon: tabIcon('home', 'home-outline') }}
+        options={{ title: 'Home', tabBarIcon: tabIcon('home') }}
       />
       <Tabs.Screen
         name="scan"
-        options={{ title: 'Scan', tabBarIcon: tabIcon('scan', 'scan-outline') }}
+        options={{ title: 'Scan', tabBarIcon: tabIcon('scan') }}
       />
       <Tabs.Screen
         name="history"
-        options={{ title: 'History', tabBarIcon: tabIcon('time', 'time-outline') }}
+        options={{ title: 'History', tabBarIcon: tabIcon('clock') }}
       />
       <Tabs.Screen
         name="learn"
-        options={{ title: 'Learn', tabBarIcon: tabIcon('school', 'school-outline') }}
+        options={{ title: 'Learn', tabBarIcon: tabIcon('graduation') }}
       />
       <Tabs.Screen
         name="chat"
@@ -66,7 +64,7 @@ export default function TabLayout() {
           href: null,
           title: 'Chat',
           sceneStyle: { backgroundColor: theme.background, paddingTop: insets.top, paddingBottom: insets.bottom },
-          tabBarIcon: tabIcon('chatbubble-ellipses', 'chatbubble-ellipses-outline'),
+          tabBarIcon: tabIcon('message'),
         }}
       />
     </Tabs>

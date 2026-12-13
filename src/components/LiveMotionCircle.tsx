@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -10,6 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useReduceMotion } from '@/components/AccessibilityPreferences';
+import { PixelIcon } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { useTheme } from '@/theme';
 
@@ -188,7 +188,7 @@ export function LiveMotionCircle({
             </View>
 
             {/* Core Icon */}
-            <Ionicons name="videocam" size={38} color={theme.tint} />
+            <PixelIcon name="video" size={38} color={theme.tint} />
 
             {/* Sub-label inside core */}
             <Text style={[styles.coreActionText, { color: theme.textSecondary }]}>

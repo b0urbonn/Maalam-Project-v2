@@ -1,8 +1,8 @@
 // "Was this accurate?" feedback on detection/scan detail screens. Stores
 // 'accurate' | 'false_positive' in SQLite so misses can feed retraining.
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { PixelIcon } from '@/components/PixelIcon';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import type { DetectionFeedback } from '@/db/detections';
 import { useTheme } from '@/theme';
@@ -23,7 +23,7 @@ export function VerdictFeedback({
     onSubmit(resolved);
   };
 
-  const option = (fb: DetectionFeedback, icon: 'thumbs-up-outline' | 'thumbs-down-outline', label: string) => {
+  const option = (fb: DetectionFeedback, icon: 'thumbs-up' | 'thumbs-down', label: string) => {
     const active = value === fb;
     const color = fb === 'accurate' ? theme.success : theme.danger;
     return (
@@ -41,7 +41,7 @@ export function VerdictFeedback({
           },
         ]}
       >
-        <Ionicons name={icon} size={18} color={active ? '#FFFFFF' : color} />
+        <PixelIcon name={icon} size={18} color={active ? '#FFFFFF' : color} />
         <Text style={[styles.optionText, { color: active ? '#FFFFFF' : theme.text }]}>{label}</Text>
       </SmoothPressable>
     );
@@ -53,8 +53,8 @@ export function VerdictFeedback({
         Was this detection accurate?
       </Text>
       <View style={styles.row}>
-        {option('accurate', 'thumbs-up-outline', 'Accurate')}
-        {option('false_positive', 'thumbs-down-outline', 'False positive')}
+        {option('accurate', 'thumbs-up', 'Accurate')}
+        {option('false_positive', 'thumbs-down', 'False positive')}
       </View>
       {value && (
         <Text style={{ color: theme.textSecondary, fontSize: 12 }}>

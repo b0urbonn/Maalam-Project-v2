@@ -87,13 +87,13 @@ export default function DetectionDetailScreen() {
 
       <Button
         label={`Open ${detection.appLabel}`}
-        icon="open-outline"
+        icon="external-link"
         variant="secondary"
         onPress={() => void launchApp(detection.packageName)}
       />
       <Button
         label="Delete"
-        icon="trash-outline"
+        icon="trash"
         variant="destructiveSecondary"
         onPress={remove}
       />

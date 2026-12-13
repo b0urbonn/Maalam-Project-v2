@@ -1,10 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AnnotatedFrame } from '@/components/AnnotatedFrame';
 import { AudioChip } from '@/components/AudioChip';
 import { Button } from '@/components/Button';
+import { PixelIcon } from '@/components/PixelIcon';
 import { VerdictFeedback } from '@/components/VerdictFeedback';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { VerdictReport } from '@/components/VerdictReport';
@@ -75,7 +75,7 @@ export default function ScanResultScreen() {
       )}
       {scan.kind === 'video' && (
         <View style={[styles.mediaCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <Ionicons name="videocam-outline" size={40} color={theme.tint} />
+          <PixelIcon name="video" size={40} color={theme.tint} />
           <Text style={{ color: theme.textSecondary, fontSize: 13 }}>Video clip</Text>
         </View>
       )}
@@ -129,12 +129,12 @@ export default function ScanResultScreen() {
 
       <Button
         label="Scan something else"
-        icon="scan-outline"
+        icon="scan"
         onPress={() => router.push('/(tabs)/scan' as Href)}
       />
       <Button
         label="Delete"
-        icon="trash-outline"
+        icon="trash"
         variant="destructiveSecondary"
         onPress={remove}
       />

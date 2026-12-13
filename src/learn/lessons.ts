@@ -1,6 +1,5 @@
 // Offline deepfake-safety lessons shown in the Learn tab.
-import type React from 'react';
-import type Ionicons from '@expo/vector-icons/Ionicons';
+import type { PixelIconName } from '@/components/PixelIcon';
 
 export interface LessonSection {
   heading: string;
@@ -9,7 +8,7 @@ export interface LessonSection {
 
 export interface Lesson {
   id: string;
-  icon: React.ComponentProps<typeof Ionicons>['name'];
+  icon: PixelIconName;
   title: string;
   summary: string;
   readMinutes: number;
@@ -19,7 +18,7 @@ export interface Lesson {
 export const LESSONS: Lesson[] = [
   {
     id: 'deepfake-faces',
-    icon: 'videocam-outline',
+    icon: 'video',
     title: 'Spotting deepfake faces and videos',
     summary: 'The visual clues that give a manipulated face away.',
     readMinutes: 3,
@@ -51,7 +50,7 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: 'ai-images',
-    icon: 'image-outline',
+    icon: 'image',
     title: 'AI-generated images',
     summary: 'Tell-tale artifacts in pictures that were never real.',
     readMinutes: 3,
@@ -83,7 +82,7 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: 'voice-clones',
-    icon: 'mic-outline',
+    icon: 'mic',
     title: 'Voice clones and fake calls',
     summary: 'A familiar voice on the phone can still be fake.',
     readMinutes: 2,
@@ -109,7 +108,7 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: 'scams-fraud',
-    icon: 'card-outline',
+    icon: 'credit-card',
     title: 'Scams and fraud messages',
     summary: 'The pressure patterns behind fake offers and impersonation.',
     readMinutes: 3,
@@ -134,7 +133,7 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: 'harmful-content',
-    icon: 'flag-outline',
+    icon: 'flag',
     title: 'Harmful content: what to do',
     summary: 'What to do when you come across abusive or dangerous material.',
     readMinutes: 2,
@@ -159,7 +158,7 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: 'verify-sharing',
-    icon: 'checkmark-done-outline',
+    icon: 'check-all',
     title: 'Verify before you share',
     summary: 'A 30-second habit that stops misinformation spreading.',
     readMinutes: 2,

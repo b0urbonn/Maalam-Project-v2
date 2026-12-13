@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { useRouter, type Href } from 'expo-router';
 import React, { useRef, useState } from 'react';
@@ -6,6 +5,7 @@ import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { exportBackup, pickBackup, restoreBackup } from '@/backup/backup';
 import { Button } from '@/components/Button';
 import { AnimatedSwitch } from '@/components/AnimatedSwitch';
+import { PixelIcon } from '@/components/PixelIcon';
 import { Section } from '@/components/Section';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { clearAllConversations } from '@/db/conversations';
@@ -17,9 +17,9 @@ import type { ThemeMode } from '@/settings/storage';
 import { useTheme, type Theme } from '@/theme';
 import { confirmAction, showMessage } from '@/utils/confirm';
 
-const THEME_OPTIONS: { id: ThemeMode; label: string; icon: 'sunny-outline' | 'moon-outline' }[] = [
-  { id: 'light', label: 'Light', icon: 'sunny-outline' },
-  { id: 'dark', label: 'Dark', icon: 'moon-outline' },
+const THEME_OPTIONS: { id: ThemeMode; label: string; icon: 'sun' | 'moon' }[] = [
+  { id: 'light', label: 'Light', icon: 'sun' },
+  { id: 'dark', label: 'Dark', icon: 'moon' },
 ];
 
 /** App-wide (system) settings. Detector options live in chat-settings.tsx. */
@@ -180,7 +180,7 @@ export default function SettingsScreen() {
                   },
                 ]}
               >
-                <Ionicons
+                <PixelIcon
                   name={o.icon}
                   size={16}
                   color={active ? '#FFFFFF' : theme.textSecondary}
@@ -279,8 +279,8 @@ export default function SettingsScreen() {
           Save your chat and settings to a file, or restore them later. Your
           Gemini API key is never included in a backup.
         </Text>
-        <Button label="Back up data" icon="cloud-upload-outline" onPress={backup} disabled={busy} style={{ marginTop: 12 }} />
-        <Button label="Restore from backup" icon="cloud-download-outline" variant="secondary" onPress={restore} disabled={busy} style={{ marginTop: 10 }} />
+        <Button label="Back up data" icon="cloud-upload" onPress={backup} disabled={busy} style={{ marginTop: 12 }} />
+        <Button label="Restore from backup" icon="cloud-download" variant="secondary" onPress={restore} disabled={busy} style={{ marginTop: 10 }} />
         {status && (
           <Text
             accessibilityLiveRegion="polite"
@@ -314,7 +314,7 @@ export default function SettingsScreen() {
         />
       </Section>
 
-      <Button label="Reset all data" icon="trash-outline" variant="destructiveSecondary" onPress={resetAllData} style={{ marginTop: 10 }} />
+      <Button label="Reset all data" icon="trash" variant="destructiveSecondary" onPress={resetAllData} style={{ marginTop: 10 }} />
     </ScrollView>
   );
 }
@@ -341,7 +341,7 @@ function LinkRow({
   return (
     <SmoothPressable onPress={onPress} accessibilityRole="link" style={[styles.row, styles.linkRow, { backgroundColor: theme.background }]}>
       <Text style={{ color: theme.text, fontSize: 15 }}>{label}</Text>
-      <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+      <PixelIcon name="chevron-right" size={18} color={theme.textSecondary} />
     </SmoothPressable>
   );
 }

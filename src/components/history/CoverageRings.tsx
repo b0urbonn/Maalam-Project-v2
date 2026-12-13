@@ -1,9 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
 import { useReduceMotion } from '@/components/AccessibilityPreferences';
+import { PixelIcon } from '@/components/PixelIcon';
 import type { HistoryDay } from '@/history/data';
 import { CoverageArc } from './CoverageArc';
 import { useTheme } from '@/theme';
@@ -43,7 +43,7 @@ export function CoverageRings({ day, loading, reference }: { day: HistoryDay; lo
               </React.Fragment>)}
             </Svg>
           )}
-          <Ionicons name="shield-checkmark-outline" size={25} color={theme.textSecondary} />
+          <PixelIcon name="shield" size={25} color={theme.textSecondary} />
         </View>
         <View style={styles.legend}>
           {metrics.map(metric => <View key={metric.key} style={styles.metric}>
@@ -58,7 +58,7 @@ export function CoverageRings({ day, loading, reference }: { day: HistoryDay; lo
           </View>)}
         </View>
       </View>
-      <View style={[styles.footnote, { borderTopColor: theme.border }]}><Ionicons name="information-circle-outline" size={13} color={theme.textSecondary} /><Text style={[typography.caption, styles.footnoteText, { color: theme.textSecondary }]}>Screen time covers protected apps for the last 7 days. Alerts and scans are all time.</Text></View>
+      <View style={[styles.footnote, { borderTopColor: theme.border }]}><PixelIcon name="info" size={13} color={theme.textSecondary} /><Text style={[typography.caption, styles.footnoteText, { color: theme.textSecondary }]}>Screen time covers protected apps for the last 7 days. Alerts and scans are all time.</Text></View>
     </View>
   );
 }

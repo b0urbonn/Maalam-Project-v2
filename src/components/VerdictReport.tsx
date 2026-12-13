@@ -1,8 +1,8 @@
 // Shared verdict presentation for detections/[id] and scans/[id]: banner,
 // per-finding chips with confidence bars, then the summary.
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { PixelIcon } from '@/components/PixelIcon';
 import { verdictLabel } from '@/db/detections';
 import type { MonitorFinding } from '@/monitor/native';
 import { useTheme } from '@/theme';
@@ -41,8 +41,8 @@ export function VerdictReport({
   return (
     <View style={styles.wrap}>
       <View style={[styles.banner, { backgroundColor: color }]}>
-        <Ionicons
-          name={safe ? 'checkmark-circle-outline' : verdict === 'ai_generated' ? 'sparkles-outline' : 'warning-outline'}
+        <PixelIcon
+          name={safe ? 'check-circle' : verdict === 'ai_generated' ? 'sparkles' : 'alert-triangle'}
           size={22}
           color="#FFFFFF"
         />
