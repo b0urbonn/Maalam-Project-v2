@@ -1,0 +1,394 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796371134.213518  450747 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796371137.667872  450747 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+
+============================================================================
+>>> STEP 1: Load Stage 1 v3.1 augmentation helpers (dataset cached) (07:58:59)
+============================================================================
+Stage 1 v3.1 avatar/LivePortrait/Luma patch already merged into stage1_video_clips_v3.npz!
+
+<<< DONE STEP 1: Load Stage 1 v3.1 augmentation helpers (dataset cached) in 0.00 min
+
+============================================================================
+>>> STEP 2: Stage 1 v4 EfficientNetV2-B0 Training (Phase A 3ep + Phase B 14ep, Stage 2 Unchanged) (07:58:59)
+============================================================================
+UI clips synthesised in 61.4s: {'train': 3014, 'val': 384, 'test': 394}
+  train: 14686 clips | {'Real': 5065, 'AI_Generated_Video': 4343, 'Face_Deepfake': 2264, 'NonVideo_UI_Scroll': 3014}
+  val  :  1675 clips | {'Real': 590, 'AI_Generated_Video': 421, 'Face_Deepfake': 280, 'NonVideo_UI_Scroll': 384}
+  test :  1914 clips | {'Real': 666, 'AI_Generated_Video': 528, 'Face_Deepfake': 326, 'NonVideo_UI_Scroll': 394}
+E0000 00:00:1796371212.521833  450747 util.cc:131] oneDNN supports DT_HALF only on platforms with AVX-512. Falling back to the default Eigen-based implementation if present.
+Built Stage 1 v4 EfficientNetV2-B0 (7.23 M params, policy=mixed_float16)
+Stage 1 v4 base class weights: {'Real': 0.7160000205039978, 'AI_Generated_Video': 0.6959999799728394, 'Face_Deepfake': 1.7170000076293945, 'NonVideo_UI_Scroll': 0.871999979019165}
+
+--- Phase A: Warm-up SRM + Temporal Flicker + Classification Head (3 epochs) ---
+Epoch 1/3
+1224/1224 - 93s - 76ms/step - accuracy: 0.7079 - loss: 0.7649
+Epoch 2/3
+1224/1224 - 68s - 56ms/step - accuracy: 0.7605 - loss: 0.6566
+Epoch 3/3
+1224/1224 - 68s - 56ms/step - accuracy: 0.7735 - loss: 0.6311
+Phase A done in 3.82 min
+
+--- Phase B: End-to-End EfficientNetV2-B0 Fine-Tuning (14 epochs) ---
+Epoch 1/14
+   val rec {'Real': 0.427, 'AI_Generated_Video': 0.926, 'Face_Deepfake': 0.911, 'NonVideo_UI_Scroll': 0.966} | newAI=0.922 avAI=1.000 newDF=0.812 beauty=0.713 scr=0.580 score=2.155
+1224/1224 - 346s - 283ms/step - accuracy: 0.7570 - loss: 0.6992
+Epoch 2/14
+   val rec {'Real': 0.493, 'AI_Generated_Video': 0.888, 'Face_Deepfake': 0.925, 'NonVideo_UI_Scroll': 0.969} | newAI=0.895 avAI=0.980 newDF=0.812 beauty=0.816 scr=0.580 score=2.212
+1224/1224 - 252s - 206ms/step - accuracy: 0.8138 - loss: 0.5682
+Epoch 3/14
+   val rec {'Real': 0.497, 'AI_Generated_Video': 0.914, 'Face_Deepfake': 0.939, 'NonVideo_UI_Scroll': 0.964} | newAI=0.909 avAI=1.000 newDF=0.958 beauty=0.954 scr=0.693 score=2.347
+1224/1224 - 252s - 205ms/step - accuracy: 0.8427 - loss: 0.5063
+Epoch 4/14
+   val rec {'Real': 0.598, 'AI_Generated_Video': 0.886, 'Face_Deepfake': 0.95, 'NonVideo_UI_Scroll': 0.979} | newAI=0.882 avAI=0.980 newDF=0.938 beauty=0.943 scr=0.659 score=2.391
+1224/1224 - 252s - 206ms/step - accuracy: 0.8650 - loss: 0.4627
+Epoch 5/14
+   val rec {'Real': 0.683, 'AI_Generated_Video': 0.872, 'Face_Deepfake': 0.764, 'NonVideo_UI_Scroll': 0.979} | newAI=0.851 avAI=0.760 newDF=0.854 beauty=0.966 scr=0.773 score=2.345
+1224/1224 - 252s - 206ms/step - accuracy: 0.8864 - loss: 0.4282
+Epoch 6/14
+   val rec {'Real': 0.551, 'AI_Generated_Video': 0.912, 'Face_Deepfake': 0.964, 'NonVideo_UI_Scroll': 0.977} | newAI=0.905 avAI=0.920 newDF=0.917 beauty=0.920 scr=0.636 score=2.338
+1224/1224 - 251s - 205ms/step - accuracy: 0.8993 - loss: 0.3955
+Epoch 7/14
+   val rec {'Real': 0.753, 'AI_Generated_Video': 0.881, 'Face_Deepfake': 0.804, 'NonVideo_UI_Scroll': 0.982} | newAI=0.882 avAI=0.900 newDF=0.771 beauty=1.000 scr=0.898 score=2.465
+1224/1224 - 252s - 206ms/step - accuracy: 0.9174 - loss: 0.3621
+Epoch 8/14
+   val rec {'Real': 0.736, 'AI_Generated_Video': 0.881, 'Face_Deepfake': 0.771, 'NonVideo_UI_Scroll': 0.979} | newAI=0.875 avAI=0.880 newDF=0.729 beauty=0.989 scr=0.670 score=2.362
+1224/1224 - 252s - 205ms/step - accuracy: 0.9321 - loss: 0.3362
+Epoch 9/14
+   val rec {'Real': 0.727, 'AI_Generated_Video': 0.933, 'Face_Deepfake': 0.775, 'NonVideo_UI_Scroll': 0.984} | newAI=0.932 avAI=0.980 newDF=0.750 beauty=0.966 scr=0.795 score=2.446
+1224/1224 - 252s - 206ms/step - accuracy: 0.9468 - loss: 0.3053
+Epoch 10/14
+   val rec {'Real': 0.639, 'AI_Generated_Video': 0.926, 'Face_Deepfake': 0.904, 'NonVideo_UI_Scroll': 0.977} | newAI=0.909 avAI=0.880 newDF=0.854 beauty=0.954 scr=0.682 score=2.381
+1224/1224 - 251s - 205ms/step - accuracy: 0.9547 - loss: 0.2879
+Epoch 11/14
+   val rec {'Real': 0.797, 'AI_Generated_Video': 0.881, 'Face_Deepfake': 0.754, 'NonVideo_UI_Scroll': 0.971} | newAI=0.868 avAI=0.880 newDF=0.708 beauty=0.977 scr=0.818 score=2.405
+1224/1224 - 251s - 205ms/step - accuracy: 0.9660 - loss: 0.2622
+Epoch 12/14
+   val rec {'Real': 0.776, 'AI_Generated_Video': 0.903, 'Face_Deepfake': 0.764, 'NonVideo_UI_Scroll': 0.979} | newAI=0.899 avAI=0.960 newDF=0.729 beauty=0.989 scr=0.830 score=2.457
+1224/1224 - 252s - 206ms/step - accuracy: 0.9729 - loss: 0.2463
+Epoch 13/14
+   val rec {'Real': 0.769, 'AI_Generated_Video': 0.907, 'Face_Deepfake': 0.764, 'NonVideo_UI_Scroll': 0.977} | newAI=0.905 avAI=0.940 newDF=0.750 beauty=0.977 scr=0.784 score=2.446
+1224/1224 - 251s - 205ms/step - accuracy: 0.9760 - loss: 0.2375
+Epoch 14/14
+   val rec {'Real': 0.729, 'AI_Generated_Video': 0.893, 'Face_Deepfake': 0.836, 'NonVideo_UI_Scroll': 0.971} | newAI=0.895 avAI=0.920 newDF=0.771 beauty=0.989 scr=0.773 score=2.430
+1224/1224 - 252s - 206ms/step - accuracy: 0.9796 - loss: 0.2326
+
+Stage 1 v4 EfficientNetV2-B0 training done in 64.2 min | best val score=2.465
+
+<<< DONE STEP 2: Stage 1 v4 EfficientNetV2-B0 Training (Phase A 3ep + Phase B 14ep, Stage 2 Unchanged) in 64.15 min
+
+============================================================================
+>>> STEP 3: Stage 1 v4 Pure-Float32 Calibration, FP16/INT8 TFLite Export, Verify, Dashboard & Bundle Zip (09:04:24)
+============================================================================
+Rebuilt pure-float32 Stage 1 v4 EfficientNetV2-B0 (7.23 M params) for TFLite export
+E0000 00:00:1796375070.631957  451157 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E0000 00:00:1796375076.348932  451157 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E0000 00:00:1796375096.184631  451163 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E0000 00:00:1796375097.875339  451163 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E0000 00:00:1796375111.261465  451158 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+E0000 00:00:1796375112.337163  451158 cuda_timer.cc:87] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+Chosen Stage 1 v4 logit bias (val): [0.5, 0.05000000074505806, 0.30000001192092896, 0.0] | val rec: {'Real': 0.778, 'AI_Generated_Video': 0.862, 'Face_Deepfake': 0.782, 'NonVideo_UI_Scroll': 0.979} | val newAI=0.861 beautyReal=1.000 scrReal=0.932
+
+=== Stage 1 v4 EfficientNetV2-B0 Keras TEST === acc=0.8631 | macro_rec=0.8585
+  TARGETS -> New Social AI Recall=86.0% (n=292) | Beauty/AR-Filtered Real=97.1% (n=104) | TikTok ScreenRec Real=91.4% (n=105) | UI Scroll=98.7%
+  Real                   P=0.809 R=0.824 F1=0.816 n=666
+  AI_Generated_Video     P=0.915 R=0.917 F1=0.916 n=528
+  Face_Deepfake          P=0.735 R=0.706 F1=0.720 n=326
+  NonVideo_UI_Scroll     P=0.990 R=0.987 F1=0.989 n=394
+  Per-source accuracy:
+    ai_Veo3_1                      [AI_Generat] n=  18 acc=0.944 pred=[1, 17, 0, 0]
+    ai_alpha                       [AI_Generat] n=  18 acc=1.000 pred=[0, 18, 0, 0]
+    ai_animatediff                 [AI_Generat] n=  10 acc=0.900 pred=[1, 9, 0, 0]
+    ai_avatar_echomimic            [AI_Generat] n=  20 acc=0.950 pred=[1, 19, 0, 0]
+    ai_avatar_memo                 [AI_Generat] n=  24 acc=1.000 pred=[0, 24, 0, 0]
+    ai_cogvideox                   [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    ai_hunyuan                     [AI_Generat] n=  12 acc=1.000 pred=[0, 12, 0, 0]
+    ai_i2v_animate                 [AI_Generat] n=   8 acc=1.000 pred=[0, 8, 0, 0]
+    ai_i2v_dynamicrafter           [AI_Generat] n=  10 acc=0.600 pred=[4, 6, 0, 0]
+    ai_i2v_hailuo02                [AI_Generat] n=  16 acc=1.000 pred=[0, 16, 0, 0]
+    ai_i2v_hunyuan                 [AI_Generat] n=   8 acc=0.750 pred=[2, 6, 0, 0]
+    ai_i2v_ltx2                    [AI_Generat] n=   6 acc=0.500 pred=[2, 3, 0, 1]
+    ai_i2v_marey                   [AI_Generat] n=  14 acc=0.929 pred=[0, 13, 1, 0]
+    ai_i2v_runway_gen4             [AI_Generat] n=  12 acc=0.833 pred=[2, 10, 0, 0]
+    ai_i2v_seedance                [AI_Generat] n=  14 acc=0.929 pred=[1, 13, 0, 0]
+    ai_i2v_wan22                   [AI_Generat] n=   6 acc=0.667 pred=[2, 4, 0, 0]
+    ai_kling                       [AI_Generat] n=  16 acc=0.875 pred=[2, 14, 0, 0]
+    ai_luma                        [AI_Generat] n=  28 acc=0.857 pred=[3, 24, 1, 0]
+    ai_mochi-1-24-7-25             [AI_Generat] n=   3 acc=1.000 pred=[0, 3, 0, 0]
+    ai_music_omnihuman             [AI_Generat] n=  12 acc=1.000 pred=[0, 12, 0, 0]
+    ai_pika                        [AI_Generat] n=  15 acc=1.000 pred=[0, 15, 0, 0]
+    ai_pika2.2                     [AI_Generat] n=  12 acc=1.000 pred=[0, 12, 0, 0]
+    ai_ray2                        [AI_Generat] n=  24 acc=1.000 pred=[0, 24, 0, 0]
+    ai_runway_deepact              [AI_Generat] n=   6 acc=0.833 pred=[1, 5, 0, 0]
+    ai_sdvideo                     [AI_Generat] n=   6 acc=1.000 pred=[0, 6, 0, 0]
+    ai_seedance-1-pro-24-7-25      [AI_Generat] n=   9 acc=1.000 pred=[0, 9, 0, 0]
+    ai_social_hud                  [AI_Generat] n=  36 acc=0.750 pred=[8, 27, 1, 0]
+    ai_social_shorts               [AI_Generat] n=  28 acc=0.786 pred=[6, 22, 0, 0]
+    ai_sora                        [AI_Generat] n=  18 acc=1.000 pred=[0, 18, 0, 0]
+    ai_veo2                        [AI_Generat] n=  18 acc=1.000 pred=[0, 18, 0, 0]
+    ai_veo3                        [AI_Generat] n=   9 acc=1.000 pred=[0, 9, 0, 0]
+    ai_videopoet                   [AI_Generat] n=  10 acc=0.800 pred=[2, 8, 0, 0]
+    ai_wan2.1                      [AI_Generat] n=  24 acc=1.000 pred=[0, 24, 0, 0]
+    df_celeb_synth                 [Face_Deepf] n=  93 acc=0.656 pred=[32, 0, 61, 0]
+    df_ff_deepfakes                [Face_Deepf] n=   6 acc=1.000 pred=[0, 0, 6, 0]
+    df_ff_face2face                [Face_Deepf] n=  10 acc=0.400 pred=[6, 0, 4, 0]
+    df_ff_faceshifter              [Face_Deepf] n=   4 acc=0.750 pred=[1, 0, 3, 0]
+    df_ff_faceswap                 [Face_Deepf] n=   8 acc=0.750 pred=[2, 0, 6, 0]
+    df_ff_neuraltextures           [Face_Deepf] n=  14 acc=0.786 pred=[3, 0, 11, 0]
+    df_google_dfd                  [Face_Deepf] n=  99 acc=0.798 pred=[20, 0, 79, 0]
+    df_liveportrait                [Face_Deepf] n=  28 acc=0.464 pred=[10, 2, 13, 3]
+    df_roop_swap                   [Face_Deepf] n=  12 acc=0.750 pred=[3, 0, 9, 0]
+    df_wav2lip                     [Face_Deepf] n=  30 acc=0.900 pred=[3, 0, 27, 0]
+    real_beauty_filtered           [Real      ] n= 104 acc=0.971 pred=[101, 1, 2, 0]
+    real_celeb                     [Real      ] n=  36 acc=0.667 pred=[24, 0, 12, 0]
+    real_celebv_talking            [Real      ] n=  32 acc=0.844 pred=[27, 1, 4, 0]
+    real_deepaction_pexels         [Real      ] n=  12 acc=0.333 pred=[4, 4, 4, 0]
+    real_dfd                       [Real      ] n=  39 acc=0.821 pred=[32, 0, 7, 0]
+    real_ff_orig                   [Real      ] n=  38 acc=0.526 pred=[20, 0, 18, 0]
+    real_motovlog                  [Real      ] n=  20 acc=0.950 pred=[19, 1, 0, 0]
+    real_pexels                    [Real      ] n=   8 acc=0.000 pred=[0, 6, 2, 0]
+    real_ph_social                 [Real      ] n=  20 acc=0.850 pred=[17, 3, 0, 0]
+    real_talking_head              [Real      ] n=  32 acc=0.844 pred=[27, 0, 5, 0]
+    real_tiktok_screenrec          [Real      ] n= 105 acc=0.914 pred=[96, 6, 3, 0]
+    real_ucf101                    [Real      ] n=  50 acc=0.880 pred=[44, 6, 0, 0]
+    real_videocall_asian           [Real      ] n=  12 acc=0.917 pred=[11, 0, 1, 0]
+    real_videocall_selfie          [Real      ] n=  18 acc=1.000 pred=[18, 0, 0, 0]
+    real_videocall_webcam          [Real      ] n=   4 acc=1.000 pred=[4, 0, 0, 0]
+    real_youtube                   [Real      ] n=  68 acc=0.838 pred=[57, 1, 10, 0]
+    reenc_ai_alpha                 [AI_Generat] n=   6 acc=1.000 pred=[0, 6, 0, 0]
+    reenc_ai_hunyuan               [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    reenc_ai_mochi-1-24-7-25       [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    reenc_ai_pika                  [AI_Generat] n=   6 acc=0.667 pred=[2, 4, 0, 0]
+    reenc_ai_pika2.2               [AI_Generat] n=   4 acc=1.000 pred=[0, 4, 0, 0]
+    reenc_ai_ray2                  [AI_Generat] n=   4 acc=1.000 pred=[0, 4, 0, 0]
+    reenc_ai_seedance-1-pro-24-7-25 [AI_Generat] n=   6 acc=1.000 pred=[0, 6, 0, 0]
+    reenc_ai_sora                  [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    reenc_ai_veo2                  [AI_Generat] n=   8 acc=1.000 pred=[0, 8, 0, 0]
+    reenc_ai_veo3                  [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    reenc_ai_veo31                 [AI_Generat] n=   6 acc=1.000 pred=[0, 6, 0, 0]
+    reenc_ai_wan2.1                [AI_Generat] n=   8 acc=1.000 pred=[0, 8, 0, 0]
+    reenc_df_celeb                 [Face_Deepf] n=  22 acc=0.500 pred=[10, 1, 11, 0]
+    reenc_real_celeb               [Real      ] n=  14 acc=0.714 pred=[10, 0, 4, 0]
+    reenc_real_dfd                 [Real      ] n=  14 acc=0.857 pred=[12, 0, 2, 0]
+    reenc_real_pexels              [Real      ] n=   8 acc=0.125 pred=[1, 5, 2, 0]
+    reenc_real_ucf101              [Real      ] n=  20 acc=0.800 pred=[16, 4, 0, 0]
+    reenc_real_youtube             [Real      ] n=  12 acc=0.750 pred=[9, 0, 3, 0]
+    ui_screen                      [NonVideo_U] n= 394 acc=0.987 pred=[0, 4, 1, 389]
+  Confusion (rows=true):
+      549    38    79     0
+       40   484     3     1
+       90     3   230     3
+        0     4     1   389
+WARNING:absl:Please consider providing the trackable_obj argument in the from_concrete_functions. Providing without the trackable_obj argument is deprecated and it will use the deprecated conversion path.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+
+=== Stage 1 v4 EfficientNetV2-B0 TFLite FP16 TEST === acc=0.8621 | macro_rec=0.8572
+  TARGETS -> New Social AI Recall=85.6% (n=292) | Beauty/AR-Filtered Real=97.1% (n=104) | TikTok ScreenRec Real=91.4% (n=105) | UI Scroll=98.7%
+  Real                   P=0.806 R=0.824 F1=0.815 n=666
+  AI_Generated_Video     P=0.915 R=0.915 F1=0.915 n=528
+  Face_Deepfake          P=0.734 R=0.702 F1=0.718 n=326
+  NonVideo_UI_Scroll     P=0.990 R=0.987 F1=0.989 n=394
+  Per-source accuracy:
+    ai_Veo3_1                      [AI_Generat] n=  18 acc=0.944 pred=[1, 17, 0, 0]
+    ai_alpha                       [AI_Generat] n=  18 acc=1.000 pred=[0, 18, 0, 0]
+    ai_animatediff                 [AI_Generat] n=  10 acc=0.900 pred=[1, 9, 0, 0]
+    ai_avatar_echomimic            [AI_Generat] n=  20 acc=0.950 pred=[1, 19, 0, 0]
+    ai_avatar_memo                 [AI_Generat] n=  24 acc=1.000 pred=[0, 24, 0, 0]
+    ai_cogvideox                   [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    ai_hunyuan                     [AI_Generat] n=  12 acc=1.000 pred=[0, 12, 0, 0]
+    ai_i2v_animate                 [AI_Generat] n=   8 acc=1.000 pred=[0, 8, 0, 0]
+    ai_i2v_dynamicrafter           [AI_Generat] n=  10 acc=0.600 pred=[4, 6, 0, 0]
+    ai_i2v_hailuo02                [AI_Generat] n=  16 acc=1.000 pred=[0, 16, 0, 0]
+    ai_i2v_hunyuan                 [AI_Generat] n=   8 acc=0.750 pred=[2, 6, 0, 0]
+    ai_i2v_ltx2                    [AI_Generat] n=   6 acc=0.500 pred=[2, 3, 0, 1]
+    ai_i2v_marey                   [AI_Generat] n=  14 acc=0.929 pred=[0, 13, 1, 0]
+    ai_i2v_runway_gen4             [AI_Generat] n=  12 acc=0.833 pred=[2, 10, 0, 0]
+    ai_i2v_seedance                [AI_Generat] n=  14 acc=0.929 pred=[1, 13, 0, 0]
+    ai_i2v_wan22                   [AI_Generat] n=   6 acc=0.667 pred=[2, 4, 0, 0]
+    ai_kling                       [AI_Generat] n=  16 acc=0.875 pred=[2, 14, 0, 0]
+    ai_luma                        [AI_Generat] n=  28 acc=0.857 pred=[3, 24, 1, 0]
+    ai_mochi-1-24-7-25             [AI_Generat] n=   3 acc=1.000 pred=[0, 3, 0, 0]
+    ai_music_omnihuman             [AI_Generat] n=  12 acc=1.000 pred=[0, 12, 0, 0]
+    ai_pika                        [AI_Generat] n=  15 acc=1.000 pred=[0, 15, 0, 0]
+    ai_pika2.2                     [AI_Generat] n=  12 acc=1.000 pred=[0, 12, 0, 0]
+    ai_ray2                        [AI_Generat] n=  24 acc=1.000 pred=[0, 24, 0, 0]
+    ai_runway_deepact              [AI_Generat] n=   6 acc=0.833 pred=[1, 5, 0, 0]
+    ai_sdvideo                     [AI_Generat] n=   6 acc=1.000 pred=[0, 6, 0, 0]
+    ai_seedance-1-pro-24-7-25      [AI_Generat] n=   9 acc=1.000 pred=[0, 9, 0, 0]
+    ai_social_hud                  [AI_Generat] n=  36 acc=0.750 pred=[8, 27, 1, 0]
+    ai_social_shorts               [AI_Generat] n=  28 acc=0.786 pred=[6, 22, 0, 0]
+    ai_sora                        [AI_Generat] n=  18 acc=1.000 pred=[0, 18, 0, 0]
+    ai_veo2                        [AI_Generat] n=  18 acc=1.000 pred=[0, 18, 0, 0]
+    ai_veo3                        [AI_Generat] n=   9 acc=1.000 pred=[0, 9, 0, 0]
+    ai_videopoet                   [AI_Generat] n=  10 acc=0.700 pred=[3, 7, 0, 0]
+    ai_wan2.1                      [AI_Generat] n=  24 acc=1.000 pred=[0, 24, 0, 0]
+    df_celeb_synth                 [Face_Deepf] n=  93 acc=0.656 pred=[32, 0, 61, 0]
+    df_ff_deepfakes                [Face_Deepf] n=   6 acc=1.000 pred=[0, 0, 6, 0]
+    df_ff_face2face                [Face_Deepf] n=  10 acc=0.400 pred=[6, 0, 4, 0]
+    df_ff_faceshifter              [Face_Deepf] n=   4 acc=0.750 pred=[1, 0, 3, 0]
+    df_ff_faceswap                 [Face_Deepf] n=   8 acc=0.750 pred=[2, 0, 6, 0]
+    df_ff_neuraltextures           [Face_Deepf] n=  14 acc=0.714 pred=[4, 0, 10, 0]
+    df_google_dfd                  [Face_Deepf] n=  99 acc=0.798 pred=[20, 0, 79, 0]
+    df_liveportrait                [Face_Deepf] n=  28 acc=0.464 pred=[10, 2, 13, 3]
+    df_roop_swap                   [Face_Deepf] n=  12 acc=0.750 pred=[3, 0, 9, 0]
+    df_wav2lip                     [Face_Deepf] n=  30 acc=0.900 pred=[3, 0, 27, 0]
+    real_beauty_filtered           [Real      ] n= 104 acc=0.971 pred=[101, 1, 2, 0]
+    real_celeb                     [Real      ] n=  36 acc=0.667 pred=[24, 0, 12, 0]
+    real_celebv_talking            [Real      ] n=  32 acc=0.844 pred=[27, 1, 4, 0]
+    real_deepaction_pexels         [Real      ] n=  12 acc=0.333 pred=[4, 4, 4, 0]
+    real_dfd                       [Real      ] n=  39 acc=0.821 pred=[32, 0, 7, 0]
+    real_ff_orig                   [Real      ] n=  38 acc=0.526 pred=[20, 0, 18, 0]
+    real_motovlog                  [Real      ] n=  20 acc=0.950 pred=[19, 1, 0, 0]
+    real_pexels                    [Real      ] n=   8 acc=0.000 pred=[0, 6, 2, 0]
+    real_ph_social                 [Real      ] n=  20 acc=0.850 pred=[17, 3, 0, 0]
+    real_talking_head              [Real      ] n=  32 acc=0.844 pred=[27, 0, 5, 0]
+    real_tiktok_screenrec          [Real      ] n= 105 acc=0.914 pred=[96, 6, 3, 0]
+    real_ucf101                    [Real      ] n=  50 acc=0.880 pred=[44, 6, 0, 0]
+    real_videocall_asian           [Real      ] n=  12 acc=0.917 pred=[11, 0, 1, 0]
+    real_videocall_selfie          [Real      ] n=  18 acc=1.000 pred=[18, 0, 0, 0]
+    real_videocall_webcam          [Real      ] n=   4 acc=1.000 pred=[4, 0, 0, 0]
+    real_youtube                   [Real      ] n=  68 acc=0.838 pred=[57, 1, 10, 0]
+    reenc_ai_alpha                 [AI_Generat] n=   6 acc=1.000 pred=[0, 6, 0, 0]
+    reenc_ai_hunyuan               [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    reenc_ai_mochi-1-24-7-25       [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    reenc_ai_pika                  [AI_Generat] n=   6 acc=0.667 pred=[2, 4, 0, 0]
+    reenc_ai_pika2.2               [AI_Generat] n=   4 acc=1.000 pred=[0, 4, 0, 0]
+    reenc_ai_ray2                  [AI_Generat] n=   4 acc=1.000 pred=[0, 4, 0, 0]
+    reenc_ai_seedance-1-pro-24-7-25 [AI_Generat] n=   6 acc=1.000 pred=[0, 6, 0, 0]
+    reenc_ai_sora                  [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    reenc_ai_veo2                  [AI_Generat] n=   8 acc=1.000 pred=[0, 8, 0, 0]
+    reenc_ai_veo3                  [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    reenc_ai_veo31                 [AI_Generat] n=   6 acc=1.000 pred=[0, 6, 0, 0]
+    reenc_ai_wan2.1                [AI_Generat] n=   8 acc=1.000 pred=[0, 8, 0, 0]
+    reenc_df_celeb                 [Face_Deepf] n=  22 acc=0.500 pred=[10, 1, 11, 0]
+    reenc_real_celeb               [Real      ] n=  14 acc=0.714 pred=[10, 0, 4, 0]
+    reenc_real_dfd                 [Real      ] n=  14 acc=0.857 pred=[12, 0, 2, 0]
+    reenc_real_pexels              [Real      ] n=   8 acc=0.125 pred=[1, 5, 2, 0]
+    reenc_real_ucf101              [Real      ] n=  20 acc=0.800 pred=[16, 4, 0, 0]
+    reenc_real_youtube             [Real      ] n=  12 acc=0.750 pred=[9, 0, 3, 0]
+    ui_screen                      [NonVideo_U] n= 394 acc=0.987 pred=[0, 4, 1, 389]
+  Confusion (rows=true):
+      549    38    79     0
+       41   483     3     1
+       91     3   229     3
+        0     4     1   389
+VERIFIED scrollshield_stage1_detector_fp16.tflite: 13.80 MB | CPU(2t)=47.65 ms | Acc=86.21% | NewSocialAI=85.6% | BeautyReal=97.1% | ScreenRecReal=91.4% | DF=70.2% | UI=98.7%
+WARNING:absl:Please consider providing the trackable_obj argument in the from_concrete_functions. Providing without the trackable_obj argument is deprecated and it will use the deprecated conversion path.
+
+=== Stage 1 v4 EfficientNetV2-B0 TFLite INT8 TEST === acc=0.8605 | macro_rec=0.8563
+  TARGETS -> New Social AI Recall=85.3% (n=292) | Beauty/AR-Filtered Real=97.1% (n=104) | TikTok ScreenRec Real=91.4% (n=105) | UI Scroll=99.0%
+  Real                   P=0.805 R=0.820 F1=0.812 n=666
+  AI_Generated_Video     P=0.916 R=0.913 F1=0.915 n=528
+  Face_Deepfake          P=0.725 R=0.702 F1=0.713 n=326
+  NonVideo_UI_Scroll     P=0.990 R=0.990 F1=0.990 n=394
+  Per-source accuracy:
+    ai_Veo3_1                      [AI_Generat] n=  18 acc=0.944 pred=[1, 17, 0, 0]
+    ai_alpha                       [AI_Generat] n=  18 acc=1.000 pred=[0, 18, 0, 0]
+    ai_animatediff                 [AI_Generat] n=  10 acc=0.900 pred=[1, 9, 0, 0]
+    ai_avatar_echomimic            [AI_Generat] n=  20 acc=0.900 pred=[2, 18, 0, 0]
+    ai_avatar_memo                 [AI_Generat] n=  24 acc=1.000 pred=[0, 24, 0, 0]
+    ai_cogvideox                   [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    ai_hunyuan                     [AI_Generat] n=  12 acc=1.000 pred=[0, 12, 0, 0]
+    ai_i2v_animate                 [AI_Generat] n=   8 acc=1.000 pred=[0, 8, 0, 0]
+    ai_i2v_dynamicrafter           [AI_Generat] n=  10 acc=0.600 pred=[4, 6, 0, 0]
+    ai_i2v_hailuo02                [AI_Generat] n=  16 acc=1.000 pred=[0, 16, 0, 0]
+    ai_i2v_hunyuan                 [AI_Generat] n=   8 acc=0.750 pred=[2, 6, 0, 0]
+    ai_i2v_ltx2                    [AI_Generat] n=   6 acc=0.500 pred=[2, 3, 0, 1]
+    ai_i2v_marey                   [AI_Generat] n=  14 acc=0.929 pred=[0, 13, 1, 0]
+    ai_i2v_runway_gen4             [AI_Generat] n=  12 acc=0.833 pred=[2, 10, 0, 0]
+    ai_i2v_seedance                [AI_Generat] n=  14 acc=0.929 pred=[1, 13, 0, 0]
+    ai_i2v_wan22                   [AI_Generat] n=   6 acc=0.667 pred=[2, 4, 0, 0]
+    ai_kling                       [AI_Generat] n=  16 acc=0.875 pred=[2, 14, 0, 0]
+    ai_luma                        [AI_Generat] n=  28 acc=0.821 pred=[3, 23, 2, 0]
+    ai_mochi-1-24-7-25             [AI_Generat] n=   3 acc=1.000 pred=[0, 3, 0, 0]
+    ai_music_omnihuman             [AI_Generat] n=  12 acc=1.000 pred=[0, 12, 0, 0]
+    ai_pika                        [AI_Generat] n=  15 acc=1.000 pred=[0, 15, 0, 0]
+    ai_pika2.2                     [AI_Generat] n=  12 acc=1.000 pred=[0, 12, 0, 0]
+    ai_ray2                        [AI_Generat] n=  24 acc=1.000 pred=[0, 24, 0, 0]
+    ai_runway_deepact              [AI_Generat] n=   6 acc=0.833 pred=[1, 5, 0, 0]
+    ai_sdvideo                     [AI_Generat] n=   6 acc=1.000 pred=[0, 6, 0, 0]
+    ai_seedance-1-pro-24-7-25      [AI_Generat] n=   9 acc=1.000 pred=[0, 9, 0, 0]
+    ai_social_hud                  [AI_Generat] n=  36 acc=0.750 pred=[8, 27, 1, 0]
+    ai_social_shorts               [AI_Generat] n=  28 acc=0.786 pred=[6, 22, 0, 0]
+    ai_sora                        [AI_Generat] n=  18 acc=1.000 pred=[0, 18, 0, 0]
+    ai_veo2                        [AI_Generat] n=  18 acc=1.000 pred=[0, 18, 0, 0]
+    ai_veo3                        [AI_Generat] n=   9 acc=1.000 pred=[0, 9, 0, 0]
+    ai_videopoet                   [AI_Generat] n=  10 acc=0.800 pred=[2, 8, 0, 0]
+    ai_wan2.1                      [AI_Generat] n=  24 acc=1.000 pred=[0, 24, 0, 0]
+    df_celeb_synth                 [Face_Deepf] n=  93 acc=0.656 pred=[32, 0, 61, 0]
+    df_ff_deepfakes                [Face_Deepf] n=   6 acc=1.000 pred=[0, 0, 6, 0]
+    df_ff_face2face                [Face_Deepf] n=  10 acc=0.500 pred=[5, 0, 5, 0]
+    df_ff_faceshifter              [Face_Deepf] n=   4 acc=0.750 pred=[1, 0, 3, 0]
+    df_ff_faceswap                 [Face_Deepf] n=   8 acc=0.750 pred=[2, 0, 6, 0]
+    df_ff_neuraltextures           [Face_Deepf] n=  14 acc=0.786 pred=[3, 0, 11, 0]
+    df_google_dfd                  [Face_Deepf] n=  99 acc=0.788 pred=[21, 0, 78, 0]
+    df_liveportrait                [Face_Deepf] n=  28 acc=0.429 pred=[11, 2, 12, 3]
+    df_roop_swap                   [Face_Deepf] n=  12 acc=0.750 pred=[3, 0, 9, 0]
+    df_wav2lip                     [Face_Deepf] n=  30 acc=0.900 pred=[3, 0, 27, 0]
+    real_beauty_filtered           [Real      ] n= 104 acc=0.971 pred=[101, 1, 2, 0]
+    real_celeb                     [Real      ] n=  36 acc=0.639 pred=[23, 0, 13, 0]
+    real_celebv_talking            [Real      ] n=  32 acc=0.844 pred=[27, 1, 4, 0]
+    real_deepaction_pexels         [Real      ] n=  12 acc=0.333 pred=[4, 4, 4, 0]
+    real_dfd                       [Real      ] n=  39 acc=0.821 pred=[32, 0, 7, 0]
+    real_ff_orig                   [Real      ] n=  38 acc=0.526 pred=[20, 0, 18, 0]
+    real_motovlog                  [Real      ] n=  20 acc=0.950 pred=[19, 1, 0, 0]
+    real_pexels                    [Real      ] n=   8 acc=0.000 pred=[0, 7, 1, 0]
+    real_ph_social                 [Real      ] n=  20 acc=0.850 pred=[17, 3, 0, 0]
+    real_talking_head              [Real      ] n=  32 acc=0.844 pred=[27, 0, 5, 0]
+    real_tiktok_screenrec          [Real      ] n= 105 acc=0.914 pred=[96, 6, 3, 0]
+    real_ucf101                    [Real      ] n=  50 acc=0.880 pred=[44, 6, 0, 0]
+    real_videocall_asian           [Real      ] n=  12 acc=1.000 pred=[12, 0, 0, 0]
+    real_videocall_selfie          [Real      ] n=  18 acc=1.000 pred=[18, 0, 0, 0]
+    real_videocall_webcam          [Real      ] n=   4 acc=1.000 pred=[4, 0, 0, 0]
+    real_youtube                   [Real      ] n=  68 acc=0.809 pred=[55, 1, 12, 0]
+    reenc_ai_alpha                 [AI_Generat] n=   6 acc=1.000 pred=[0, 6, 0, 0]
+    reenc_ai_hunyuan               [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    reenc_ai_mochi-1-24-7-25       [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    reenc_ai_pika                  [AI_Generat] n=   6 acc=0.667 pred=[2, 4, 0, 0]
+    reenc_ai_pika2.2               [AI_Generat] n=   4 acc=1.000 pred=[0, 4, 0, 0]
+    reenc_ai_ray2                  [AI_Generat] n=   4 acc=1.000 pred=[0, 4, 0, 0]
+    reenc_ai_seedance-1-pro-24-7-25 [AI_Generat] n=   6 acc=1.000 pred=[0, 6, 0, 0]
+    reenc_ai_sora                  [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    reenc_ai_veo2                  [AI_Generat] n=   8 acc=1.000 pred=[0, 8, 0, 0]
+    reenc_ai_veo3                  [AI_Generat] n=   2 acc=1.000 pred=[0, 2, 0, 0]
+    reenc_ai_veo31                 [AI_Generat] n=   6 acc=1.000 pred=[0, 6, 0, 0]
+    reenc_ai_wan2.1                [AI_Generat] n=   8 acc=1.000 pred=[0, 8, 0, 0]
+    reenc_df_celeb                 [Face_Deepf] n=  22 acc=0.500 pred=[10, 1, 11, 0]
+    reenc_real_celeb               [Real      ] n=  14 acc=0.643 pred=[9, 0, 5, 0]
+    reenc_real_dfd                 [Real      ] n=  14 acc=0.857 pred=[12, 0, 2, 0]
+    reenc_real_pexels              [Real      ] n=   8 acc=0.250 pred=[2, 4, 2, 0]
+    reenc_real_ucf101              [Real      ] n=  20 acc=0.800 pred=[16, 4, 0, 0]
+    reenc_real_youtube             [Real      ] n=  12 acc=0.667 pred=[8, 0, 4, 0]
+    ui_screen                      [NonVideo_U] n= 394 acc=0.990 pred=[0, 3, 1, 390]
+  Confusion (rows=true):
+      546    38    82     0
+       41   482     4     1
+       91     3   229     3
+        0     3     1   390
+VERIFIED scrollshield_stage1_detector_int8.tflite: 7.58 MB | CPU(2t)=39.26 ms | Acc=86.05% | NewSocialAI=85.3% | BeautyReal=97.1% | ScreenRecReal=91.4% | DF=70.2% | UI=99.0%
+
+=== End-to-End 2-Stage Cascade Simulation (Stage 1 v4 EfficientNetV2-B0 INT8 + Unchanged Stage 2 & scam_rules) ===
+  [SAFE]    Real Scrolling Feed (UI Screen)             (ui_screen) -> S1: NonVideo_UI_Scroll (Fake=1.2%) => Stage 2 Skipped | Rules=0.00
+  [SAFE]    Real Beauty-Filtered Selfie/Vlog            (real_beauty_filtered) -> S1: Real (Fake=0.4%) => Stage 2 Skipped | Rules=0.00
+  [SAFE]    Real TikTok Screen Recording (HUD)          (real_tiktok_screenrec) -> S1: Real (Fake=0.4%) => Stage 2 Skipped | Rules=0.00
+  [SAFE]    Real Video Call (Low-Light Asian)           (real_videocall_asian) -> S1: Real (Fake=8.5%) => Stage 2 Skipped | Rules=0.00
+  [FLAGGED] Viral AI Short w/ HUD + PH Phishing OCR     (ai_social_hud) -> S1: AI_Generated_Video (74.2%) => S2: Phishing_Malicious_Link (Harm=100.0%) | Rules=1.00
+  [FLAGGED] AI Avatar/Influencer + Partial Taglish Scam (ai_avatar_echomimic) -> S1: AI_Generated_Video (98.5%) => S2: Scam_Financial_Fraud (Harm=99.7%) | Rules=0.52
+  [FLAGGED] Lip-Sync Deepfake + Authority SE Script     (df_wav2lip) -> S1: Face_Deepfake (74.5%) => S2: Social_Engineering_Manipulation (Harm=100.0%) | Rules=1.00
+  [FLAGGED] Viral AI Short + Benign Taglish Caption     (ai_social_shorts) -> S1: AI_Generated_Video (97.8%) => S2: Harmless (Harm=7.0%) | Rules=0.00
+
+Updated scrollshield_metadata.json (Stage 1 v4 EfficientNetV2-B0; Stage 2 + scam_rules UNCHANGED)
+Regenerated evaluation_dashboard.png
+
+=== Pre-Zip Verification (ALL 4 .tflite Models) ===
+  [OK] scrollshield_stage1_detector_fp16.tflite   | 13.80 MB | in=[[1, 4, 192, 192, 3]] -> out=[1, 4] | ops=18 (builtin only)
+  [OK] scrollshield_stage1_detector_int8.tflite   |  7.58 MB | in=[[1, 4, 192, 192, 3]] -> out=[1, 4] | ops=17 (builtin only)
+  [OK] scrollshield_stage2_harm_fp16.tflite       |  2.09 MB | in=[[1, 512]] -> out=[1, 4] | ops=25 (builtin only)
+  [OK] scrollshield_stage2_harm_int8.tflite       |  1.15 MB | in=[[1, 512]] -> out=[1, 4] | ops=25 (builtin only)
+
+Bundle ready: /content/scrollshield_export/scrollshield_mobile_bundle.zip (22.46 MB)
+
+<<< DONE STEP 3: Stage 1 v4 Pure-Float32 Calibration, FP16/INT8 TFLite Export, Verify, Dashboard & Bundle Zip in 3.17 min
+
+ALL STAGE 1 V4 EFFICIENTNETV2-B0 STEPS SUCCEEDED in 68.58 min!
