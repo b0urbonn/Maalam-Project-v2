@@ -9,11 +9,18 @@ floating bubble auto-scans the screen in Live mode, or lets you check links
 and screenshots yourself in Manual mode. Flagged results land in Alerts and
 History with a verdict, confidence score and localized findings. Offline
 Learn lessons teach you to spot fakes, and a built-in assistant answers
-questions from the same engine. Verdicts come from on-device Gemma 4 E2B or
-cloud Gemini — the local provider keeps content on the device, while Cloud
-sends your prompt and attachments to Google's API. Everything is stored in
-local SQLite; no account is needed. The Android app uses native modules,
-so run it in a development build; Expo Go is not supported.
+questions in chat.
+
+Detection runs entirely on-device with **ScrollShield**, a bundled 2-stage
+FP16 TFLite pipeline (~5.15 MB): Stage 1 (MobileNetV3-Small + SRM residual
+kernels + temporal flicker head) classifies video/deepfake content, and
+Stage 2 (English/Tagalog byte-CNN) classifies scam, phishing and social-
+engineering text, backed by a deterministic scam-rules engine. No model
+download and no API key are needed for detection, and scanned content stays
+on the device. Google Gemini is used only for the optional assistant chat,
+with an API key you provide. Everything is stored in local SQLite; no
+account is needed. The Android app uses native modules, so run it in a
+development build; Expo Go is not supported.
 
 ## Documentation
 
@@ -29,8 +36,8 @@ See **[docs/README.md](docs/README.md)** for the documentation index.
 ## Download
 
 Grab the installable APK from
-[Releases](https://github.com/b0urbonn/Maalam-Project/releases) —
-`maalam-1.0.3-release.apk` (v1.0.3, debug-signed, ARM devices).
+[Releases](https://github.com/b0urbonn/Maalam-Project-v2/releases)
+(debug-signed, ARM devices).
 
 ## Quick start
 
@@ -49,9 +56,9 @@ npx expo start --dev-client --tunnel
 
 A release APK can be built locally with
 `cd android && ./gradlew assembleRelease` — see [the guide](docs/GUIDE.md).
-
-The local Gemma model is downloaded separately from Detector settings. Setup,
-cloud build and device requirements are in the [student guide](docs/GUIDE.md).
+The ScrollShield models ship inside the app, so detection works offline
+out of the box. Setup, cloud build and device requirements are in the
+[student guide](docs/GUIDE.md).
 
 ## Promo video
 
@@ -63,3 +70,7 @@ cd demo-video && npm install
 npm run render:all   # 81s landscape + portrait
 npm run render:60    # 60s landscape + portrait
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
