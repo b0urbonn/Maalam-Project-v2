@@ -6,6 +6,7 @@ import { cropFindingRegions, deleteFindingCrops } from '@/attachments/regionCrop
 import { getDb, newId } from '@/db/client';
 import { detectionsDir, insertDetection } from '@/db/detections';
 import { analyzeFrame, type MonitorFrame } from '@/detection/analyze';
+import { framesToDelete } from '@/detection/liveFrames';
 import { quickChat } from '@/detection/quickChat';
 import type { ChatMessage } from '@/ai';
 import { annotateDetectedRegions, reportQuickReply, reportResult, type MonitorFinding } from '@/monitor/native';
@@ -144,8 +145,8 @@ export default async function maalamScanTask(
   } finally {
     clearTimeout(timeout);
     if (!persisted) await deleteFindingCrops(croppedFindings);
-    if (data?.imageUri?.startsWith(FileSystem.cacheDirectory ?? 'file://')) {
-      await FileSystem.deleteAsync(data.imageUri, { idempotent: true }).catch(() => {});
+    for (const uri of framesToDelete(data, FileSystem.cacheDirectory ?? 'file://')) {
+      await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
     }
   }
 }

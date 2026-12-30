@@ -10,6 +10,12 @@ attached to the matching GitHub Release.
   app, whether Android lets Maalam capture its playback audio. Saves sound
   levels only, never audio. Needs Android 10 or later.
 
+### Changed
+- **Live scan input**: screen sharing now scans bursts of 4 frames about
+  120 ms apart instead of single frames, and live frames are cropped to the
+  video area before Stage 1, matching how the model was trained. Text
+  recognition still reads the full frame. Not yet measured on a device.
+
 ---
 
 ## [1.1.0] — 2026-12-04

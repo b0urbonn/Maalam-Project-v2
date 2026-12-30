@@ -5,7 +5,7 @@ import com.facebook.react.HeadlessJsTaskService
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.jstasks.HeadlessJsTaskConfig
 
-/** Runs the JS "MaalamScan" headless task for one captured frame. */
+/** Runs the JS "MaalamScan" headless task for one captured frame or burst. */
 class MaalamScanTaskService : HeadlessJsTaskService() {
   override fun getTaskConfig(intent: Intent?): HeadlessJsTaskConfig? {
     val extras = intent?.extras ?: return null

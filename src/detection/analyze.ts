@@ -13,6 +13,7 @@ import {
   detectContentCredentials,
   extractAudioSignals,
   extractImageSignals,
+  extractLiveFrames,
   extractVideoSignals,
   type ContentCredentialsResult,
   type DetectedRegion,
@@ -26,13 +27,17 @@ import {
   scamRuleFindings,
   scoreScamRules,
 } from '@/detection/scamRules';
+import { liveFrameUris } from '@/detection/liveFrames';
 import type { Settings } from '@/settings/storage';
 
 export interface MonitorFrame {
   frameId: string;
   packageName: string;
   appLabel: string;
+  /** Full frame used for OCR and evidence; the newest frame of a burst. */
   imageUri?: string;
+  /** Screen-share burst, oldest first, including imageUri. */
+  frameUris?: string[];
   screenText?: string;
   capturedAt?: number;
 }
@@ -271,11 +276,10 @@ export async function analyzeFrame(
 
   if (frame.imageUri) {
     // Fast Stage-1 pass first: decode 192x192 RGB without OCR unless Stage 2 wakes up!
-    const fastSignals = await extractImageSignals(frame.imageUri, false);
+    // A full burst replaces the engine's whole 4-frame buffer.
+    const rgbFrames = await extractLiveFrames(liveFrameUris(frame));
     throwIfAborted(signal);
-
-    const rgbBytes = decodeBase64Bytes(fastSignals.rgbBase64);
-    engine.pushFrame(rgbBytes, frame.packageName);
+    for (const rgb of rgbFrames) engine.pushFrame(decodeBase64Bytes(rgb), frame.packageName);
 
     const c2pa = frame.imageUri
       ? await detectContentCredentials(frame.imageUri).catch(() => null)

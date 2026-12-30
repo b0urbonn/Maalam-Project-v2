@@ -25,7 +25,7 @@ Maalam uses **ScrollShield**, a built-in **2-Stage Cascaded FP16 `.tflite` pipel
 
 ## Live Monitor Behaviour
 
-- **Scan cadence**: `minIntervalMs = 6000` (configurable via `useMonitorSync`), plus a 1s native debounce. Each scan captures one screenshot → 192×192 RGB frame.
+- **Scan cadence**: `minIntervalMs = 6000` (configurable via `useMonitorSync`), plus a 1s native debounce. Each scan captures one screenshot → 192×192 RGB frame of the video area. Screen share instead captures bursts of 4 frames ~120 ms apart, with a pause of at least 1.8 s between bursts.
 - **Scene-cut settle**: `analyzeFrame` skips evaluation on transition frames (package change or mean pixel diff > 0.28) so the 4-frame ring buffer can settle.
 - **Stage-2 ungating**: Stage 2 (text-only, ~3 ms) runs whenever any accessibility/OCR text or URLs are visible — even when Stage 1 says `Real`/`NonVideo_UI_Scroll` — so scam text on real footage is still caught.
 - **2-vote confirmation**: a frame must be flagged on **2 consecutive evaluations** before an alert is persisted/shown; scene cuts and app switches reset the counter.

@@ -98,6 +98,10 @@ class AppMonitorModule : Module() {
       ScrollShieldMediaExtractor.extractImageSignals(context, uri, includeOcr)
     }
 
+    AsyncFunction("extractLiveFrames") { uris: List<String> ->
+      ScrollShieldMediaExtractor.extractLiveFrames(context, uris)
+    }
+
     AsyncFunction("extractVideoSignals") { uri: String ->
       ScrollShieldMediaExtractor.extractVideoSignals(context, uri)
     }

@@ -98,6 +98,7 @@ interface AppMonitorModule {
   annotateDetectedRegions?: (uri: string, regions: DetectedRegion[]) => Promise<string | null>;
   detectContentCredentials?: (uri: string) => Promise<ContentCredentialsResult>;
   extractImageSignals?: (uri: string, includeOcr: boolean) => Promise<ExtractedImageSignals>;
+  extractLiveFrames?: (uris: string[]) => Promise<string[]>;
   extractVideoSignals?: (uri: string) => Promise<ExtractedVideoSignals>;
   extractAudioSignals?: (uri: string) => Promise<ExtractedAudioSignals>;
   getInstalledApps(): Promise<InstalledApp[]>;
@@ -239,6 +240,14 @@ export async function extractImageSignals(uri: string, includeOcr = true): Promi
     throw new Error('ScrollShield native frame extractor is unavailable. Rebuild the Android app.');
   }
   return native.extractImageSignals(uri, includeOcr);
+}
+
+/** Live screen frames only: base64 192x192 RGB of each frame's video area. */
+export async function extractLiveFrames(uris: string[]): Promise<string[]> {
+  if (!native?.extractLiveFrames) {
+    throw new Error('ScrollShield native frame extractor is unavailable. Rebuild the Android app.');
+  }
+  return native.extractLiveFrames(uris);
 }
 
 export async function extractVideoSignals(uri: string): Promise<ExtractedVideoSignals> {

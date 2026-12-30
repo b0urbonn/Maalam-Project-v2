@@ -226,6 +226,28 @@ object ScrollShieldMediaExtractor {
     }
   }
 
+  /** Live screen frames only: crops each frame to its video area, then resizes it
+   *  to 192x192 RGB. Returns one base64 frame per URI; repeats are decoded once. */
+  fun extractLiveFrames(context: Context, uris: List<String>): List<String> {
+    val decoded = HashMap<String, String>()
+    return uris.take(CLIP_LEN).map { uri ->
+      decoded.getOrPut(uri) {
+        val bitmap = decodeBoundedBitmap(resolveSafeFile(context, uri, 20L * 1024 * 1024))
+        try {
+          val crop = liveFrameCrop(bitmap.width, bitmap.height)
+          val area = Bitmap.createBitmap(bitmap, crop.x, crop.y, crop.side, crop.side)
+          try {
+            Base64.encodeToString(bitmapToRgb192(area), Base64.NO_WRAP)
+          } finally {
+            if (area !== bitmap) area.recycle()
+          }
+        } finally {
+          bitmap.recycle()
+        }
+      }
+    }
+  }
+
   fun extractVideoSignals(context: Context, uri: String): Map<String, Any?> {
     val file = resolveSafeFile(context, uri, 85L * 1024 * 1024)
     val retriever = MediaMetadataRetriever()

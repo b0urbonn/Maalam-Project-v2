@@ -41,7 +41,12 @@ class MaalamProjectionService : Service() {
     private const val EXTRA_RESULT_DATA = "resultData"
     private const val EXTRA_SINGLE_CAPTURE = "singleCapture"
     @Volatile private var singleCaptureCallback: ((Result<String>) -> Unit)? = null
+    /** Pause between bursts. */
     private const val MIN_FRAME_INTERVAL_MS = 1_800L
+    // Stage 1 was trained on 4 frames 0.12 s apart (cell_s1_v3_expand.py).
+    private const val BURST_FRAMES = 4
+    private const val BURST_INTERVAL_MS = 120L
+    private const val SCAN_TIMEOUT_MS = 120_000L
     const val SHARED_SCREEN_PACKAGE = "com.maalam.app.sharedscreen"
     const val SHARED_SCREEN_LABEL = "Shared screen"
 
@@ -97,6 +102,10 @@ class MaalamProjectionService : Service() {
   private var imageReader: ImageReader? = null
   private var inFlightFrameId: String? = null
   private var lastFrameAt = 0L
+  // Handler thread only. A non-empty burst means a clip is being captured.
+  private val burst = mutableListOf<Bitmap>()
+  private var heldImage: Image? = null
+  private val sampleBurst = Runnable { sampleBurstFrame() }
   private var singleCapture = false
   private var captureNotBefore = 0L
   private var densityDpi = 0
@@ -149,6 +158,7 @@ class MaalamProjectionService : Service() {
       val callback = object : MediaProjection.Callback() {
         override fun onStop() {
           handler.post {
+            discardBurst()
             releaseCaptureResources(stopProjection = false)
             active = false
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -178,6 +188,7 @@ class MaalamProjectionService : Service() {
     releaseCaptureResources(stopProjection = true)
     if (instance?.get() === this) instance = null
     handler.removeCallbacksAndMessages(null)
+    handler.post { discardBurst() }
     handlerThread.quitSafely()
     super.onDestroy()
   }
@@ -194,9 +205,11 @@ class MaalamProjectionService : Service() {
   private fun configureCapture(width: Int, height: Int) {
     val activeProjection = projection ?: return
     if (width == currentWidth && height == currentHeight && imageReader != null) return
+    discardBurst() // Never mix frame sizes in one clip.
     currentWidth = width
     currentHeight = height
-    val nextReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
+    // acquireLatestImage needs two free images besides the one a burst holds.
+    val nextReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3)
     nextReader.setOnImageAvailableListener({ reader -> captureLatestFrame(reader) }, handler)
     val oldReader = imageReader
     imageReader = nextReader
@@ -222,40 +235,24 @@ class MaalamProjectionService : Service() {
 
   private fun captureLatestFrame(reader: ImageReader) {
     val image = try { reader.acquireLatestImage() } catch (_: Exception) { null } ?: return
+    if (burst.isNotEmpty()) {
+      // Keep only the newest frame; sampleBurst reads it when its slot is due.
+      heldImage?.close()
+      heldImage = image
+      return
+    }
     try {
       val now = SystemClock.elapsedRealtime()
       if (now < captureNotBefore || inFlightFrameId != null || (!singleCapture && now - lastFrameAt < MIN_FRAME_INTERVAL_MS)) return
       lastFrameAt = now
-      val source = imageToBitmap(image) ?: return
-      val scaled = scaleLongEdge(source, 768)
-      if (scaled !== source) source.recycle()
-      val frameId = UUID.randomUUID().toString()
-      val file = File(File(cacheDir, "monitor-frames").apply { mkdirs() }, "$frameId.jpg")
-      FileOutputStream(file).use { scaled.compress(Bitmap.CompressFormat.JPEG, 80, it) }
-      scaled.recycle()
-      inFlightFrameId = frameId
+      val burstStart = SystemClock.uptimeMillis()
+      val frame = readFrame(image) ?: return
       if (singleCapture) {
-        completeSingleCapture(Result.success("file://${file.absolutePath}"))
-        handler.post { stopSelf() }
+        completeSingleShot(frame)
         return
       }
-      val extras = android.os.Bundle().apply {
-        putString("mode", "screenShare")
-        putString("frameId", frameId)
-        putString("packageName", SHARED_SCREEN_PACKAGE)
-        putString("appLabel", SHARED_SCREEN_LABEL)
-        putString("imageUri", "file://${file.absolutePath}")
-        putString("screenText", "")
-        putDouble("capturedAt", System.currentTimeMillis().toDouble())
-      }
-      try {
-        startService(Intent(this, MaalamScanTaskService::class.java).putExtras(extras))
-      } catch (error: Exception) {
-        inFlightFrameId = null
-        file.delete()
-        throw error
-      }
-      updateNotification("Checking the shared screen…")
+      burst.add(frame)
+      for (slot in 1 until BURST_FRAMES) handler.postAtTime(sampleBurst, burstStart + slot * BURST_INTERVAL_MS)
     } catch (error: Exception) {
       if (singleCapture) {
         completeSingleCapture(Result.failure(error))
@@ -265,6 +262,91 @@ class MaalamProjectionService : Service() {
     } finally {
       image.close()
     }
+  }
+
+  private fun readFrame(image: Image): Bitmap? {
+    val source = imageToBitmap(image) ?: return null
+    val scaled = scaleLongEdge(source, 768)
+    if (scaled !== source) source.recycle()
+    return scaled
+  }
+
+  private fun writeFrame(frame: Bitmap, name: String): File {
+    val file = File(File(cacheDir, "monitor-frames").apply { mkdirs() }, "$name.jpg")
+    FileOutputStream(file).use { frame.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+    return file
+  }
+
+  private fun completeSingleShot(frame: Bitmap) {
+    val frameId = UUID.randomUUID().toString()
+    val file = writeFrame(frame, frameId)
+    frame.recycle()
+    inFlightFrameId = frameId
+    completeSingleCapture(Result.success("file://${file.absolutePath}"))
+    handler.post { stopSelf() }
+  }
+
+  /** Fills one clip slot. The display emits nothing while the screen is
+   *  unchanged, so an empty slot repeats the frame that is still showing. */
+  private fun sampleBurstFrame() {
+    val previous = burst.lastOrNull() ?: return
+    val image = heldImage
+    heldImage = null
+    val frame = runCatching { image?.let { readFrame(it) } }.getOrNull()
+    image?.close()
+    burst.add(frame ?: previous)
+    if (burst.size >= BURST_FRAMES) dispatchBurst()
+  }
+
+  private fun dispatchBurst() {
+    val frameId = UUID.randomUUID().toString()
+    val directory = File(cacheDir, "monitor-frames")
+    val files = burst.indices.map { File(directory, "$frameId-$it.jpg") }
+    try {
+      val uris = mutableListOf<String>()
+      burst.forEachIndexed { index, frame ->
+        // A repeated slot reuses the file already written for that frame.
+        if (index > 0 && frame === burst[index - 1]) uris.add(uris[index - 1])
+        else uris.add("file://${writeFrame(frame, "$frameId-$index").absolutePath}")
+      }
+      val extras = android.os.Bundle().apply {
+        putString("mode", "screenShare")
+        putString("frameId", frameId)
+        putString("packageName", SHARED_SCREEN_PACKAGE)
+        putString("appLabel", SHARED_SCREEN_LABEL)
+        putString("imageUri", uris[uris.size - 1])
+        putStringArray("frameUris", uris.toTypedArray())
+        putString("screenText", "")
+        putDouble("capturedAt", System.currentTimeMillis().toDouble())
+      }
+      inFlightFrameId = frameId
+      startService(Intent(this, MaalamScanTaskService::class.java).putExtras(extras))
+      // A headless task that dies without reporting must not block later scans.
+      handler.postDelayed({
+        if (inFlightFrameId == frameId) {
+          files.forEach { it.delete() }
+          onScanResult(frameId, null, "Screen check timed out.")
+        }
+      }, SCAN_TIMEOUT_MS)
+      updateNotification("Checking the shared screen…")
+    } catch (error: Exception) {
+      inFlightFrameId = null
+      files.forEach { it.delete() }
+      Log.e(TAG, "Could not check shared screen", error)
+    } finally {
+      discardBurst()
+      // Pause from the end of the burst, not its start.
+      lastFrameAt = SystemClock.elapsedRealtime()
+    }
+  }
+
+  /** Must run on the handler thread, which owns the burst. */
+  private fun discardBurst() {
+    handler.removeCallbacks(sampleBurst)
+    heldImage?.close()
+    heldImage = null
+    burst.forEach { it.recycle() } // Repeated slots share a bitmap; recycling twice is a no-op.
+    burst.clear()
   }
 
   private fun imageToBitmap(image: Image): Bitmap? {
