@@ -6,21 +6,16 @@
 SQLite (with a 12 s timeout and a retry screen), warms up the detector, preloads the mascot animation, and starts `useMonitorSync`
 (which keeps the native monitor's config in step with settings). Two
 `Stack.Protected` guards show onboarding until it is completed, then the main
-app. When app lock is enabled the layout overlays `AppLockScreen` — on cold
-start and again when the app returns from the background after the configured
-delay (immediately, 1 min, or 5 min).
+app.
 
-`src/app/(tabs)/_layout.tsx` renders a custom `FloatingTabBar`: four visible
-tabs (Home, Scan, History, Learn) with a sliding selection pill, plus a large
-center **protection button** that opens `/apps` and reflects the monitor
-state (green Protected, grey Paused, amber setup states — Enable / Reconnect /
-Choose apps / Set up). `PopupProvider`
+`src/app/(tabs)/_layout.tsx` renders a custom `FloatingTabBar` with four tabs:
+Home, Scan, History and Protection. `useProtection` gives every screen the same
+protection state, text and next action. `PopupProvider`
 (blur-backed dialogs) wraps everything.
 
 Detector settings live in `src/app/detector-settings.tsx` (detector status,
-hardware delegate, audio capture test). Appearance, app lock, backup/restore, about and reset
-live in `src/app/settings.tsx`; the avatar/nickname live in
-`src/app/profile.tsx`.
+hardware delegate, speech model, audio capture test). Appearance, about and
+reset live in `src/app/settings.tsx`.
 
 ## Scan and detection pipeline
 
@@ -31,9 +26,28 @@ models and scam rules (see [LOCAL-AI.md](LOCAL-AI.md)):
   text gives a verdict (`deepfake | ai_generated | harmful | safe`), a
   confidence and findings, some with a normalized `region`. Safe results are
   kept too. Media is copied into `documentDirectory/scans/` and the row lands
-  in the `scans` table before the app opens `src/app/scans/[id].tsx`.
+  in the `scans` table; `src/app/scans/[id].tsx` shows the full result.
 - **Monitor frames** (`analyzeFrame`): only flagged results with confidence
   of at least 60 become detections; everything else is discarded.
+
+### Visible steps
+
+`src/detection/process.ts` records each check as ordered steps (frames, AI
+scores, text, speech, scam signs, result). `ProcessTimeline` draws them while a
+manual scan runs and again on the result page, from the `process` column. For
+live checks the headless task sends the steps through `reportProcess`; the
+bubble panel and the Scan tab show the newest one. Frame previews are the exact
+192x192 images given to Stage 1.
+
+### Speech to text
+
+`src/speech/model.ts` downloads Omnilingual ASR 300M CTC (int8, Apache-2.0) once
+and the native module checks its SHA-256. `CtcSpeechModel.kt` runs it with ONNX
+Runtime. Files are transcribed for up to 60 s in chunks of up to 8 s. During
+screen sharing, `LiveSpeech.kt` captures the playing sound in chunks of up to
+6 s and keeps the last 30 s of text; if the phone is too slow it skips old sound
+and says so. Without the model, files use the phone's offline recognizer if it
+has one (Android 13+). Audio is never sent anywhere.
 
 On Android the frames are captured by the monitor service and analysed in a
 headless task (`index.js` registers `MaalamScan` → `src/detection/task.ts`).
@@ -70,16 +84,12 @@ link address are checked.
   detections plus helpers for unread counts, per-day stats and per-app
   listings; deletes also remove the associated media and finding crops.
 - `src/settings/storage.ts` stores regular settings in Expo SQLite KV Store
-  (backend, nickname, avatar, theme, monitored apps, monitoring switch,
-  alertsSeenAt, app-lock flags).
+  (backend, theme, monitored apps, monitoring switch, alertsSeenAt).
 - `src/attachments/files.ts` copies picked images and recordings into
   `documentDirectory/attachments/` and scan media into
   `documentDirectory/scans/`. Detection screenshots live in `documentDirectory/detections/`,
   finding crops in `detection-crops/`, and transient
   files (linked media, monitor attachments, app icons) in `cacheDirectory/`.
-- `src/backup/` exports one JSON file with the nickname, theme and detector
-  backend. Scans, detections and media are not included. Chat messages in older
-  backups are ignored.
 
 ## RAM and device detection
 
@@ -107,7 +117,7 @@ visible while the resource sample updates.
 Reusable buttons and icon buttons are in `src/components/Button.tsx`. The
 theme lives in `src/theme.ts`; light/dark preference is saved with the other
 settings. Shared motion presets are in `src/motion.ts` and text styles in
-`src/typography.ts`; `SmoothPressable`, `AnimatedNumber`, `PulseRing` and
+`src/typography.ts`; `SmoothPressable` and
 `AccessibilityPreferences.useReduceMotion` respect the reduced-motion
 setting. The Home screen draws an animated day/night pixel scene and the
 MascotImage fox (an animated WebP decoded by Fresco via the
@@ -129,10 +139,14 @@ prompt are owned by Android and are outside the app's popup layer.
   and, in Live mode, captures the screen when it changes — debounced,
   rate-limited by `minIntervalMs`, and deduplicated with a difference hash
   plus the visible-text snapshot (secure windows are skipped).
+  While protection is on it also runs as a foreground service. Without that,
+  swiping Maalam out of recents kills the process, and Android then treats the
+  service as crashed and does not bind it again until the user turns it off and
+  on. A phone maker's own force-stop can still turn it off.
 - **`MaalamProjectionService`** (foreground service with MediaProjection)
   handles the Live-tab screen-share flow: it captures only the app window or
-  display the user picks in Android's consent prompt, at most one frame per
-  15 s, shows a persistent notification with a Stop action, and also serves
+  display the user picks in Android's consent prompt, in bursts of four
+  frames at least 1.8 s apart, shows a persistent notification with a Stop action, and also serves
   one-off `captureScreenOnce` screenshots (4 s countdown, then stops) used by
   the overlay's Attach tool.
 - **`MaalamScanTaskService`** is a React Native HeadlessJsTaskService with a
@@ -165,11 +179,8 @@ and cycles multiple links) and Paste link (clipboard). Submissions run the
 Settings and status flow through the bridge both ways: `useMonitorSync`
 pushes config changes instantly via `SharedPreferences`, and
 `useMonitorService` polls `{enabled, connected, sharing}` once a second
-while the app is foregrounded. Usage stats for the Home weekly chart and the
-History coverage rings come from Android's Usage access permission —
-`hasUsageAccess`, `openUsageAccessSettings`, `getDailyUsage` — never from
-accessibility capture.
+while the app is foregrounded.
 
 `src/app/protected-apps.tsx` edits the monitored
-list, and `src/app/apps/index.tsx` is the protection dashboard (status,
+list, and `src/app/(tabs)/apps.tsx` is the Protection tab (status,
 launcher grid, per-app alert stats).

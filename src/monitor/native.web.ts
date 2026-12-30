@@ -129,3 +129,37 @@ export function getAudioCaptureTestState(): AudioTestState { return { running: n
 export async function cropDetectedRegions(_uri: string, _regions: DetectedRegion[]): Promise<(string | null)[]> { return []; }
 export async function annotateDetectedRegions(_uri: string, _regions: DetectedRegion[]): Promise<string | null> { return null; }
 export async function detectContentCredentials(_uri: string): Promise<ContentCredentialsResult> { return {}; }
+
+export interface LiveSpeech {
+  state: 'off' | 'unsupported' | 'no_model' | 'no_permission' | 'loading' | 'listening' | 'silent' | 'transcribing' | 'error';
+  message: string;
+  text: string;
+  audioMs: number;
+  tookMs: number;
+  skippedMs: number;
+}
+
+export async function clipThumbnails(_clipBase64: string): Promise<string[]> { return []; }
+export function isSpeechModelInstalled(): boolean { return false; }
+export async function installSpeechModel(_uri: string): Promise<void> {}
+export async function removeSpeechModel(): Promise<void> {}
+export function getLiveSpeech(): LiveSpeech {
+  return { state: 'off', message: '', text: '', audioMs: 0, tookMs: 0, skippedMs: 0 };
+}
+export function reportProcess(_process: string): void {}
+
+/** Sample check, so the step view can be previewed in the browser. */
+const SAMPLE_PROCESS = JSON.stringify({
+  at: Date.now(),
+  steps: [
+    { id: 'frames', title: 'Get the frames', state: 'done', detail: '4 frames taken from the video area of the screen.',
+      images: ['#C98B5B', '#C08457', '#B77D52', '#AF764D'].map((color) => svgIcon('', color)) },
+    { id: 'visual', title: 'Check for AI or face swap', state: 'done', detail: 'The frames look AI-generated.',
+      scores: [{ label: 'Real', value: 9 }, { label: 'AI-generated', value: 84 }, { label: 'Face swap', value: 5 }, { label: 'App screen', value: 2 }] },
+    { id: 'text', title: 'Read the text', state: 'done', detail: 'Words found on the screen.', text: 'Kumita ng 5,000 araw-araw! I-click ang link sa bio.' },
+    { id: 'speech', title: 'Turn speech into text', state: 'done', detail: 'Last 30 seconds. Some words may be wrong.', text: 'mag invest lang kayo ng limang daan at doble agad ang pera ninyo' },
+    { id: 'scam', title: 'Look for scam signs', state: 'running' },
+    { id: 'result', title: 'Result', state: 'waiting' },
+  ],
+});
+export function getLiveProcess(): string | null { return SAMPLE_PROCESS; }

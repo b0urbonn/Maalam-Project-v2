@@ -36,7 +36,7 @@ const SLIDES: { image: number; title: string; body: string }[] = [
     body: 'Pick a video, photo, voice clip or message. Maalam checks it for signs of AI generation and scams. Results can be wrong, so treat them as warnings.',
   },
   {
-    image: ONBOARDING_IMAGES[3],
+    image: ONBOARDING_IMAGES[2],
     title: 'Private by design',
     body: 'The detector runs on this phone and your scans are saved only here. Checking a link opens its page online.',
   },

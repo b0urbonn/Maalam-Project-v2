@@ -34,7 +34,7 @@ Maalam uses **ScrollShield**, a built-in **2-Stage Cascaded FP16 `.tflite` pipel
 ## Native Signal Extraction (`ScrollShieldMediaExtractor.kt`)
 
 - **Live Monitor & Screen Share**: `192×192` RGB frames push into `ScrollShieldEngine`'s rolling 4-frame ring buffer with L1 scene-cut reset and EMA temporal smoothing.
-- **Video Scans**: `MediaMetadataRetriever` samples 4-frame `192×192` RGB windows across the clip, runs bundled **Google ML Kit Text Recognition v2** on keyframes, and decodes the audio track to 16 kHz mono PCM for speech-to-text (`SpeechRecognizer` on Android 13+) and voice-synthesis acoustic analysis.
+- **Video Scans**: `MediaMetadataRetriever` samples 4-frame `192×192` RGB windows across the clip, runs bundled **Google ML Kit Text Recognition v2** on keyframes, and decodes the audio track to 16 kHz mono PCM for speech-to-text (the downloaded speech model, else the phone's offline recognizer on Android 13+) and voice-synthesis acoustic analysis.
 - **Image Scans**: Decodes photos with EXIF rotation, extracts `192×192` RGB + tall-screenshot scroll windows (`h > 0.72w`), and runs bundled ML Kit OCR + URL extraction.
 - **Audio & Text Scans**: Runs 16 kHz PCM acoustic prosody/jitter analysis + speech-to-text + Stage 2 multilingual Byte-CNN threat classification + scam rules.
 

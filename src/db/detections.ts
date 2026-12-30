@@ -4,6 +4,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { getDb } from '@/db/client';
 import { deleteFindingCrops } from '@/attachments/regionCrops';
 import { isOwnedMediaFile } from '@/attachments/ownedFile';
+import { parseProcess, type DetectionProcess } from '@/detection/process';
 import type { MonitorFinding } from '@/monitor/native';
 
 export const detectionsDir = () => `${FileSystem.documentDirectory}detections/`;
@@ -33,6 +34,8 @@ export interface Detection {
   screenText: string | null;
   provider: string | null;
   feedback: DetectionFeedback | null;
+  /** Steps of the check; null for records saved by older versions. */
+  process: DetectionProcess | null;
   createdAt: number;
 }
 
@@ -48,6 +51,7 @@ interface Row {
   screen_text: string | null;
   provider: string | null;
   feedback: string | null;
+  process: string | null;
   created_at: number;
 }
 
@@ -69,6 +73,7 @@ function toDetection(row: Row): Detection {
     screenText: row.screen_text,
     provider: row.provider,
     feedback: row.feedback === 'accurate' || row.feedback === 'false_positive' ? row.feedback : null,
+    process: parseProcess(row.process),
     createdAt: row.created_at,
   };
 }
@@ -78,10 +83,11 @@ export async function insertDetection(d: Detection): Promise<void> {
   await db.runAsync(
     `INSERT INTO detections
       (id, package_name, app_label, verdict, confidence, summary, findings,
-       screenshot_uri, screen_text, provider, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       screenshot_uri, screen_text, provider, process, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     d.id, d.packageName, d.appLabel, d.verdict, d.confidence, d.summary,
     JSON.stringify(d.findings), d.screenshotUri, d.screenText, d.provider,
+    d.process && JSON.stringify(d.process),
     d.createdAt
   );
 }

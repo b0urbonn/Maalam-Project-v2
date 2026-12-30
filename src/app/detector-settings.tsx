@@ -16,6 +16,7 @@ import { Button } from '@/components/Button';
 import { Dropdown, type DropdownOption } from '@/components/Dropdown';
 import { LocalHardwareStatus } from '@/components/LocalHardwareStatus';
 import { Section } from '@/components/Section';
+import { SpeechModelCard } from '@/components/SpeechModelCard';
 import { useLocalDevice, useSettings } from '@/settings/SettingsContext';
 import type { LocalBackend } from '@/settings/storage';
 import { useTheme, type Theme } from '@/theme';
@@ -54,6 +55,10 @@ export default function DetectorSettingsScreen() {
       contentContainerStyle={styles.scroll}
     >
       <ScrollShieldSection theme={theme} />
+
+      <Section title="Speech to text" theme={theme}>
+        <SpeechModelCard canRemove />
+      </Section>
 
       <Section title="Audio capture test" theme={theme}>
         <Text style={[styles.sectionNote, { color: theme.textSecondary }]}>

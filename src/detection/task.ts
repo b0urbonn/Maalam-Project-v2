@@ -6,9 +6,10 @@ import { cropFindingRegions, deleteFindingCrops } from '@/attachments/regionCrop
 import { getDb, newId } from '@/db/client';
 import { detectionsDir, insertDetection } from '@/db/detections';
 import { analyzeFrame, type MonitorFrame } from '@/detection/analyze';
+import type { DetectionProcess } from '@/detection/process';
 import { framesToDelete } from '@/detection/liveFrames';
 import { manualCheck, type CheckAttachment } from '@/detection/manualCheck';
-import { annotateDetectedRegions, reportQuickReply, reportResult, type MonitorFinding } from '@/monitor/native';
+import { annotateDetectedRegions, reportProcess, reportQuickReply, reportResult, type MonitorFinding } from '@/monitor/native';
 import { loadSettings } from '@/settings/storage';
 
 export default async function maalamScanTask(
@@ -65,6 +66,7 @@ export default async function maalamScanTask(
   const controller = new AbortController();
   let croppedFindings: MonitorFinding[] = [];
   let persisted = false;
+  let process: DetectionProcess | null = null;
   const timeout = setTimeout(() => controller.abort(), 45_000);
   try {
     await getDb();
@@ -80,7 +82,10 @@ export default async function maalamScanTask(
       return;
     }
 
-    const result = await analyzeFrame(data, settings, controller.signal);
+    const result = await analyzeFrame(data, settings, controller.signal, (next) => {
+      process = next;
+      reportProcess(JSON.stringify(next));
+    });
     if (!result) {
       reportResult(frameId, null);
       return;
@@ -116,6 +121,7 @@ export default async function maalamScanTask(
       screenText: data.screenText ?? null,
       provider: 'scrollshield',
       feedback: null,
+      process,
       createdAt: typeof data.capturedAt === 'number' ? data.capturedAt : Date.now(),
     });
     persisted = true;

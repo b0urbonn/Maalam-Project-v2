@@ -3,8 +3,8 @@
 Use this page to find setup steps and technical references for **Maalam** —
 an Android-first, offline-first detector for deepfakes, AI-generated media
 and harmful content (image/video/audio/text scans, verdict reports,
-protected-app and screen-share monitoring, a quick-check overlay,
-offline lessons and history).
+protected-app and screen-share monitoring, a quick-check overlay
+and history).
 
 ## Start here
 
@@ -12,13 +12,13 @@ offline lessons and history).
   (dev client and release APK), first launch, renaming, extension checklist,
   useful commands and troubleshooting.
 - [Full project overview](PROJECT-OVERVIEW.md): features (scan, live scan,
-  verdicts, monitor, learn, history), navigation, onboarding, settings,
+  verdicts, monitor, history), navigation, onboarding, settings,
   offline flow and extension examples.
 
 ## Technical references
 
 - [Architecture and data flow](ARCHITECTURE.md): screen routing,
-  persistence, backup, scan/detection pipeline and the
+  persistence, scan/detection pipeline and the
   protected-app monitor.
 - [On-device detector](LOCAL-AI.md): the two bundled models, scam rules, live
   monitor behaviour and metrics.

@@ -174,6 +174,7 @@ class MaalamProjectionService : Service() {
       projection?.registerCallback(callback, handler)
       configureCapture(currentWidth, currentHeight)
       active = true
+      if (!singleCapture) projection?.let { LiveSpeech.start(this, it) }
       updateNotification(if (singleCapture) "Screenshot in 4 seconds. Open the content you want to check." else "Sharing is active. Switch to the app or screen you chose.")
     } catch (error: Exception) {
       Log.e(TAG, "Could not start screen sharing", error)
@@ -389,6 +390,7 @@ class MaalamProjectionService : Service() {
   }
 
   private fun releaseCaptureResources(stopProjection: Boolean) {
+    if (!singleCapture) LiveSpeech.stop()
     imageReader?.setOnImageAvailableListener(null, null)
     imageReader?.close()
     imageReader = null

@@ -43,13 +43,16 @@ import kotlin.math.sqrt
  * Native multimodal signal extractor for ScrollShield's 2-stage TFLite cascade:
  *  - Decodes images and video clips into 192x192 RGB24 frames (exact training layout)
  *  - Runs bundled Google ML Kit Text Recognition v2 on frames/images (EN + Tagalog/Taglish + URLs)
- *  - Decodes compressed audio/video tracks to 16 kHz mono PCM, runs Android SpeechRecognizer STT
- *    when available (API 33+), and extracts calibrated acoustic voice-synthesis heuristics.
+ *  - Decodes audio tracks to 16 kHz mono PCM and transcribes them with Maalam's speech model,
+ *    or the phone's offline recognizer when the model is not installed (API 33+)
+ *  - Extracts rule-based acoustic voice-synthesis hints
  */
 object ScrollShieldMediaExtractor {
   private const val IMG_SIZE = 192
   private const val CLIP_LEN = 4
   private const val FRAME_BYTES = IMG_SIZE * IMG_SIZE * 3
+  private const val MAX_AUDIO_SECONDS = 60
+  private const val PHONE_RECOGNIZER_SECONDS = 16
 
   private val URL_REGEX = Regex(
     """(?i)\b(?:https?://[^\s"'<>]+|www\.[^\s"'<>]+|[a-z0-9][a-z0-9-]{1,61}\.(?:com|net|org|ph|gov|edu|io|co|me|app|dev|top|xyz|info|site|online|vip|link|click|shop|live|win|bet|cc|tk|ml|ga|cf)(?:/[^\s"'<>]*)?)"""
@@ -252,7 +255,6 @@ object ScrollShieldMediaExtractor {
     val file = resolveSafeFile(context, uri, 85L * 1024 * 1024)
     val retriever = MediaMetadataRetriever()
     val clipsBase64 = mutableListOf<String>()
-    var keyframeBase64 = ""
     val ocrSnippets = LinkedHashSet<String>()
     var durationMs = 0L
 
@@ -290,9 +292,6 @@ object ScrollShieldMediaExtractor {
               val rgb = bitmapToRgb192(frameBmp)
               lastValidRgb = rgb
               System.arraycopy(rgb, 0, clipBytes, fIdx * FRAME_BYTES, FRAME_BYTES)
-              if (wIdx == 0 && fIdx == 1) {
-                keyframeBase64 = Base64.encodeToString(rgb, Base64.NO_WRAP)
-              }
             } finally {
               frameBmp.recycle()
             }
@@ -301,9 +300,6 @@ object ScrollShieldMediaExtractor {
           }
         }
         if (lastValidRgb != null) {
-          if (keyframeBase64.isEmpty()) {
-            keyframeBase64 = Base64.encodeToString(lastValidRgb, Base64.NO_WRAP)
-          }
           clipsBase64.add(Base64.encodeToString(clipBytes, Base64.NO_WRAP))
         }
       }
@@ -313,21 +309,13 @@ object ScrollShieldMediaExtractor {
 
     require(clipsBase64.isNotEmpty()) { "Could not decode frames from this video clip." }
 
-    // Best-effort audio track extraction (speech transcript + voice synthesis metrics)
-    val audioInfo = runCatching { decodeAndAnalyzeAudio(context, file, maxSeconds = 16) }.getOrNull()
     val ocrText = ocrSnippets.joinToString("\n").trim()
-    val transcript = audioInfo?.transcript.orEmpty()
-    val urls = extractUrls("$ocrText\n$transcript")
 
     return mapOf(
       "clipsBase64" to clipsBase64,
-      "keyframeBase64" to keyframeBase64,
       "ocrText" to ocrText,
-      "speechTranscript" to transcript,
-      "urls" to urls,
-      "durationMs" to durationMs.toDouble(),
-      "syntheticAudioScore" to (audioInfo?.syntheticScore ?: 0.0),
-      "audioArtifacts" to (audioInfo?.artifacts ?: emptyList<String>())
+      "urls" to extractUrls(ocrText),
+      "durationMs" to durationMs.toDouble()
     )
   }
 
@@ -343,42 +331,77 @@ object ScrollShieldMediaExtractor {
     }.getOrNull()
   }
 
-  fun extractAudioSignals(context: Context, uri: String): Map<String, Any?> {
-    val file = resolveSafeFile(context, uri, 30L * 1024 * 1024)
-    val info = decodeAndAnalyzeAudio(context, file, maxSeconds = 30)
-    val urls = extractUrls(info.transcript)
-    return mapOf(
-      "speechTranscript" to info.transcript,
-      "urls" to urls,
-      "durationMs" to info.durationMs.toDouble(),
-      "syntheticAudioScore" to info.syntheticScore,
-      "audioArtifacts" to info.artifacts
-    )
+  /** The 192x192 frames of a clip as small JPEG data URIs: what the detector sees. */
+  fun clipThumbnails(clipBase64: String): List<String> {
+    val bytes = Base64.decode(clipBase64, Base64.DEFAULT)
+    return List(bytes.size / FRAME_BYTES) { frame ->
+      val pixels = IntArray(IMG_SIZE * IMG_SIZE) { index ->
+        val at = frame * FRAME_BYTES + index * 3
+        (0xFF shl 24) or ((bytes[at].toInt() and 0xFF) shl 16) or
+          ((bytes[at + 1].toInt() and 0xFF) shl 8) or (bytes[at + 2].toInt() and 0xFF)
+      }
+      val bitmap = Bitmap.createBitmap(pixels, IMG_SIZE, IMG_SIZE, Bitmap.Config.ARGB_8888)
+      val jpeg = ByteArrayOutputStream()
+      bitmap.compress(Bitmap.CompressFormat.JPEG, 70, jpeg)
+      bitmap.recycle()
+      "data:image/jpeg;base64," + Base64.encodeToString(jpeg.toByteArray(), Base64.NO_WRAP)
+    }
   }
 
-  private data class AudioAnalysis(
-    val transcript: String,
-    val durationMs: Long,
-    val syntheticScore: Double,
-    val artifacts: List<String>
+  /** Reads the sound of an audio or video file. [onProgress] gets the text so far. */
+  fun extractAudioSignals(context: Context, uri: String, onProgress: (Transcription) -> Unit): Map<String, Any?> {
+    val file = resolveSafeFile(context, uri, 85L * 1024 * 1024)
+    if (!hasAudioTrack(file)) return audioSignals("no_audio")
+    val samples = decodeMono16kPcm(file, MAX_AUDIO_SECONDS)
+    if (samples.size <= 800) return audioSignals("no_audio")
+    val (syntheticScore, artifacts) = analyzeVoiceAcoustics(samples)
+    val durationMs = samples.size * 1000L / SPEECH_RATE
+    if (SpeechTranscriber.isInstalled(context)) {
+      val result = SpeechTranscriber.transcribeAll(context, samples, onProgress)
+      return audioSignals("maalam", result.text, durationMs, result.tookMs, syntheticScore, artifacts)
+    }
+    if (!phoneRecognizerAvailable(context)) {
+      return audioSignals("none", "", durationMs, 0, syntheticScore, artifacts)
+    }
+    val started = SystemClock.elapsedRealtime()
+    val part = samples.copyOf(minOf(samples.size, PHONE_RECOGNIZER_SECONDS * SPEECH_RATE))
+    val text = transcribePcm16k(context, part)
+    return audioSignals("phone", text, part.size * 1000L / SPEECH_RATE,
+      SystemClock.elapsedRealtime() - started, syntheticScore, artifacts)
+  }
+
+  private fun audioSignals(
+    engine: String,
+    transcript: String = "",
+    audioMs: Long = 0,
+    tookMs: Long = 0,
+    syntheticScore: Double = 0.0,
+    artifacts: List<String> = emptyList()
+  ): Map<String, Any?> = mapOf(
+    "engine" to engine,
+    "speechTranscript" to transcript,
+    "urls" to extractUrls(transcript),
+    "durationMs" to audioMs.toDouble(),
+    "tookMs" to tookMs.toDouble(),
+    "syntheticAudioScore" to syntheticScore,
+    "audioArtifacts" to artifacts
   )
 
-  private fun decodeAndAnalyzeAudio(context: Context, file: File, maxSeconds: Int): AudioAnalysis {
-    val pcm16k = decodeMono16kPcm(file, maxSeconds)
-    val totalSamples = pcm16k.size
-    require(totalSamples > 800) { "Audio clip is empty or too short." }
-
-    val durationMs = (totalSamples * 1000L) / 16000L
-    val (syntheticScore, artifacts) = analyzeVoiceAcoustics(pcm16k)
-    val transcript = transcribePcm16k(context, pcm16k)
-
-    return AudioAnalysis(
-      transcript = transcript,
-      durationMs = durationMs,
-      syntheticScore = syntheticScore,
-      artifacts = artifacts
-    )
+  private fun hasAudioTrack(file: File): Boolean {
+    val extractor = MediaExtractor()
+    return try {
+      extractor.setDataSource(file.absolutePath)
+      (0 until extractor.trackCount).any {
+        extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+      }
+    } finally {
+      extractor.release()
+    }
   }
+
+  /** Only the phone's offline recognizer: audio must never leave the device. */
+  private fun phoneRecognizerAvailable(context: Context) =
+    Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
 
   /**
    * Decodes any compressed audio track in an audio or video file to 16 kHz mono ShortArray.
@@ -661,8 +684,6 @@ object ScrollShieldMediaExtractor {
         runCatching {
           val sr = if (SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
             SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-          } else if (SpeechRecognizer.isRecognitionAvailable(context)) {
-            SpeechRecognizer.createSpeechRecognizer(context)
           } else {
             null
           }

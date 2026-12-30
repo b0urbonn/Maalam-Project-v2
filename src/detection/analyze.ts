@@ -10,11 +10,13 @@ import {
   type ScrollShieldResult,
 } from '@/ai/ScrollShieldEngine';
 import {
+  clipThumbnails,
   detectContentCredentials,
   extractAudioSignals,
   extractImageSignals,
   extractLiveFrames,
   extractVideoSignals,
+  getLiveSpeech,
   type ContentCredentialsResult,
   type DetectedRegion,
   type MonitorFinding,
@@ -28,7 +30,9 @@ import {
   scoreScamRules,
 } from '@/detection/scamRules';
 import { liveFrameUris } from '@/detection/liveFrames';
+import { trackProcess, type ProcessListener, type ProcessTracker } from '@/detection/process';
 import type { Settings } from '@/settings/storage';
+import { fileSpeechDetail, liveSpeechDetail } from '@/speech/transcriptDetail';
 
 export interface MonitorFrame {
   frameId: string;
@@ -255,6 +259,70 @@ function vetoUiDominatedStage1(result: ScrollShieldResult): ScrollShieldResult {
   return result;
 }
 
+/** Lets the screen draw the last step before the next one blocks. */
+const nextPaint = () => new Promise<void>((resolve) => setTimeout(resolve, 16));
+
+const percent = (value: number) => Math.round((value || 0) * 100);
+
+function showVisual(process: ProcessTracker, { label, probabilities: p }: ScrollShieldResult['stage1']) {
+  process.update('visual', 'done', {
+    detail: {
+      Real: 'The frames look like normal video.',
+      AI_Generated_Video: 'The frames look AI-generated.',
+      Face_Deepfake: 'The face looks swapped or changed.',
+      NonVideo_UI_Scroll: 'This looks like an app screen, not a video.',
+    }[label],
+    scores: [
+      { label: 'Real', value: percent(p.Real) },
+      { label: 'AI-generated', value: percent(p.AI_Generated_Video) },
+      { label: 'Face swap', value: percent(p.Face_Deepfake) },
+      { label: 'App screen', value: percent(p.NonVideo_UI_Scroll) },
+    ],
+  });
+}
+
+function showText(process: ProcessTracker, text: string) {
+  if (text.trim()) process.update('text', 'done', { detail: 'Words found on the screen.', text });
+  else process.update('text', 'done', { detail: 'No readable text was found.' });
+}
+
+function showScam(process: ProcessTracker, stage2: ScrollShieldResult['stage2'], text: string) {
+  if (!text.trim()) {
+    process.update('scam', 'skipped', { detail: 'There were no words to check.' });
+    return;
+  }
+  const { score, phrases } = scoreScamRules(text);
+  const p = stage2?.probabilities;
+  process.update('scam', 'done', {
+    detail: phrases.length
+      ? `Suspicious words: ${phrases.slice(0, 5).map((phrase) => `"${phrase.slice(0, 40)}"`).join(', ')}`
+      : 'No known scam phrases were found.',
+    scores: [
+      { label: 'Scam', value: percent(p?.Scam_Financial_Fraud ?? 0) },
+      { label: 'Phishing', value: percent(p?.Phishing_Malicious_Link ?? 0) },
+      { label: 'Manipulation', value: percent(p?.Social_Engineering_Manipulation ?? 0) },
+      { label: 'Scam phrases', value: percent(score) },
+    ],
+  });
+}
+
+const VERDICT_TEXT: Record<Verdict, string> = {
+  deepfake: 'Possible deepfake',
+  ai_generated: 'Possibly AI-generated',
+  harmful: 'Possible scam or harmful content',
+  safe: 'No warning signs found. This does not prove it is safe.',
+};
+
+function showResult<T extends { verdict: Verdict; flagged: boolean; confidence: number }>(process: ProcessTracker, result: T): T {
+  process.update('result', 'done', {
+    detail: result.flagged ? `${VERDICT_TEXT[result.verdict]} · ${result.confidence}%` : VERDICT_TEXT.safe,
+  });
+  return result;
+}
+
+/** Stage 2 reads 512 bytes, so live speech keeps only its newest words. */
+const LIVE_SPEECH_CHARS = 240;
+
 /**
  * Analyse one live captured screen frame with ScrollShield's rolling
  * 4-frame cascade + scam rules + 2-vote confirmation gate.
@@ -263,7 +331,8 @@ function vetoUiDominatedStage1(result: ScrollShieldResult): ScrollShieldResult {
 export async function analyzeFrame(
   frame: MonitorFrame,
   settings: Settings,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onProcess?: ProcessListener
 ): Promise<RawResult | null> {
   if (!supportsScrollShield) {
     throw new Error('ScrollShield runs natively in the Android app.');
@@ -275,12 +344,27 @@ export async function analyzeFrame(
   const accessibilityUrls = extractUrlsFromText(accessibilityText);
 
   if (frame.imageUri) {
+    const process = trackProcess('live', onProcess);
+    process.update('frames', 'running');
     // Fast Stage-1 pass first: decode 192x192 RGB without OCR unless Stage 2 wakes up!
     // A full burst replaces the engine's whole 4-frame buffer.
     const rgbFrames = await extractLiveFrames(liveFrameUris(frame));
     throwIfAborted(signal);
     for (const rgb of rgbFrames) engine.pushFrame(decodeBase64Bytes(rgb), frame.packageName);
+    // Each frame is a whole number of base64 groups, so they join into one clip.
+    const images = await clipThumbnails([...new Set(rgbFrames)].join('')).catch(() => []);
+    process.update('frames', 'done', {
+      detail:
+        rgbFrames.length > 1
+          ? `${rgbFrames.length} frames taken from the video area of the screen.`
+          : '1 frame taken from the video area of the screen.',
+      images,
+    });
+    process.update('visual', 'running');
 
+    // Speech is transcribed separately, while the screen is shared.
+    const speech = getLiveSpeech();
+    const transcript = speech.text;
     const c2pa = frame.imageUri
       ? await detectContentCredentials(frame.imageUri).catch(() => null)
       : null;
@@ -294,13 +378,16 @@ export async function analyzeFrame(
       frame.packageName === 'com.maalam.app.sharedscreen';
     const hasTextSignals =
       isScreenShare ||
+      transcript.length > 0 ||
       accessibilityText.length >= 8 ||
       accessibilityUrls.length > 0;
 
     // Stage 2 is text-only and cheap — run it whenever any text is visible,
     // even when Stage 1 calls the frame Real/UI (scam text on real footage).
     const result = await engine.evaluateCurrentScrollClip(
-      async () => {
+      async (stage1) => {
+        showVisual(process, stage1);
+        process.update('text', 'running');
         const ocrSignals = frame.imageUri
           ? await extractImageSignals(frame.imageUri, true)
           : { ocrText: '', urls: [] as string[], ocrBlocks: undefined };
@@ -309,9 +396,16 @@ export async function analyzeFrame(
           .filter(Boolean)
           .join('\n');
         mergedUrls = [
-          ...new Set([...accessibilityUrls, ...(ocrSignals.urls ?? [])]),
+          ...new Set([
+            ...accessibilityUrls,
+            ...(ocrSignals.urls ?? []),
+            ...extractUrlsFromText(transcript),
+          ]),
         ];
+        showText(process, stripPlatformUi(mergedText));
+        process.update('scam', 'running');
         return {
+          speechTranscript: transcript.slice(-LIVE_SPEECH_CHARS),
           ocrScreenText: stripPlatformUi(mergedText),
           visibleUrls: mergedUrls,
         };
@@ -321,7 +415,14 @@ export async function analyzeFrame(
       hasTextSignals
     );
 
-    const scamText = [stripPlatformUi(mergedText), ...mergedUrls].join('\n');
+    if (!result.stage2Triggered) {
+      showVisual(process, result.stage1);
+      process.update('text', 'skipped', { detail: 'No text on this screen.' });
+    }
+    const heard = liveSpeechDetail(speech);
+    process.update('speech', heard.state, { detail: heard.detail, text: transcript });
+    const scamText = [transcript, stripPlatformUi(mergedText), ...mergedUrls].join('\n');
+    showScam(process, result.stage2, scamText);
     const mapped = applyContentCredentials(
       applyScamRules(
         mapScrollShieldToVerdict(vetoUiDominatedStage1(result), { kind: 'live' }),
@@ -331,6 +432,7 @@ export async function analyzeFrame(
       c2pa
     );
     const flagged = mapped.flagged && mapped.confidence >= 60;
+    showResult(process, { ...mapped, flagged });
     if (!flagged) return null;
 
     return {
@@ -366,15 +468,7 @@ export interface ScanInput {
   text?: string;
 }
 
-function rankResultThreat(r: ScrollShieldResult): number {
-  const s1Fake =
-    r.stage1.label === 'AI_Generated_Video' ||
-    r.stage1.label === 'Face_Deepfake'
-      ? r.stage1.fakeConfidence
-      : 0;
-  const s2Harm = r.stage2?.isHarmful ? r.stage2.harmConfidence + 0.25 : 0;
-  return Math.max(s1Fake, s2Harm);
-}
+const rankVisualThreat = ({ stage1 }: ScrollShieldResult) => stage1.fakeConfidence;
 
 /**
  * Analyse a user-staged manual scan (Image, Video, Audio, or Text) entirely offline
@@ -383,7 +477,8 @@ function rankResultThreat(r: ScrollShieldResult): number {
 export async function analyzeContent(
   input: ScanInput,
   settings: Settings,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onProcess?: ProcessListener
 ): Promise<ParsedVerdict> {
   if (!supportsScrollShield) {
     throw new Error(
@@ -391,6 +486,7 @@ export async function analyzeContent(
     );
   }
   throwIfAborted(signal);
+  const process = trackProcess(input.kind, onProcess);
   const engine = await getScrollShieldEngine(settings.localBackend);
   throwIfAborted(signal);
 
@@ -400,14 +496,16 @@ export async function analyzeContent(
       throw new Error('Enter or paste text to scan.');
     }
     const urls = extractUrlsFromText(rawText);
+    process.update('text', 'done', { detail: 'The text you gave.', text: rawText });
+    process.update('scam', 'running');
+    await nextPaint();
     const result = engine.evaluateTextSignals(
       { ocrScreenText: rawText, visibleUrls: urls },
       0.65
     );
-    return applyScamRules(
-      mapScrollShieldToVerdict(result, { kind: 'text' }),
-      [rawText, ...urls].join('\n')
-    );
+    const scamText = [rawText, ...urls].join('\n');
+    showScam(process, result.stage2, scamText);
+    return showResult(process, applyScamRules(mapScrollShieldToVerdict(result, { kind: 'text' }), scamText));
   }
 
   if (!input.uri) {
@@ -415,86 +513,108 @@ export async function analyzeContent(
   }
 
   if (input.kind === 'image') {
+    process.update('frames', 'running');
     const img = await extractImageSignals(input.uri, true);
     const c2pa = await detectContentCredentials(input.uri).catch(() => null);
     throwIfAborted(signal);
-    const clipBytes = img.scrollClipBase64
-      ? decodeBase64Bytes(img.scrollClipBase64)
-      : decodeBase64Bytes(img.rgbBase64);
+    const clip = img.scrollClipBase64 || img.rgbBase64;
+    process.update('frames', 'done', {
+      detail: 'The picture, resized to what the detector reads.',
+      images: await clipThumbnails(clip).catch(() => []),
+    });
+    process.update('visual', 'running');
+    await nextPaint();
+    const visual = engine.evaluateClipOnce(decodeBase64Bytes(clip), {}, 0.5, 0.62, false);
+    showVisual(process, visual.stage1);
 
-    const result = engine.evaluateClipOnce(
-      clipBytes,
-      {
-        ocrScreenText: stripPlatformUi(img.ocrText),
-        visibleUrls: img.urls,
-      },
-      0.50,
-      0.62,
-      true
-    );
-    return applyContentCredentials(
-      applyScamRules(
-        mapScrollShieldToVerdict(vetoUiDominatedStage1(result), { kind: 'image' }),
-        [stripPlatformUi(img.ocrText), ...img.urls].join('\n'),
-        img.ocrBlocks
-      ),
-      c2pa
+    const ocrText = stripPlatformUi(img.ocrText);
+    showText(process, ocrText);
+    process.update('scam', 'running');
+    await nextPaint();
+    const words = engine.evaluateTextSignals({ ocrScreenText: ocrText, visibleUrls: img.urls }, 0.62);
+    const scamText = [ocrText, ...img.urls].join('\n');
+    showScam(process, words.stage2, scamText);
+    return showResult(
+      process,
+      applyContentCredentials(
+        applyScamRules(
+          mapScrollShieldToVerdict(vetoUiDominatedStage1({ ...words, stage1: visual.stage1 }), {
+            kind: 'image',
+          }),
+          scamText,
+          img.ocrBlocks
+        ),
+        c2pa
+      )
     );
   }
 
   if (input.kind === 'video') {
+    process.update('frames', 'running');
     const vid = await extractVideoSignals(input.uri);
     const c2pa = await detectContentCredentials(input.uri).catch(() => null);
     throwIfAborted(signal);
-    const signals = {
-      speechTranscript: vid.speechTranscript,
-      ocrScreenText: stripPlatformUi(vid.ocrText),
-      visibleUrls: vid.urls,
-    };
+    const images = (await Promise.all(vid.clipsBase64.map((clip) => clipThumbnails(clip).catch(() => [])))).flat();
+    process.update('frames', 'done', {
+      detail: `${vid.clipsBase64.length * 4} frames taken from ${Math.max(1, Math.round(vid.durationMs / 1000))} s of video.`,
+      images,
+    });
 
-    let bestResult: ScrollShieldResult | null = null;
-    for (const clipB64 of vid.clipsBase64) {
+    process.update('visual', 'running');
+    let visual: ScrollShieldResult | null = null;
+    for (const clip of vid.clipsBase64) {
       throwIfAborted(signal);
-      const candidate = engine.evaluateClipOnce(
-        decodeBase64Bytes(clipB64),
-        signals,
-        0.50,
-        0.62,
-        true
-      );
-      if (!bestResult || rankResultThreat(candidate) > rankResultThreat(bestResult)) {
-        bestResult = candidate;
-      }
+      await nextPaint();
+      const candidate = engine.evaluateClipOnce(decodeBase64Bytes(clip), {}, 0.5, 0.62, false);
+      if (!visual || rankVisualThreat(candidate) > rankVisualThreat(visual)) visual = candidate;
     }
+    if (!visual) throw new Error('Could not evaluate frames from this video clip.');
+    showVisual(process, visual.stage1);
 
-    if (!bestResult) {
-      throw new Error('Could not evaluate frames from this video clip.');
-    }
+    const ocrText = stripPlatformUi(vid.ocrText);
+    showText(process, ocrText);
 
-    return applyContentCredentials(
-      applyScamRules(
-        mapScrollShieldToVerdict(vetoUiDominatedStage1(bestResult), {
-          kind: 'video',
-          syntheticAudioScore: vid.syntheticAudioScore,
-          audioArtifacts: vid.audioArtifacts,
-          hasSpeechTranscript: Boolean(vid.speechTranscript?.trim()),
-        }),
-        [vid.speechTranscript, stripPlatformUi(vid.ocrText), ...vid.urls].join('\n')
-      ),
-      c2pa
+    const audio = await transcribe(input.uri, process);
+    throwIfAborted(signal);
+    const transcript = audio?.speechTranscript.trim() ?? '';
+    const urls = [...new Set([...(audio?.urls ?? []), ...vid.urls])];
+
+    process.update('scam', 'running');
+    await nextPaint();
+    const words = engine.evaluateTextSignals(
+      { speechTranscript: transcript, ocrScreenText: ocrText, visibleUrls: urls },
+      0.62
+    );
+    const scamText = [transcript, ocrText, ...urls].join('\n');
+    showScam(process, words.stage2, scamText);
+    return showResult(
+      process,
+      applyContentCredentials(
+        applyScamRules(
+          mapScrollShieldToVerdict(vetoUiDominatedStage1({ ...words, stage1: visual.stage1 }), {
+            kind: 'video',
+            syntheticAudioScore: audio?.syntheticAudioScore,
+            audioArtifacts: audio?.audioArtifacts,
+            hasSpeechTranscript: Boolean(transcript),
+          }),
+          scamText
+        ),
+        c2pa
+      )
     );
   }
 
   // input.kind === 'audio'
-  const aud = await extractAudioSignals(input.uri);
+  const aud = await transcribe(input.uri, process, true);
+  if (aud?.engine === 'no_audio') throw new Error('No sound was found in this file.');
   throwIfAborted(signal);
-  const transcript = aud.speechTranscript?.trim() ?? '';
+  const transcript = aud?.speechTranscript.trim() ?? '';
+  const urls = aud?.urls ?? [];
+  process.update('scam', 'running');
+  await nextPaint();
 
   const result: ScrollShieldResult = transcript
-    ? engine.evaluateTextSignals(
-        { speechTranscript: transcript, visibleUrls: aud.urls },
-        0.62
-      )
+    ? engine.evaluateTextSignals({ speechTranscript: transcript, visibleUrls: urls }, 0.62)
     : {
         stage1: {
           label: 'Real',
@@ -510,14 +630,36 @@ export async function analyzeContent(
         severity: 'SAFE_AUTHENTIC',
         latencyMs: 0,
       };
+  const scamText = [transcript, ...urls].join('\n');
+  showScam(process, result.stage2, scamText);
 
-  return applyScamRules(
-    mapScrollShieldToVerdict(result, {
-      kind: 'audio',
-      syntheticAudioScore: aud.syntheticAudioScore,
-      audioArtifacts: aud.audioArtifacts,
-      hasSpeechTranscript: Boolean(transcript),
-    }),
-    [transcript, ...aud.urls].join('\n')
+  return showResult(
+    process,
+    applyScamRules(
+      mapScrollShieldToVerdict(result, {
+        kind: 'audio',
+        syntheticAudioScore: aud?.syntheticAudioScore,
+        audioArtifacts: aud?.audioArtifacts,
+        hasSpeechTranscript: Boolean(transcript),
+      }),
+      scamText
+    )
   );
+}
+
+/** Speech step. A video whose sound cannot be read is still checked by its frames. */
+async function transcribe(uri: string, process: ProcessTracker, required = false) {
+  process.update('speech', 'running', { detail: 'Listening to the sound.' });
+  try {
+    const audio = await extractAudioSignals(uri, ({ text }) =>
+      process.update('speech', 'running', { detail: 'Transcribing.', text })
+    );
+    const { state, detail } = fileSpeechDetail(audio);
+    process.update('speech', state, { detail, text: audio.speechTranscript });
+    return audio;
+  } catch (error) {
+    if (required) throw error;
+    process.update('speech', 'failed', { detail: 'The sound could not be read.' });
+    return null;
+  }
 }

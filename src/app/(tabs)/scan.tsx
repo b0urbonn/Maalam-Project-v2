@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { requestRecordingPermissionsAsync } from 'expo-audio';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -21,13 +22,17 @@ import {
 import { cropFindingRegions, deleteFindingCrops } from '@/attachments/regionCrops';
 import { AudioChip } from '@/components/AudioChip';
 import { useReduceMotion } from '@/components/AccessibilityPreferences';
-import { Button } from '@/components/Button';
+import { Button, IconButton } from '@/components/Button';
 import {
   LiveScanPickerModal,
   type SelectedLiveTarget,
 } from '@/components/LiveScanPickerModal';
+import { ProcessTimeline } from '@/components/ProcessTimeline';
+import { SpeechModelCard } from '@/components/SpeechModelCard';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { analyzeContent, type ScanInput } from '@/detection/analyze';
+import { failProcess, trackProcess, type DetectionProcess } from '@/detection/process';
+import { useLiveProcess } from '@/detection/useLiveProcess';
 import { newId } from '@/db/client';
 import { insertScan } from '@/db/scans';
 import { useDetectorStatus } from '@/hooks/useDetectorStatus';
@@ -41,6 +46,7 @@ import {
   stopScreenShare,
 } from '@/monitor/native';
 import { EASE_OUT, SPRING, enter, fadeIn } from '@/motion';
+import { useSpeechModel } from '@/speech/model';
 import { useSettings } from '@/settings/SettingsContext';
 import { showMessage } from '@/utils/confirm';
 import { useTheme } from '@/theme';
@@ -58,12 +64,12 @@ interface StagedItem {
   size?: number;
 }
 
-const TABS: { kind: ScanTab; icon: IconName; activeIcon: IconName; label: string; badgeLabel: string }[] = [
-  { kind: 'live', icon: 'radio-outline', activeIcon: 'radio', label: 'Live', badgeLabel: 'Live Call' },
-  { kind: 'image', icon: 'image-outline', activeIcon: 'image', label: 'Image', badgeLabel: 'Photo' },
-  { kind: 'video', icon: 'videocam-outline', activeIcon: 'videocam', label: 'Video', badgeLabel: 'Video' },
-  { kind: 'audio', icon: 'mic-outline', activeIcon: 'mic', label: 'Audio', badgeLabel: 'Voice' },
-  { kind: 'text', icon: 'document-text-outline', activeIcon: 'document-text', label: 'Text', badgeLabel: 'Message' },
+const TABS: { kind: ScanTab; icon: IconName; activeIcon: IconName; label: string; noun: string }[] = [
+  { kind: 'live', icon: 'radio-outline', activeIcon: 'radio', label: 'Live', noun: 'live' },
+  { kind: 'video', icon: 'videocam-outline', activeIcon: 'videocam', label: 'Video', noun: 'video' },
+  { kind: 'image', icon: 'image-outline', activeIcon: 'image', label: 'Photo', noun: 'photo' },
+  { kind: 'audio', icon: 'mic-outline', activeIcon: 'mic', label: 'Sound', noun: 'sound' },
+  { kind: 'text', icon: 'document-text-outline', activeIcon: 'document-text', label: 'Text', noun: 'text' },
 ];
 
 function formatSize(bytes?: number): string {
@@ -77,6 +83,14 @@ function formatDuration(ms: number): string {
   const secs = totalSeconds % 60;
   return `${mins}:${String(secs).padStart(2, '0')}`;
 }
+
+/** The steps a live check will take, shown before the first one runs. */
+function plannedLiveProcess(): DetectionProcess {
+  let planned: DetectionProcess = { at: 0, steps: [] };
+  trackProcess('live', (next) => { planned = next; });
+  return planned;
+}
+const PLANNED_LIVE = plannedLiveProcess();
 
 export default function ScanScreen() {
   const theme = useTheme();
@@ -94,11 +108,13 @@ export default function ScanScreen() {
   const indicatorPosition = useSharedValue(0);
   const stageProgress = useSharedValue(1);
   const selectedIndex = TABS.findIndex((tab) => tab.kind === selected);
-  const [selectedLiveTarget, setSelectedLiveTarget] = useState<SelectedLiveTarget | null>(null);
-  const [selectedLiveScreen, setSelectedLiveScreen] = useState(false);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [stagedMap, setStagedMap] = useState<Partial<Record<Kind, StagedItem>>>({});
   const [running, setRunning] = useState(false);
+  const [process, setProcess] = useState<DetectionProcess | null>(null);
+  const [resultId, setResultId] = useState<string | null>(null);
+  const liveProcess = useLiveProcess();
+  const speechModel = useSpeechModel();
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -124,13 +140,8 @@ export default function ScanScreen() {
   const busy = running || recorder.recording;
 
   const currentStaged = selected === 'live' ? undefined : stagedMap[selected];
-  const hasContent =
-    selected === 'live'
-      ? !!selectedLiveTarget || selectedLiveScreen
-      : selected === 'text'
-      ? !!currentStaged?.text?.trim()
-      : !!currentStaged?.uri;
-  const canRun = selected === 'live' ? true : hasContent && !problem;
+  const hasContent = selected === 'text' ? !!currentStaged?.text?.trim() : !!currentStaged?.uri;
+  const canRun = hasContent && !problem;
 
   const removeStaged = (kind: Kind) => {
     setStagedMap((prev) => {
@@ -175,13 +186,13 @@ export default function ScanScreen() {
   useEffect(() => {
     const kind = routeParams.attach;
     if (!kind) { handledAttachment.current = null; return; }
-    if (handledAttachment.current === kind || !['image', 'video', 'audio', 'text'].includes(kind)) return;
-    setSelected(kind as Kind);
+    if (handledAttachment.current === kind || !['live', 'image', 'video', 'audio', 'text'].includes(kind)) return;
+    setSelected(kind as ScanTab);
     // Open the real system picker only after the Scan route has mounted.
     const timer = setTimeout(() => {
       handledAttachment.current = kind;
       router.setParams({ attach: undefined });
-      if (kind !== 'text') void pick(kind as Kind);
+      if (kind !== 'text' && kind !== 'live') void pick(kind as Kind);
     }, 250);
     return () => clearTimeout(timer);
     // The picker must run once for this deep link, not after every staged change.
@@ -214,8 +225,8 @@ export default function ScanScreen() {
     const enabled = isMonitorServiceEnabled();
     if (!enabled) {
       Alert.alert(
-        'Accessibility Permission Needed',
-        `To detect deepfakes during live video calls in ${app.label}, Maalam needs Accessibility permission to observe screen frames.`,
+        'Accessibility permission needed',
+        `Maalam needs Accessibility permission to check what is on the screen while ${app.label} is open.`,
         [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Open Settings', onPress: openAccessibilitySettings },
@@ -235,20 +246,18 @@ export default function ScanScreen() {
 
     const launched = await launchApp(app.packageName);
     if (!launched) {
-      showMessage('Launch Failed', `Could not open ${app.label}. Ensure it is installed on your device.`);
+      showMessage('Could not open the app', `Check that ${app.label} is still installed.`);
     }
   };
 
   const handleSelectApp = (app: SelectedLiveTarget) => {
     setPickerVisible(false);
-    setSelectedLiveTarget(app);
-    setSelectedLiveScreen(false);
+    void handleLaunchLiveScan(app);
   };
 
   const handleSelectScreen = () => {
     setPickerVisible(false);
-    setSelectedLiveTarget(null);
-    setSelectedLiveScreen(true);
+    void startLiveScreenScan();
   };
 
   const startLiveScreenScan = async () => {
@@ -258,6 +267,8 @@ export default function ScanScreen() {
     }
 
     try {
+      // Android treats another app's sound as recording. Without it, only the picture is checked.
+      if (speechModel.status === 'ready') await requestRecordingPermissionsAsync().catch(() => null);
       await requestScreenShare();
     } catch (error) {
       showMessage('Could not start screen share', error instanceof Error ? error.message : 'Please try again.');
@@ -265,30 +276,25 @@ export default function ScanScreen() {
   };
 
   const run = async () => {
-    if (selected === 'live') {
-      if (selectedLiveScreen) {
-        if (monitorStatus.sharing) stopScreenShare();
-        else void startLiveScreenScan();
-      } else if (selectedLiveTarget) {
-        void handleLaunchLiveScan(selectedLiveTarget);
-      } else {
-        setPickerVisible(true);
-      }
-      return;
-    }
-
+    if (selected === 'live') return;
     const staged = stagedMap[selected];
     if (!staged || running) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setRunning(true);
+    setResultId(null);
+    let steps: DetectionProcess | null = null;
     let croppedFindings: Awaited<ReturnType<typeof cropFindingRegions>> = [];
     let persisted = false;
     try {
       const result = await analyzeContent(
         { kind: staged.kind, uri: staged.uri, text: staged.text },
         settings,
-        controller.signal
+        controller.signal,
+        (next) => {
+          steps = next;
+          if (!controller.signal.aborted) setProcess(next);
+        }
       );
       const id = newId();
       const mediaUri = staged.uri ? await copyIntoScans(staged.uri, id) : null;
@@ -304,14 +310,18 @@ export default function ScanScreen() {
         findings: croppedFindings,
         provider: 'scrollshield',
         feedback: null,
+        process: steps,
         createdAt: Date.now(),
       });
       persisted = true;
       removeStaged(selected);
-      router.push(`/scans/${id}` as Href);
+      setResultId(id);
     } catch (e) {
-      if (!controller.signal.aborted) {
-        showMessage('Scan failed', e instanceof Error ? e.message : 'Please try again.');
+      if (controller.signal.aborted) setProcess(null);
+      else {
+        const message = e instanceof Error ? e.message : 'Please try again.';
+        setProcess((shown) => shown && failProcess(shown, message));
+        showMessage('Scan failed', message);
       }
     } finally {
       if (!persisted) await deleteFindingCrops(croppedFindings);
@@ -321,7 +331,6 @@ export default function ScanScreen() {
   };
 
   const activeTabMeta = TABS.find((t) => t.kind === selected) ?? TABS[0];
-  const providerLabel = 'ScrollShield (On-Device)';
 
   return (
     <ScrollView
@@ -329,39 +338,13 @@ export default function ScanScreen() {
       contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled"
     >
-      {/* Header section with Apple Large Title and Engine Pill */}
       <Animated.View entering={enter(0)} style={styles.header}>
         <View style={styles.headerTop}>
           <Text style={[styles.title, { color: theme.text }]}>Scan</Text>
-          <SmoothPressable
-            accessibilityRole="button"
-            accessibilityLabel={`AI engine: ${providerLabel}. Tap to change settings.`}
-            onPress={() => router.push('/detector-settings' as Href)}
-            style={[
-              styles.enginePill,
-              {
-                backgroundColor: theme.buttonSecondary,
-                borderColor: theme.border,
-              },
-            ]}
-          >
-            <Ionicons
-              name="shield-checkmark"
-              size={13}
-              color={theme.success}
-            />
-            <Text
-              style={[
-                styles.enginePillText,
-                { color: theme.success },
-              ]}
-            >
-              ScrollShield
-            </Text>
-          </SmoothPressable>
+          <IconButton icon="options-outline" label="Detector settings" variant="ghost" onPress={() => router.push('/detector-settings' as Href)} />
         </View>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          Inspect media or live streams offline for deepfakes, AI video, scams, and phishing.
+          Check a video, photo, sound or message, and see each step of the check.
         </Text>
       </Animated.View>
 
@@ -406,7 +389,7 @@ export default function ScanScreen() {
             const active = selected === tab.kind;
             const hasItem =
               tab.kind === 'live'
-                ? !!selectedLiveTarget || selectedLiveScreen
+                ? false
                 : tab.kind === 'text'
                 ? !!stagedMap.text?.text?.trim()
                 : !!stagedMap[tab.kind]?.uri;
@@ -448,7 +431,7 @@ export default function ScanScreen() {
                 >
                   {tab.label}
                 </Text>
-                {tab.kind === 'live' && monitorStatus.connected && (
+                {tab.kind === 'live' && monitorStatus.sharing && (
                   <View style={[styles.segmentDot, { backgroundColor: theme.success }]} />
                 )}
                 {hasItem && !active && tab.kind !== 'live' && (
@@ -460,72 +443,55 @@ export default function ScanScreen() {
         </View>
       </Animated.View>
 
+      {process && selected !== 'live' && (
+        <View style={[styles.card, styles.processCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          <Text accessibilityRole="header" style={[typography.sectionTitle, { color: theme.text }]}>
+            {running ? 'Checking now' : resultId ? 'Check finished' : 'Check stopped'}
+          </Text>
+          <ProcessTimeline process={process} />
+          {!running && resultId && (
+            <Button
+              label="See full result"
+              icon="document-text-outline"
+              onPress={() => router.push(`/scans/${resultId}` as Href)}
+            />
+          )}
+          {running ? (
+            <Button label="Cancel" variant="secondary" onPress={() => abortRef.current?.abort()} />
+          ) : (
+            <Button
+              label={resultId ? 'Scan another' : 'Back'}
+              variant="secondary"
+              onPress={() => { setProcess(null); setResultId(null); }}
+            />
+          )}
+        </View>
+      )}
+
       {/* Stage Container - Purpose built for each medium */}
+      {(!process || selected === 'live') && (<>
       <Animated.View style={[styles.stageContainer, stageStyle]}>
         {/* LIVE SCAN TAB */}
         {selected === 'live' && (
           <View style={[styles.card, styles.liveCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-            <View style={styles.liveIntroRow}>
-              <View style={[styles.liveIconTile, { backgroundColor: theme.buttonSecondary }]}>
-                <Ionicons name="scan-outline" size={22} color={theme.tint} />
-              </View>
-              <View style={styles.flex}>
-                <Text style={[styles.liveTitle, { color: theme.text }]}>Live scan</Text>
-                <Text style={[styles.liveDescription, { color: theme.textSecondary }]}>Check a video call for manipulated faces and voices.</Text>
-              </View>
-            </View>
-
-            <SmoothPressable
-              accessibilityRole="button"
-              accessibilityLabel={selectedLiveScreen ? 'Current screen selected. Change scan source.' : selectedLiveTarget ? `${selectedLiveTarget.label} selected. Change scan source.` : 'Choose an app or current screen to scan'}
-              onPress={() => setPickerVisible(true)}
-              style={({ pressed }) => [
-                styles.liveSourceRow,
-                { backgroundColor: theme.inputBackground, borderColor: theme.border, opacity: pressed ? 0.82 : 1 },
-              ]}
-            >
-              {selectedLiveTarget?.iconUri ? (
-                <Image source={{ uri: selectedLiveTarget.iconUri }} style={styles.liveSourceIcon} />
-              ) : (
-                <View style={[styles.liveSourceIcon, styles.liveSourceFallback, { backgroundColor: theme.buttonSecondary }]}>
-                  <Ionicons
-                    name={selectedLiveScreen ? 'phone-portrait-outline' : selectedLiveTarget ? 'apps-outline' : 'add'}
-                    size={20}
-                    color={theme.tint}
-                  />
-                </View>
-              )}
-              <View style={styles.flex}>
-                <Text style={[styles.liveSourceLabel, { color: theme.text }]} numberOfLines={1}>
-                  {selectedLiveScreen ? 'App window or display' : selectedLiveTarget?.label ?? 'Choose a source'}
-                </Text>
-                <Text style={[styles.liveSourceHint, { color: theme.textSecondary }]} numberOfLines={1}>
-                  {selectedLiveScreen
-                    ? monitorStatus.sharing
-                      ? 'Tap to stop sharing'
-                      : 'Android will ask what you want to share'
-                    : selectedLiveTarget
-                    ? 'Tap to change'
-                    : 'Select an app or share an app window or display'}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-            </SmoothPressable>
-
-            <View style={styles.liveStatusRow}>
-              <View style={[styles.liveStatusDot, { backgroundColor: monitorStatus.sharing || monitorStatus.connected ? theme.success : monitorStatus.enabled ? theme.warning : theme.textSecondary }]} />
-              <Text style={[styles.liveStatusText, { color: theme.textSecondary }]}>
+            <View>
+              <Text style={[styles.liveTitle, { color: theme.text }]}>
+                {monitorStatus.sharing ? 'Live check is running' : 'Check while you watch'}
+              </Text>
+              <Text style={[styles.liveDescription, { color: theme.textSecondary }]}>
                 {monitorStatus.sharing
-                  ? 'Screen share active'
-                  : Platform.OS === 'web'
-                  ? 'Preview available'
-                  : monitorStatus.connected
-                  ? 'Accessibility connected'
-                  : monitorStatus.enabled
-                  ? 'Accessibility service reconnecting'
-                  : 'Accessibility setup needed'}
+                  ? 'Open the video now. Each step fills in below and in the Maalam bubble.'
+                  : speechModel.status === 'ready'
+                  ? 'Share your screen, then play a video. Maalam checks the picture, text and speech.'
+                  : 'Share your screen, then play a video. Maalam checks the picture and text. Download the speech model below to include speech.'}
               </Text>
             </View>
+            {monitorStatus.sharing ? (
+              <Button label="Stop" icon="stop-circle-outline" variant="destructive" onPress={() => stopScreenShare()} style={styles.mainScanButton} />
+            ) : (
+              <Button label="Share screen and start" icon="play-outline" onPress={() => void startLiveScreenScan()} style={styles.mainScanButton} />
+            )}
+            <Button label="Watch one app instead" icon="apps-outline" variant="secondary" onPress={() => setPickerVisible(true)} />
           </View>
         )}
 
@@ -552,14 +518,14 @@ export default function ScanScreen() {
                   <Ionicons name="images-outline" size={34} color={theme.tint} />
                 </View>
                 <Text style={[styles.cardTitle, { color: theme.text }]}>
-                  Select a photo to inspect
+                  Choose a photo
                 </Text>
                 <Text style={[styles.cardDescription, { color: theme.textSecondary }]}>
-                  Checks faces and photos for manipulation, AI smoothing, distorted features, and synthetic artifacts.
+                  Maalam looks for signs of AI and reads any text in it.
                 </Text>
                 <View style={[styles.cardCTA, { backgroundColor: theme.buttonPrimary, opacity: busy ? 0.5 : 1 }]}>
                   <Ionicons name="images-outline" size={20} color="#FFFFFF" accessible={false} />
-                  <Text style={styles.cardCTALabel}>Choose from Photos</Text>
+                  <Text style={styles.cardCTALabel}>Choose photo</Text>
                 </View>
               </SmoothPressable>
             ) : (
@@ -601,7 +567,7 @@ export default function ScanScreen() {
                     <View style={styles.statusRow}>
                       <Ionicons name="checkmark-circle" size={14} color={theme.success} />
                       <Text style={[styles.statusText, { color: theme.success }]}>
-                        Photo ready for analysis
+                        Ready to check
                       </Text>
                     </View>
                   </View>
@@ -634,14 +600,14 @@ export default function ScanScreen() {
                   <Ionicons name="videocam-outline" size={34} color={theme.tint} />
                 </View>
                 <Text style={[styles.cardTitle, { color: theme.text }]}>
-                  Select a video clip
+                  Choose a video
                 </Text>
                 <Text style={[styles.cardDescription, { color: theme.textSecondary }]}>
-                  ScrollShield inspects MP4, MOV, or WebM clips offline for AI generation, face deepfakes, and spoken or caption scams.
+                  Maalam checks the picture, on-screen text and speech for AI and scam signs.
                 </Text>
                 <View style={[styles.cardCTA, { backgroundColor: theme.buttonPrimary, opacity: busy ? 0.5 : 1 }]}>
                   <Ionicons name="videocam-outline" size={20} color="#FFFFFF" accessible={false} />
-                  <Text style={styles.cardCTALabel}>Choose Video</Text>
+                  <Text style={styles.cardCTALabel}>Choose video</Text>
                 </View>
               </SmoothPressable>
             ) : (
@@ -726,12 +692,12 @@ export default function ScanScreen() {
                       { color: recorder.recording ? theme.danger : theme.text },
                     ]}
                   >
-                    {recorder.recording ? formatDuration(recorder.durationMs) : 'Tap to Record'}
+                    {recorder.recording ? formatDuration(recorder.durationMs) : 'Tap to record'}
                   </Text>
                   <Text style={[styles.cardDescription, { color: theme.textSecondary, marginTop: -2 }]}>
                     {recorder.recording
-                      ? 'Speaking... Tap the red square to finish'
-                      : 'Record speech to detect cloned voices or AI audio'}
+                      ? 'Tap the square to finish'
+                      : 'Maalam writes down the speech and looks for scam signs.'}
                   </Text>
                 </View>
 
@@ -745,7 +711,7 @@ export default function ScanScreen() {
                     </View>
 
                     <Button
-                      label="Choose Audio File"
+                      label="Choose sound file"
                       icon="folder-open-outline"
                       variant="secondary"
                       disabled={busy}
@@ -804,7 +770,7 @@ export default function ScanScreen() {
               numberOfLines={6}
               maxLength={5000}
               editable={!busy}
-              placeholder="Paste a message, email, social post, or suspicious link to inspect for scams, phishing, harassment, or AI manipulation..."
+              placeholder="Paste a message, post or link"
               placeholderTextColor={theme.textSecondary}
               onChangeText={(v) =>
                 setStagedMap((prev) => ({
@@ -849,65 +815,46 @@ export default function ScanScreen() {
         )}
       </Animated.View>
 
-      {/* CTA Button & Security Caption */}
-      <Animated.View entering={enter(3)} style={styles.ctaContainer}>
-        <Button
-          label={
-            selected === 'live'
-              ? selectedLiveScreen
-                ? monitorStatus.sharing
-                  ? 'Stop screen share'
-                  : 'Choose what to share'
-                : selectedLiveTarget
-                ? 'Start live scan'
-                : 'Choose a source'
-              : running
-              ? 'Analysing…'
-              : canRun
-              ? `Scan ${activeTabMeta.badgeLabel}`
-              : selected === 'text'
-              ? 'Enter text to scan'
-              : `Select ${activeTabMeta.badgeLabel.toLowerCase()} to scan`
-          }
-          icon={
-            selected === 'live'
-              ? selectedLiveScreen
-                ? monitorStatus.sharing
-                  ? 'stop-circle-outline'
-                  : 'share-outline'
-                : selectedLiveTarget
-                ? 'play-outline'
-                : 'apps-outline'
-              : running
-              ? undefined
-              : 'scan-outline'
-          }
-          loading={running}
-          disabled={selected === 'live' ? false : !canRun || running}
-          onPress={() => void run()}
-          style={styles.mainScanButton}
-        />
-        {running && (
-          <Button
-            label="Cancel analysis"
-            variant="secondary"
-            onPress={() => abortRef.current?.abort()}
-            style={{ width: '100%' }}
-          />
-        )}
-        {selected !== 'live' && (
-          <View style={styles.privacyCaption}>
-            <Ionicons
-              name="shield-checkmark-outline"
-              size={13}
-              color={theme.textSecondary}
+      {selected !== 'live' && (
+        <Animated.View entering={enter(3)} style={styles.ctaContainer}>
+          {(hasContent || selected === 'text') && (
+            <Button
+              label={`Check ${activeTabMeta.noun}`}
+              icon="scan-outline"
+              disabled={!canRun || running}
+              onPress={() => void run()}
+              style={styles.mainScanButton}
             />
-            <Text style={[styles.privacyCaptionText, { color: theme.textSecondary }]}>
-              100% on-device ScrollShield analysis · No data leaves this device
+          )}
+          <Text style={[styles.privacyCaptionText, { color: theme.textSecondary }]}>
+            Checked on this phone. Nothing is uploaded.
+          </Text>
+        </Animated.View>
+      )}
+
+      </>)}
+
+      {selected !== 'image' && selected !== 'text' && speechModel.status !== 'ready' && !process && (
+        <View style={[styles.card, styles.processCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          <SpeechModelCard />
+        </View>
+      )}
+
+      {selected === 'live' && (
+        <View style={[styles.card, styles.processCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          <View>
+            <Text accessibilityRole="header" style={[typography.sectionTitle, { color: theme.text }]}>
+              {liveProcess ? 'Latest live check' : 'What each check does'}
+            </Text>
+            <Text style={[typography.caption, { color: theme.textSecondary }]}>
+              {liveProcess
+                ? `${Platform.OS === 'web' ? 'Sample data · ' : ''}${new Date(liveProcess.at).toLocaleTimeString()}`
+                : 'The steps fill in here and in the Maalam bubble while a live scan runs.'}
             </Text>
           </View>
-        )}
-      </Animated.View>
+          <ProcessTimeline process={liveProcess ?? PLANNED_LIVE} />
+        </View>
+      )}
 
       {/* App & Screen Picker Sheet */}
       <LiveScanPickerModal
@@ -921,6 +868,7 @@ export default function ScanScreen() {
 }
 
 const styles = StyleSheet.create({
+  processCard: { padding: 16, gap: 14 },
   scroll: {
     padding: 16,
     gap: 16,
@@ -943,19 +891,6 @@ const styles = StyleSheet.create({
     ...typography.body,
     marginTop: 2,
     lineHeight: 20,
-  },
-  enginePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  enginePillText: {
-    fontSize: 12,
-    fontWeight: '600',
   },
   warnCard: {
     flexDirection: 'row',
@@ -1006,28 +941,14 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
   },
-  stageContainer: {
-    minHeight: 220,
-  },
+  stageContainer: {},
   card: {
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
   },
   liveCard: {
     padding: 18,
     gap: 16,
-  },
-  liveIntroRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  liveIconTile: {
-    width: 46,
-    height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 14,
   },
   liveTitle: {
     ...typography.cardTitle,
@@ -1035,48 +956,6 @@ const styles = StyleSheet.create({
   liveDescription: {
     ...typography.caption,
     marginTop: 1,
-  },
-  liveSourceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 68,
-    padding: 11,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  liveSourceIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 11,
-  },
-  liveSourceFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  liveSourceLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  liveSourceHint: {
-    ...typography.caption,
-    fontSize: 12,
-    marginTop: 1,
-  },
-  liveStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 2,
-    marginTop: -5,
-  },
-  liveStatusDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  liveStatusText: {
-    fontSize: 12,
   },
   emptyCard: {
     alignItems: 'center',
@@ -1269,14 +1148,8 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderRadius: 14,
   },
-  privacyCaption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingTop: 2,
-  },
   privacyCaptionText: {
-    fontSize: 12,
+    ...typography.caption,
+    textAlign: 'center',
   },
 });

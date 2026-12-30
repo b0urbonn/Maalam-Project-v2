@@ -100,7 +100,7 @@ export default function HistoryScreen() {
       </View>
 
       {!!error && <View style={[styles.error, { backgroundColor: theme.card, borderColor: theme.border }]}><Ionicons name="information-circle-outline" size={20} color={theme.textSecondary} /><Text accessibilityRole="alert" style={[typography.caption, styles.flex, { color: theme.textSecondary }]}>{error}</Text><Button label="Retry" variant="secondary" onPress={refresh} /></View>}
-      <View style={styles.timelineHeading}><Text accessibilityRole="header" style={[typography.sectionTitle, { color: theme.text }]}>Timeline</Text><Text style={[typography.caption, { color: theme.textSecondary }]}>{showAll ? `${items.length} ${items.length === 1 ? 'item' : 'items'}` : `Recent ${recentItems.length} of ${items.length}`}</Text></View>
+      {items.length > 0 && <Text style={[typography.caption, styles.count, { color: theme.textSecondary }]}>{hasMore && !showAll ? `Latest ${recentItems.length} of ${items.length}` : `${items.length} ${items.length === 1 ? 'result' : 'results'}`}</Text>}
       {showAll && dayCounts.length > 0 && (
         <View style={[styles.daySummary, { backgroundColor: theme.card, borderColor: theme.border }]}>
           <View style={styles.daySummaryHeader}>
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   title: { marginBottom: 0 },
   filters: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   chip: { minHeight: 40, paddingHorizontal: 16, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
-  timelineHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 },
+  count: { marginBottom: 4 },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
   daySummary: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, padding: 12, marginBottom: 12 },
   daySummaryHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },

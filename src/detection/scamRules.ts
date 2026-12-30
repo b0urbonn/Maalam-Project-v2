@@ -92,19 +92,24 @@ export interface ScamRuleResult {
   categoryScores: Map<string, number>;
   /** Matched rule ids (for debugging / explanation). */
   hits: string[];
+  /** The words that matched, for display. */
+  phrases: string[];
 }
 
 /** Scores free text (OCR + transcript + URLs) against the rule dictionary. */
 export function scoreScamRules(text: string): ScamRuleResult {
   const categoryScores = new Map<string, number>();
   const hits: string[] = [];
+  const phrases: string[] = [];
   let total = 0;
   const trimmed = (text || '').trim();
-  if (!trimmed) return { score: 0, categoryScores, hits };
+  if (!trimmed) return { score: 0, categoryScores, hits, phrases };
 
   for (const rule of RULES) {
     if (INFORMATIONAL_CATEGORIES.has(rule.category)) continue;
-    if (!rule.re.test(trimmed)) continue;
+    const match = rule.re.exec(trimmed);
+    if (!match) continue;
+    if (match[0].trim() && !phrases.includes(match[0].trim())) phrases.push(match[0].trim());
     hits.push(rule.id);
     total += rule.weight;
     categoryScores.set(
@@ -112,7 +117,7 @@ export function scoreScamRules(text: string): ScamRuleResult {
       (categoryScores.get(rule.category) ?? 0) + rule.weight
     );
   }
-  return { score: Math.min(1, total), categoryScores, hits };
+  return { score: Math.min(1, total), categoryScores, hits, phrases };
 }
 
 function clampPct(prob: number): number {

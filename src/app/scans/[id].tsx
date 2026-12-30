@@ -5,6 +5,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AnnotatedFrame } from '@/components/AnnotatedFrame';
 import { AudioChip } from '@/components/AudioChip';
 import { Button } from '@/components/Button';
+import { ProcessTimeline } from '@/components/ProcessTimeline';
+import { Section } from '@/components/Section';
 import { VerdictFeedback } from '@/components/VerdictFeedback';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { VerdictReport } from '@/components/VerdictReport';
@@ -118,6 +120,12 @@ export default function ScanResultScreen() {
         summary={scan.summary}
         findings={scan.findings}
       />
+
+      {scan.process && (
+        <Section title="How Maalam checked this" theme={theme}>
+          <ProcessTimeline process={scan.process} />
+        </Section>
+      )}
 
       <VerdictFeedback
         initial={scan.feedback}

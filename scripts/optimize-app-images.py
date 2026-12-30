@@ -83,7 +83,7 @@ def optimize_still(name, max_size, quality):
 
 def embed_onboarding_for_web():
     entries = []
-    for name in ("welcome", "detect-deepfake", "harmful-content", "privacy"):
+    for name in ("welcome", "detect-deepfake", "privacy"):
         path = IMAGES / f"onboarding-{name}.webp"
         encoded = base64.b64encode(path.read_bytes()).decode("ascii")
         with Image.open(path) as image:
@@ -100,11 +100,10 @@ def embed_onboarding_for_web():
 
 if __name__ == "__main__":
     optimize_mascot()
-    for name in ("welcome", "detect-deepfake", "harmful-content", "privacy"):
+    for name in ("welcome", "detect-deepfake", "privacy"):
         optimize_still(f"onboarding-{name}", (480, 480), 58)
     embed_onboarding_for_web()
-    optimize_still("chat-fox", (192, 192), 72)
-    for name in ("mascot-animation", "mascot-poster", "chat-fox", "onboarding-welcome",
-                 "onboarding-detect-deepfake", "onboarding-harmful-content", "onboarding-privacy"):
+    for name in ("mascot-animation", "mascot-poster", "onboarding-welcome",
+                 "onboarding-detect-deepfake", "onboarding-privacy"):
         path = IMAGES / f"{name}.webp"
         print(f"{path.relative_to(ROOT)}: {path.stat().st_size:,} bytes")

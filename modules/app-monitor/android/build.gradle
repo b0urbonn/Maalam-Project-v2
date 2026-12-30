@@ -19,4 +19,8 @@ dependencies {
   implementation 'com.facebook.react:react-android'
   // Bundled on-device Latin OCR (English + Tagalog/Taglish + URLs, zero network download).
   implementation 'com.google.mlkit:text-recognition:16.0.1'
+  // Runs the optional offline speech model (Filipino, English, Taglish).
+  implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.31.1'
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'com.microsoft.onnxruntime:onnxruntime:1.31.1'
 }

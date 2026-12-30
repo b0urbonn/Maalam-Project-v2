@@ -7,8 +7,9 @@ app window/display you share through Android's screen-share prompt. A native
 accessibility monitor can also watch protected apps in the background: a
 floating bubble auto-scans the screen in Live mode, or lets you check links
 and screenshots yourself in Manual mode. Flagged results land in Alerts and
-History with a verdict, confidence score and localized findings. Offline
-Learn lessons teach you to spot fakes.
+History with a verdict, confidence score and localized findings. Every check is shown
+step by step: frames, AI scores, on-screen text, speech transcript, scam signs
+and the result.
 
 Detection runs entirely on-device with **ScrollShield**, a bundled 2-stage
 FP16 TFLite pipeline (~5.15 MB): Stage 1 (MobileNetV3-Small + SRM residual
@@ -17,8 +18,7 @@ Stage 2 (English/Tagalog byte-CNN) classifies scam, phishing and social-
 engineering text, backed by a deterministic scam-rules engine. No model
 download and no API key are needed for detection, and scanned content stays
 on the device. The internet is used only when you ask the app to open a link,
-or when a phone without an on-device speech recognizer falls back to
-Android's default one. Everything is stored in local SQLite; no account is
+or to download the optional speech model once (365 MB). Everything is stored in local SQLite; no account is
 needed. The Android app uses native modules, so run it in a
 development build; Expo Go is not supported.
 

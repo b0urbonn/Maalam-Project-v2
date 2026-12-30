@@ -43,7 +43,9 @@ export interface MultimodalSignals {
   visibleUrls?: string[];
 }
 
-export type MultimodalExtractorFn = () => Promise<MultimodalSignals>;
+export type MultimodalExtractorFn = (
+  stage1: ScrollShieldResult['stage1']
+) => Promise<MultimodalSignals>;
 
 export const IMG_SIZE = 192;
 export const CLIP_LEN = 4;

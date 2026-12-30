@@ -74,24 +74,48 @@ export interface ExtractedImageSignals {
 
 export interface ExtractedVideoSignals {
   clipsBase64: string[];
-  keyframeBase64: string;
   ocrText: string;
-  speechTranscript: string;
   urls: string[];
   durationMs: number;
-  syntheticAudioScore: number;
-  audioArtifacts: string[];
 }
 
 export interface ExtractedAudioSignals {
+  /** What transcribed the sound: Maalam's model, the phone's offline recognizer, or nothing. */
+  engine: 'maalam' | 'phone' | 'none' | 'no_audio';
   speechTranscript: string;
   urls: string[];
   durationMs: number;
+  tookMs: number;
   syntheticAudioScore: number;
   audioArtifacts: string[];
 }
 
+export interface TranscriptProgress {
+  uri: string;
+  text: string;
+  audioMs: number;
+  tookMs: number;
+}
+
+/** Transcription of the shared screen's sound during a live scan. */
+export interface LiveSpeech {
+  state: 'off' | 'unsupported' | 'no_model' | 'no_permission' | 'loading' | 'listening' | 'silent' | 'transcribing' | 'error';
+  message: string;
+  text: string;
+  audioMs: number;
+  tookMs: number;
+  skippedMs: number;
+}
+
 interface AppMonitorModule {
+  addListener(event: 'onTranscript', listener: (progress: TranscriptProgress) => void): { remove(): void };
+  clipThumbnails?: (clipBase64: string) => Promise<string[]>;
+  isSpeechModelInstalled?: () => boolean;
+  installSpeechModel?: (uri: string) => Promise<void>;
+  removeSpeechModel?: () => Promise<void>;
+  getLiveSpeech?: () => LiveSpeech;
+  reportProcess?: (process: string) => void;
+  getLiveProcess?: () => string | null;
   cropDetectedRegions?: (uri: string, regions: DetectedRegion[]) => Promise<(string | null)[]>;
   annotateDetectedRegions?: (uri: string, regions: DetectedRegion[]) => Promise<string | null>;
   detectContentCredentials?: (uri: string) => Promise<ContentCredentialsResult>;
@@ -228,9 +252,51 @@ export async function extractVideoSignals(uri: string): Promise<ExtractedVideoSi
   return native.extractVideoSignals(uri);
 }
 
-export async function extractAudioSignals(uri: string): Promise<ExtractedAudioSignals> {
+export async function extractAudioSignals(
+  uri: string,
+  onProgress?: (progress: TranscriptProgress) => void
+): Promise<ExtractedAudioSignals> {
   if (!native?.extractAudioSignals) {
     throw new Error('ScrollShield native audio extractor is unavailable. Rebuild the Android app.');
   }
-  return native.extractAudioSignals(uri);
+  const subscription = native.addListener('onTranscript', (progress) => {
+    if (progress.uri === uri) onProgress?.(progress);
+  });
+  try {
+    return await native.extractAudioSignals(uri);
+  } finally {
+    subscription.remove();
+  }
+}
+
+/** The 192x192 frames of a clip as JPEG data URIs: exactly what the detector sees. */
+export async function clipThumbnails(clipBase64: string): Promise<string[]> {
+  return native?.clipThumbnails?.(clipBase64) ?? [];
+}
+
+export function isSpeechModelInstalled(): boolean {
+  return native?.isSpeechModelInstalled?.() ?? false;
+}
+
+/** Verifies a downloaded model file and moves it into place. */
+export async function installSpeechModel(uri: string): Promise<void> {
+  if (!native?.installSpeechModel) throw new Error('Update the Maalam app first.');
+  await native.installSpeechModel(uri);
+}
+
+export async function removeSpeechModel(): Promise<void> {
+  await native?.removeSpeechModel?.();
+}
+
+export function getLiveSpeech(): LiveSpeech {
+  return native?.getLiveSpeech?.() ?? { state: 'off', message: '', text: '', audioMs: 0, tookMs: 0, skippedMs: 0 };
+}
+
+/** Publishes the steps of a live check to the bubble and the Scan tab. */
+export function reportProcess(process: string): void {
+  native?.reportProcess?.(process);
+}
+
+export function getLiveProcess(): string | null {
+  return native?.getLiveProcess?.() ?? null;
 }

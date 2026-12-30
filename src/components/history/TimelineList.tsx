@@ -23,7 +23,7 @@ export function TimelineList({ items, selectionKey, loading, failed, groupByDay 
   if (!items.length && failed) return null;
   if (!items.length) return <View style={[styles.empty, { borderColor: theme.border }]}>
     <Ionicons name="time-outline" size={30} color={theme.textSecondary} />
-    <Text style={[typography.body, styles.emptyText, { color: theme.textSecondary }]}>{loading ? 'Loading saved activity…' : 'No saved activity for this selection.'}</Text>
+    <Text style={[typography.body, styles.emptyText, { color: theme.textSecondary }]}>{loading ? 'Loading saved activity…' : 'Nothing here yet. Your checks and alerts will show up here.'}</Text>
   </View>;
   return <View key={selectionKey} style={styles.list}>
     {items.map((item, index) => {

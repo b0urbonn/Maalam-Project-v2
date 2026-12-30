@@ -72,6 +72,10 @@ const MIGRATIONS: string[] = [
   ALTER TABLE detections ADD COLUMN feedback TEXT;
   ALTER TABLE scans ADD COLUMN feedback TEXT;
   `,
+  `
+  ALTER TABLE detections ADD COLUMN process TEXT;
+  ALTER TABLE scans ADD COLUMN process TEXT;
+  `,
 ];
 
 export function newId(): string {

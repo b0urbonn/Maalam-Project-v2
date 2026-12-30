@@ -16,22 +16,21 @@ An Android app built with **React Native + Expo** that already has:
 
 | Feature | Where |
 | --- | --- |
-| Onboarding slides + nickname/avatar + protected-apps + accessibility steps (first launch only) | `src/app/onboarding.tsx` |
-| Home with greeting, fox mascot scene, alerts bell, weekly activity chart and quick actions | `src/app/(tabs)/index.tsx` |
+| Onboarding slides + protected-apps + accessibility steps (first launch only) | `src/app/onboarding.tsx` |
+| Home with fox mascot scene, alerts bell, protection status, checks and latest results | `src/app/(tabs)/index.tsx` |
 | Scan tab: Live (app monitor or screen share), Image, Video, Audio, Text | `src/app/(tabs)/scan.tsx` |
 | Verdict reports with confidence, findings and AI-localized region crops | `src/components/VerdictReport.tsx`, `src/app/scans/[id].tsx` |
 | Protected-app monitoring with a floating overlay (Live/Manual modes) | `modules/app-monitor/`, `src/monitor/` |
-| History tab: scan + detection timeline, coverage rings, filters | `src/app/(tabs)/history.tsx` |
-| Learn tab: offline deepfake-safety lessons | `src/app/(tabs)/learn.tsx`, `src/learn/lessons.ts` |
+| History tab: scan + detection timeline, filters | `src/app/(tabs)/history.tsx` |
 | Alerts inbox for monitor detections | `src/app/alerts.tsx` |
-| Protected-apps dashboard + allow-list editor | `src/app/apps/`, `src/app/protected-apps.tsx` |
-| Profile: avatar, nickname, join date, protection summary | `src/app/profile.tsx` |
-| System settings (theme, app lock, backup/restore, about, reset all data) | `src/app/settings.tsx` |
-| Detector settings (status, hardware delegate, audio capture test) | `src/app/detector-settings.tsx` |
+| Protection tab + allow-list editor | `src/app/(tabs)/apps.tsx`, `src/app/apps/`, `src/app/protected-apps.tsx` |
+| System settings (theme, about, reset all data) | `src/app/settings.tsx` |
+| Detector settings (status, hardware delegate, speech model, audio capture test) | `src/app/detector-settings.tsx` |
 | Offline storage (SQLite database on the phone) | `src/db/` |
 
 **Offline-first** means the app saves everything on the device. It works
-without internet, except for opening a link you ask it to check.
+without internet, except for opening a link you ask it to check
+and downloading the optional speech model once.
 
 ---
 
@@ -116,7 +115,6 @@ Everything below is installed **automatically by `npm install`** from
 | `react-native-worklets` | 0.10 | Shared worklet runtime required by Reanimated 4 |
 | `react-native-gesture-handler` | ~2.32 | Touch gestures |
 | `@expo/vector-icons` | ^15.0 | Icons (Ionicons) |
-| `react-native-svg` | 15.15.4 | Draws the coverage rings |
 | `expo-blur` | ~57.0 | Blur behind the tab bar and popup dialogs |
 | `expo-font` | ~57.0 | Loads fonts/icons |
 | `expo-splash-screen` | ~57.0 | Splash screen while the app starts |
@@ -127,8 +125,6 @@ Everything below is installed **automatically by `npm install`** from
 | `expo-asset` | ~57.0 | Bundles the mascot animation |
 | `expo-image-picker` | ~57.0 | Picks images/videos for scans |
 | `expo-audio` | ~57.0 | Records voice clips for scans |
-| `expo-local-authentication` | ~57.0 | Biometric / screen-lock app lock |
-| `@dicebear/core` + `@dicebear/micah` | ^9.4 | Offline avatar generation for the profile |
 
 **Offline storage**
 
@@ -137,8 +133,7 @@ Everything below is installed **automatically by `npm install`** from
 | `expo-sqlite` | ~57.0 | Local database for scans and detections; also stores settings (`kv-store`) |
 | `expo-secure-store` | ~57.0 | Deletes the API key saved by versions that had a chat, on reset |
 | `expo-file-system` | ~57.0 | Manages scan media |
-| `expo-sharing` | ~57.0 | Shares/saves the backup file |
-| `expo-document-picker` | ~57.0 | Picks a backup file or audio file to restore/scan |
+| `expo-document-picker` | ~57.0 | Picks an audio file to scan |
 | `base64-js` | ^1.5 | Decodes image frames for the detector |
 
 **AI**
@@ -271,12 +266,11 @@ npx expo start --web
 Open <http://localhost:8081>. Changes reload automatically.
 
 In the browser:
-- Onboarding, Home, Scan, History, Learn and Settings work.
+- Onboarding, Home, Scan, History and Settings work.
 - **Detection does not work** (it needs the Android app). Detector settings
   shows a note instead.
-- **Protected-app monitoring, screen share, app lock and usage stats do not
-  work** — they're native Android features. Home's monitor card opens an
-  in-app preview instead.
+- **Protected-app monitoring, and screen share do not work** — they're
+  native Android features. Scan > Live shows a sample check.
 
 ### 6.2 On your Android phone (with Expo, no Android Studio)
 
@@ -400,7 +394,7 @@ up. See [LOCAL-AI.md](LOCAL-AI.md).
 ### 8.1 Change onboarding
 
 Edit the `SLIDES` array in `src/app/onboarding.tsx` (image, title, body).
-The flow then asks for a nickname and avatar, lets the user pick protected
+The flow then lets the user pick protected
 apps, and offers a shortcut to Android accessibility settings — skip those
 steps by simplifying `onboarding.tsx` if your project doesn't need them.
 
@@ -429,8 +423,7 @@ This deletes everything (scans, detections, settings).
    `src/app/(tabs)/index.tsx` that calls `router.push('/notes')`. To make it
    a real tab instead, move the file into `src/app/(tabs)/` and give its
    `Tabs.Screen` in `src/app/(tabs)/_layout.tsx` a `title` and `tabBarIcon` —
-   `FloatingTabBar` renders them automatically. (Keep the center protection
-   button in mind: it is inserted after the `scan` route.)
+   `FloatingTabBar` renders them automatically.
 
 ### 8.3 Change the detector
 
@@ -463,32 +456,28 @@ build (`eas build --profile development --platform android`).
 ```
 app.json                 App name, package ID, icons, plugins
 src/app/                 Screens (file name = route)
-  _layout.tsx            Startup: database, settings, onboarding gate, app lock
-  onboarding.tsx         Intro slides + nickname/avatar + protection setup
-  (tabs)/index.tsx       Home (activity chart, quick actions)
+  _layout.tsx            Startup: database, settings, onboarding gate
+  onboarding.tsx         Intro slides + protection setup
+  (tabs)/index.tsx       Home (protection, checks, latest results)
   (tabs)/scan.tsx        Scan: Live, Image, Video, Audio, Text
-  (tabs)/history.tsx     History timeline, coverage rings
-  (tabs)/learn.tsx       Offline safety lessons
-  apps/                  Protection dashboard + per-app history
+  (tabs)/history.tsx     History timeline
+  (tabs)/apps.tsx        Protection: status, chosen apps
+  apps/                  Per-app history
   protected-apps.tsx     Allow-list editor
   alerts.tsx             Detection inbox
   detections/[id].tsx    Detection detail (maalam://detections/<id>)
   scans/[id].tsx         Manual scan report
-  learn/[id].tsx         Lesson reader
   settings.tsx           System settings
   detector-settings.tsx  Detector settings
-  profile.tsx            Avatar, nickname, summary
 src/ai/                  On-device detector, device capabilities
 src/detection/           Verdict pipeline, manual checks, public links, headless task
+src/speech/              Speech model download, transcript messages
 src/db/                  SQLite database (scans, detections)
 src/monitor/             Bridge to the app-monitor native module
 src/attachments/         File/image/audio staging, region crops, clipboard
-src/backup/              Backup/restore to a JSON file
 src/settings/            Saved settings + useSettings()
 src/components/          Reusable UI pieces (FloatingTabBar, VerdictReport, ...)
 src/hooks/               useDetectorStatus, useVoiceRecorder
-src/learn/               Lesson content
-src/security/            App lock (device authentication)
 src/theme.ts             Colours
 modules/                 Local Expo modules (app-monitor, local-ai-device)
 ```
@@ -560,5 +549,4 @@ project.
 | Blank screen / stale code in browser | Stop the server and run `npx expo start --web --clear`. |
 | Monitor bubble doesn't appear | Enable Maalam in Android Settings > Accessibility, check the app is in the allow list (Protected apps), and that monitoring isn't paused. |
 | Screen share won't start | Pick a window or display in the Android consent prompt. A persistent notification with a Stop action means sharing is already running. |
-| App keeps asking to unlock | App lock is on; change the delay or turn it off in Settings > Security. |
 | Want a clean start | **Settings > Reset all data** (at the bottom). |

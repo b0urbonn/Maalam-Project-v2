@@ -108,7 +108,6 @@ function RootNavigator() {
           <Stack.Screen name="protected-apps" options={{ title: 'Choose apps' }} />
           <Stack.Screen name="detections/[id]" options={{ title: 'Detection' }} />
           <Stack.Screen name="alerts" options={{ title: 'Alerts' }} />
-          <Stack.Screen name="apps/index" options={{ title: 'Protected apps' }} />
           <Stack.Screen name="apps/[packageName]" options={{ title: 'App' }} />
           <Stack.Screen name="scans/[id]" options={{ title: 'Scan result' }} />
         </Stack.Protected>

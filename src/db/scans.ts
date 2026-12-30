@@ -5,6 +5,7 @@ import { isOwnedMediaFile } from '@/attachments/ownedFile';
 import { getDb } from '@/db/client';
 import { deleteFindingCrops } from '@/attachments/regionCrops';
 import * as FileSystem from 'expo-file-system/legacy';
+import { parseProcess, type DetectionProcess } from '@/detection/process';
 import type { MonitorFinding } from '@/monitor/native';
 import type { DetectionFeedback } from '@/db/detections';
 
@@ -22,6 +23,8 @@ export interface Scan {
   findings: MonitorFinding[];
   provider: string | null;
   feedback: DetectionFeedback | null;
+  /** Steps of the check; null for records saved by older versions. */
+  process: DetectionProcess | null;
   createdAt: number;
 }
 
@@ -36,6 +39,7 @@ interface Row {
   findings: string;
   provider: string | null;
   feedback: string | null;
+  process: string | null;
   created_at: number;
 }
 
@@ -56,6 +60,7 @@ function toScan(row: Row): Scan {
     findings,
     provider: row.provider,
     feedback: row.feedback === 'accurate' || row.feedback === 'false_positive' ? row.feedback : null,
+    process: parseProcess(row.process),
     createdAt: row.created_at,
   };
 }
@@ -64,10 +69,10 @@ export async function insertScan(s: Scan): Promise<void> {
   const db = await getDb();
   await db.runAsync(
     `INSERT INTO scans
-      (id, kind, media_uri, text, verdict, confidence, summary, findings, provider, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, kind, media_uri, text, verdict, confidence, summary, findings, provider, process, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     s.id, s.kind, s.mediaUri, s.text, s.verdict, s.confidence, s.summary,
-    JSON.stringify(s.findings), s.provider, s.createdAt
+    JSON.stringify(s.findings), s.provider, s.process && JSON.stringify(s.process), s.createdAt
   );
 }
 

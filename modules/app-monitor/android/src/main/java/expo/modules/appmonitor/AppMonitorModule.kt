@@ -36,6 +36,8 @@ class AppMonitorModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("AppMonitor")
 
+    Events("onTranscript")
+
     AsyncFunction("getInstalledApps") {
       val pm = context.packageManager
       val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -67,6 +69,7 @@ class AppMonitorModule : Module() {
     Function("isMonitorServiceEnabled") { monitorServiceEnabled() }
 
     Function("getMonitorServiceStatus") {
+      MaalamMonitorService.ensureKeptAlive()
       mapOf("enabled" to monitorServiceEnabled(),
         "connected" to (MaalamMonitorService.instance?.get() != null),
         "sharing" to MaalamProjectionService.isRunning())
@@ -102,9 +105,43 @@ class AppMonitorModule : Module() {
       ScrollShieldMediaExtractor.extractVideoSignals(context, uri)
     }
 
-    AsyncFunction("extractAudioSignals") { uri: String ->
-      ScrollShieldMediaExtractor.extractAudioSignals(context, uri)
+    // Its own thread: a long transcription must not hold up other calls.
+    AsyncFunction("extractAudioSignals") { uri: String, promise: Promise ->
+      val appContext = context
+      kotlin.concurrent.thread(name = "MaalamTranscribe") {
+        runCatching {
+          ScrollShieldMediaExtractor.extractAudioSignals(appContext, uri) { part ->
+            sendEvent("onTranscript", mapOf(
+              "uri" to uri,
+              "text" to part.text,
+              "audioMs" to part.audioMs.toDouble(),
+              "tookMs" to part.tookMs.toDouble()
+            ))
+          }
+        }.onSuccess { promise.resolve(it) }.onFailure {
+          promise.reject("AUDIO_READ_FAILED", it.message ?: "Could not read the sound.", it)
+        }
+      }
     }
+
+    AsyncFunction("clipThumbnails") { clipBase64: String ->
+      ScrollShieldMediaExtractor.clipThumbnails(clipBase64)
+    }
+
+    Function("isSpeechModelInstalled") { SpeechTranscriber.isInstalled(context) }
+
+    AsyncFunction("installSpeechModel") { uri: String ->
+      SpeechTranscriber.install(context, File(requireNotNull(Uri.parse(uri).path)))
+    }
+
+    AsyncFunction("removeSpeechModel") { SpeechTranscriber.remove(context) }
+
+    Function("getLiveSpeech") { LiveSpeech.snapshot() }
+
+    // The latest live check, step by step, as JSON. Shown in the bubble and on Scan.
+    Function("reportProcess") { process: String -> MaalamMonitorService.reportProcess(process) }
+
+    Function("getLiveProcess") { MaalamMonitorService.latestProcess }
 
     Function("supportsScreenshots") { Build.VERSION.SDK_INT >= 30 }
 

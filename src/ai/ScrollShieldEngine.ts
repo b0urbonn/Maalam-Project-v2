@@ -272,7 +272,11 @@ export class ScrollShieldEngine {
       };
     }
 
-    const signals = await extractSignals();
+    const signals = await extractSignals({
+      label: s1Label,
+      fakeConfidence,
+      probabilities: this.stage1Probabilities(probs),
+    });
     const stage2 = this.runStage2(signals, harmThreshold);
     const severity = computeSeverity(s1Label, stage2);
     const t1 = globalThis.performance ? globalThis.performance.now() : Date.now();

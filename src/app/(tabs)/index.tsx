@@ -12,11 +12,14 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { AnimatedNumber } from '@/components/AnimatedNumber';
 import { IconButton } from '@/components/Button';
 import { MascotImage } from '@/components/MascotImage';
+import { TimelineList } from '@/components/history/TimelineList';
+import { ProtectionCard } from '@/components/ProtectionCard';
 import { SmoothPressable } from '@/components/SmoothPressable';
-import { countDetectionsSince } from '@/db/detections';
+import { countDetectionsSince, listDetections } from '@/db/detections';
+import { listScans } from '@/db/scans';
+import { mergeHistoryItems, type HistoryItem } from '@/history/data';
 import { enter, exitFade, fadeIn, pop, SPRING_BOUNCY } from '@/motion';
 import { useSettings } from '@/settings/SettingsContext';
 import { useTheme } from '@/theme';
@@ -26,12 +29,18 @@ const MASCOT_LINES = [
   'Stay sharp — the internet is full of traps!',
   'I smell something phishy… want me to check it?',
   'A clever fox always verifies before sharing.',
-  'Tails up! Nothing gets past us today.',
   'Psst — scanned anything suspicious lately?',
   'Trust your snout. If it feels off, check it.',
   'Even foxes look twice before they leap.',
-  "I've got your back. Go ahead, browse boldly.",
+  'Results are warnings, not proof. Check the source too.',
 ];
+
+const CHECKS = [
+  { kind: 'video', label: 'Video', icon: 'videocam-outline' },
+  { kind: 'image', label: 'Photo', icon: 'image-outline' },
+  { kind: 'audio', label: 'Sound', icon: 'mic-outline' },
+  { kind: 'text', label: 'Text', icon: 'document-text-outline' },
+] as const;
 
 const GRASS_TUFTS = [
   { left: '24%', bottom: 26 },
@@ -158,12 +167,15 @@ export default function HomeScreen() {
   const alertsSeenRef = useRef(0);
   useEffect(() => { alertsSeenRef.current = settings.alertsSeenAt; });
 
-  const appCount = settings.monitoredApps.length;
+  const [recent, setRecent] = useState<HistoryItem[]>([]);
   useFocusEffect(
     useCallback(() => {
       let active = true;
       countDetectionsSince(alertsSeenRef.current)
         .then((n) => { if (active) setUnread(n); })
+        .catch(() => {});
+      Promise.all([listDetections(), listScans()])
+        .then(([detections, scans]) => { if (active) setRecent(mergeHistoryItems(detections, scans).slice(0, 3)); })
         .catch(() => {});
       setLineIndex(
         (i) => (i + 1 + Math.floor(Math.random() * (MASCOT_LINES.length - 1))) % MASCOT_LINES.length
@@ -241,14 +253,8 @@ export default function HomeScreen() {
 
   const now = new Date();
   const hour = now.getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const phase: ScenePhase = hour < 5 ? 'night' : hour < 8 ? 'dawn' : hour < 17 ? 'day' : hour < 20 ? 'dusk' : 'night';
   const pal = SCENE_PALETTE[phase];
-  const dateLine = now.toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  });
 
   return (
     <ScrollView
@@ -258,6 +264,7 @@ export default function HomeScreen() {
     >
       <View style={styles.contentWrap}>
         <Animated.View entering={fadeIn()} style={styles.topHeaderRow}>
+          <Text accessibilityRole="header" style={[typography.screenTitle, { color: theme.text }]}>Maalam</Text>
           <View style={styles.headerRightActions}>
             <View>
               <IconButton
@@ -275,13 +282,6 @@ export default function HomeScreen() {
             <IconButton icon="settings-outline" label="Settings" variant="ghost" onPress={() => router.push('/settings' as Href)} />
           </View>
         </Animated.View>
-        <Animated.Text entering={enter(0)} style={[styles.dateLine, { color: theme.textSecondary }]}>
-          {dateLine}
-        </Animated.Text>
-        <Animated.Text entering={enter(1)} style={[styles.greeting, { color: theme.text }]}>
-          {greeting}.
-        </Animated.Text>
-
         <Animated.View entering={enter(2)} style={styles.scene}>
           {/* Game world backdrop */}
           <View style={[styles.sky, { backgroundColor: pal.sky }]} />
@@ -338,78 +338,52 @@ export default function HomeScreen() {
           </View>
         </Animated.View>
 
-        <Animated.View entering={enter(3)} style={styles.contentSection}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Your coverage</Text>
-          <View style={styles.statsRow}>
-            <SmoothPressable
-              accessibilityRole="button"
-              accessibilityLabel={`${appCount} monitored apps. Manage protected apps`}
-              onPress={() => router.push('/protected-apps' as Href)}
-              style={({ pressed }) => [
-                styles.statCard,
-                { backgroundColor: theme.card, opacity: pressed ? 0.85 : 1 },
-              ]}
-            >
-              <View style={[styles.statIcon, { backgroundColor: theme.buttonSecondary }]}>
-                <Ionicons name="shield-checkmark-outline" size={22} color={theme.tint} />
-              </View>
-              <AnimatedNumber value={appCount} style={[styles.statValue, { color: theme.text }]} />
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>monitored apps</Text>
-            </SmoothPressable>
-            <SmoothPressable
-              accessibilityRole="button"
-              accessibilityLabel={`${unread} new alerts. View alerts`}
-              onPress={() => router.push('/alerts' as Href)}
-              style={({ pressed }) => [
-                styles.statCard,
-                { backgroundColor: theme.card, opacity: pressed ? 0.85 : 1 },
-              ]}
-            >
-              <View style={[styles.statIcon, { backgroundColor: theme.buttonSecondary }]}>
-                <Ionicons name="notifications-outline" size={20} color={theme.tint} />
-              </View>
-              <AnimatedNumber value={unread} style={[styles.statValue, { color: theme.text }]} />
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>new alerts</Text>
-            </SmoothPressable>
-          </View>
+        <Animated.View entering={enter(3)}>
+          <ProtectionCard />
         </Animated.View>
 
         <Animated.View entering={enter(4)} style={styles.contentSection}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Quick actions</Text>
-          <View style={styles.actionsRow}>
-            <SmoothPressable
-              accessibilityRole="button"
-              accessibilityLabel="Scan a photo, video, audio clip, or message"
-              onPress={() => router.push('/(tabs)/scan' as Href)}
-              style={({ pressed }) => [
-                styles.actionCard,
-                { backgroundColor: theme.card, opacity: pressed ? 0.85 : 1 },
-              ]}
-            >
-              <View style={[styles.actionIcon, { backgroundColor: theme.buttonSecondary }]}>
-                <Ionicons name="scan-outline" size={22} color={theme.tint} />
-              </View>
-              <Text style={[styles.actionTitle, { color: theme.text }]}>Check content</Text>
-              <Text style={[styles.actionHint, { color: theme.textSecondary }]}>Scan a photo or message</Text>
-            </SmoothPressable>
-            <SmoothPressable
-              accessibilityRole="button"
-              accessibilityLabel="Open your scan and alert history"
-              onPress={() => router.push('/(tabs)/history' as Href)}
-              style={({ pressed }) => [
-                styles.actionCard,
-                { backgroundColor: theme.card, opacity: pressed ? 0.85 : 1 },
-              ]}
-            >
-              <View style={[styles.actionIcon, { backgroundColor: theme.buttonSecondary }]}>
-                <Ionicons name="time-outline" size={22} color={theme.tint} />
-              </View>
-              <Text style={[styles.actionTitle, { color: theme.text }]}>View history</Text>
-              <Text style={[styles.actionHint, { color: theme.textSecondary }]}>Review past scans and alerts</Text>
-            </SmoothPressable>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.text }]}>Check something</Text>
+          <SmoothPressable
+            accessibilityRole="button"
+            accessibilityLabel="Live check"
+            onPress={() => router.push('/(tabs)/scan?attach=live' as Href)}
+            style={[styles.liveCard, { backgroundColor: theme.buttonPrimary }]}
+          >
+            <Ionicons name="radio-outline" size={28} color="#FFFFFF" />
+            <View style={styles.flex}>
+              <Text style={styles.liveTitle}>Live check</Text>
+              <Text style={styles.liveHint}>Check a video while you watch it</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
+          </SmoothPressable>
+          <View style={styles.checksRow}>
+            {CHECKS.map((check) => (
+              <SmoothPressable
+                key={check.kind}
+                accessibilityRole="button"
+                accessibilityLabel={`Check ${check.label.toLowerCase()}`}
+                onPress={() => router.push(`/(tabs)/scan?attach=${check.kind}` as Href)}
+                style={[styles.checkTile, { backgroundColor: theme.card }]}
+              >
+                <Ionicons name={check.icon} size={24} color={theme.tint} />
+                <Text style={[typography.caption, { color: theme.text }]}>{check.label}</Text>
+              </SmoothPressable>
+            ))}
           </View>
         </Animated.View>
 
+        {recent.length > 0 && (
+          <Animated.View entering={enter(5)} style={styles.contentSection}>
+            <View style={styles.recentHeader}>
+              <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.text }]}>Latest results</Text>
+              <SmoothPressable accessibilityRole="link" accessibilityLabel="See all results" hitSlop={12} onPress={() => router.push('/(tabs)/history' as Href)}>
+                <Text style={[typography.label, { color: theme.tint }]}>See all</Text>
+              </SmoothPressable>
+            </View>
+            <TimelineList items={recent} selectionKey="home" loading={false} failed={false} />
+          </Animated.View>
+        )}
       </View>
     </ScrollView>
   );
@@ -430,8 +404,6 @@ const styles = StyleSheet.create({
     maxWidth: 640,
     gap: 16,
   },
-  greeting: { ...typography.screenTitle, marginTop: -10 },
-  dateLine: typography.body,
   scene: {
     height: 190,
     borderRadius: 18,
@@ -615,32 +587,17 @@ const styles = StyleSheet.create({
   bubbleText: { fontSize: 14, lineHeight: 20, fontWeight: '600', minHeight: 40 },
   contentSection: { gap: 10 },
   sectionTitle: typography.sectionTitle,
-  statsRow: { flexDirection: 'row', gap: 10 },
-  statCard: {
-    flex: 1,
-    minHeight: 124,
-    borderRadius: 16,
-    padding: 14,
-    gap: 3,
-  },
-  statIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  statValue: typography.statistic,
-  statLabel: { fontSize: 13, fontWeight: '500' },
-  actionsRow: { flexDirection: 'row', gap: 10 },
-  actionCard: {
-    flex: 1,
-    minHeight: 124,
-    borderRadius: 16,
-    padding: 14,
-    gap: 5,
-  },
-  actionIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
-  actionTitle: { fontSize: 14, fontWeight: '700' },
-  actionHint: { fontSize: 12, lineHeight: 17 },
+  flex: { flex: 1 },
+  liveCard: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 16, padding: 16 },
+  liveTitle: { ...typography.cardTitle, color: '#FFFFFF' },
+  liveHint: { ...typography.caption, color: '#FFFFFF' },
+  checksRow: { flexDirection: 'row', gap: 10 },
+  checkTile: { flex: 1, minHeight: 76, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  recentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   topHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
     width: '100%',
     marginTop: 8,
   },

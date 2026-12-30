@@ -34,14 +34,15 @@ export const PRIVACY_POLICY: LegalDoc = {
       body: [
         'If you choose apps to protect, an Accessibility service watches them while they are on screen and captures screenshots and visible text when the screen changes, so the AI can check them for deepfakes, AI-generated and harmful content.',
         'The detection models run on your phone. Maalam does not send these screenshots or screen text anywhere.',
-        'Captured frames are analysed and deleted right away. Only when something is flagged is the screenshot kept, in the app\'s private storage, as part of the detection record. You can delete individual detections or wipe them with "Reset all data".',
+        'While you share your screen for a live scan, Maalam can also hear the sound of the video and turn it into text. This happens on your phone. The sound is never saved. Only the last 30 seconds of text are used.',
+        'Captured frames are analysed and deleted right away. Only when something is flagged are the screenshot, small frame previews, screen text and transcript kept, in the app\'s private storage, as part of the detection record. You can delete individual detections or wipe them with "Reset all data".',
       ],
     },
     {
       heading: 'When the internet is used',
       body: [
         'If you ask Maalam to check a link, it opens that public page to read its text and preview media. The website can see your IP address, as with any visit.',
-        'Speech in audio and video scans is turned into text by the speech recognizer on your phone. If your phone has no on-device recognizer, Android may use its default speech service, which can process the audio online under that provider\'s own privacy policy.',
+        'If you choose to download the speech model, it comes once from Hugging Face, which can see your IP address. Nothing of yours is sent with the request.',
       ],
     },
     {

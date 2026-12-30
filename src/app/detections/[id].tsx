@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AnnotatedFrame } from '@/components/AnnotatedFrame';
 import { Button } from '@/components/Button';
+import { ProcessTimeline } from '@/components/ProcessTimeline';
+import { Section } from '@/components/Section';
 import { VerdictFeedback } from '@/components/VerdictFeedback';
 import { VerdictReport } from '@/components/VerdictReport';
 import {
@@ -76,6 +78,12 @@ export default function DetectionDetailScreen() {
         summary={detection.summary}
         findings={detection.findings}
       />
+
+      {detection.process && (
+        <Section title="How Maalam checked this" theme={theme}>
+          <ProcessTimeline process={detection.process} />
+        </Section>
+      )}
 
       <VerdictFeedback
         initial={detection.feedback}

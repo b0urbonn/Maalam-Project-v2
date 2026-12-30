@@ -23,15 +23,15 @@ What it does:
   text, links and screenshots on demand. Flagged frames become detections
   (`src/db/detections.ts`) and surface in **Alerts** (`src/app/alerts.tsx`).
 - **Screen share** — `MaalamProjectionService` captures only the window or
-  display the user picks in Android's permission prompt, ~one frame per
-  15 s, with a persistent notification and a Stop action.
-- **Learn** — offline lessons on spotting manipulated media
-  (`src/learn/lessons.ts`, `src/app/(tabs)/learn.tsx`).
+  display the user picks in Android's permission prompt, in bursts of four
+  frames, with a persistent notification and a Stop action.
+- **Visible steps** — each check shows its frames, AI scores, on-screen text,
+  transcript, scam signs and result (`src/components/ProcessTimeline.tsx`).
+- **Speech to text** — an optional offline model for Filipino and English
+  (`src/speech/`), for files and for screen sharing.
 - **History** (`src/app/(tabs)/history.tsx`) — merged scan + detection
-  timeline with filters, coverage rings (protected-app
-  screen time via Usage access, alerts, scans) and a day-grouped full view.
-- **Privacy** — no account, and scanned content stays on the phone. Optional app lock uses Android biometrics/device credential
-  (`src/security/`).
+  timeline with filters and a day-grouped full view.
+- **Privacy** — no account, and scanned content stays on the phone.
 
 Detection uses the bundled ScrollShield models; see [LOCAL-AI.md](LOCAL-AI.md).
 
@@ -84,29 +84,25 @@ export ANDROID_HOME=$HOME/Library/Android/sdk   # Android Studio default
 index.js                       Registers the MaalamScan headless task (Android),
                                then hands off to expo-router/entry
 src/app/_layout.tsx            Settings + DB init w/ retry, onboarding gate
-                               (Stack.Protected), app lock, monitor sync
-src/app/onboarding.tsx         Intro slides + nickname/avatar + choose apps +
+                               (Stack.Protected), monitor sync
+src/app/onboarding.tsx         Intro slides + choose apps +
                                accessibility step (first launch only)
-src/app/(tabs)/_layout.tsx     Floating tab bar: Home, Scan, History, Learn +
-                               center protection button → /apps
-src/app/(tabs)/index.tsx       Home: greeting, mascot scene, alerts bell,
-                               weekly activity chart, coverage stats, quick
-                               actions, safety tip, monitor preview link
+src/app/(tabs)/_layout.tsx     Floating tab bar: Home, Scan, History,
+                               Protection
+src/app/(tabs)/index.tsx       Home: mascot scene, alerts bell, protection
+                               status, checks, latest results
 src/app/(tabs)/scan.tsx        Scan: Live (app monitor or screen share), Image,
                                Video, Audio (record/pick), Text
-src/app/(tabs)/history.tsx     Scan + detection timeline, coverage rings
-src/app/(tabs)/learn.tsx       Lesson list
-src/app/learn/[id].tsx         Lesson detail
+src/app/(tabs)/history.tsx     Scan + detection timeline
 src/app/scans/[id].tsx         Manual-scan result: verdict report, delete
 src/app/detections/[id].tsx    Monitor detection detail (maalam://detections/<id>)
-src/app/apps/index.tsx         Protected-apps dashboard: status, launcher, per-app stats
+src/app/(tabs)/apps.tsx        Protection: status, launcher, per-app stats
 src/app/apps/[packageName].tsx Per-app detection log + launcher
 src/app/alerts.tsx             Unread detections inbox (marks alertsSeenAt)
 src/app/protected-apps.tsx     Choose apps (searchable AppPicker allow list)
-src/app/profile.tsx            Avatar, nickname, join date, protection summary
-src/app/settings.tsx           System settings: theme, app lock, backup/restore,
-                               about, privacy/terms links, reset all data
-src/app/detector-settings.tsx  Detector status, hardware delegate, audio test
+src/app/settings.tsx           System settings: theme, about,
+                               privacy/terms links, reset all data
+src/app/detector-settings.tsx  Detector status, delegate, speech model, audio test
 src/app/privacy.tsx, terms.tsx Legal documents (src/legal/content.ts)
 src/detection/analyze.ts       Scan + frame prompts, strict JSON verdict parsing
 src/detection/task.ts          Headless MaalamScan task: frame analysis +
@@ -125,29 +121,25 @@ src/db/client.ts               SQLite open + PRAGMA user_version migrations
 src/db/scans.ts                Manual-scan rows + scan media cleanup
 src/db/detections.ts           Monitor detection rows + per-day/app stats
 src/history/data.ts            Timeline merge, day grouping
-src/learn/lessons.ts           Offline lesson content
-src/security/                  Device authentication (app lock)
 src/legal/content.ts           Privacy policy + terms text
 src/settings/storage.ts        kv-store settings
 src/settings/SettingsContext.tsx  Settings provider + local-device report
 src/ai/deviceCapabilities.ts   Hardware probe + RAM/storage compatibility
-src/backup/                    Backup/restore to a JSON file (nickname, theme,
-                               detector backend)
+src/detection/process.ts       Steps of a check, shown to the user
+src/speech/                    Speech model download, transcript messages
 modules/local-ai-device/       Android hardware probes + native audio conversion
 modules/app-monitor/           Android native module: MaalamMonitorService
                                (accessibility capture + overlay),
                                MaalamProjectionService (screen share),
                                MaalamScanTaskService (headless task),
                                OverlayAttachmentActivity, ScreenRegionCropper
-src/hooks/                     useDetectorStatus, useVoiceRecorder,
-                               useWeeklyActivity
+src/hooks/                     useDetectorStatus, useVoiceRecorder
 src/components/                Button/IconButton, Section, Dropdown, VerdictReport,
-                               DetectionRow, AppPicker, AppLockScreen,
-                               ActivityChart, FloatingTabBar,
+                               ProcessTimeline, SpeechModelCard,
+                               DetectionRow, AppPicker, FloatingTabBar,
                                LiveScanPickerModal,
-                               CoverageRings, TimelineList, ProfileAvatar,
-                               MascotImage, Popup + PopupProvider, Banner,
-                               AudioChip, DownloadStatusIndicator, and more
+                               TimelineList, MascotImage, Popup + PopupProvider, Banner,
+                               AudioChip, and more
 src/utils/confirm.ts           Confirm/message dialogs (Android + web)
 src/motion.ts, typography.ts, theme.ts  Motion presets, text styles, colors
 src/generated/                 Bundled-asset helpers (mascot poster, onboarding
@@ -159,38 +151,27 @@ demo-video/                    Standalone Remotion promo video project
                                npm run render:60 → 60s pair)
 ```
 
-### Onboarding and profile
+### Onboarding and settings
 
-On first launch the app shows `src/app/onboarding.tsx`: four illustrated
-intro slides (edit the `SLIDES` array), a nickname + avatar step (DiceBear
-Micah avatars generated offline in `src/components/ProfileAvatar.tsx`), a
-protected-app picker, and a step that opens Android's accessibility
-settings to enable the monitor. Finishing sets the `onboarded` and
-`joinedAt` settings, and the root layout's `Stack.Protected` guard swaps
-to the main tabs. The nickname is shown on Home. The avatar
-and nickname can be changed on the **Profile** screen (avatar icon on
-Home). **Settings > Reset all data** deletes scans, detections and all
+On first launch the app shows `src/app/onboarding.tsx`: illustrated
+intro slides (edit the `SLIDES` array), a protected-app picker, and a step that opens Android's accessibility
+settings to enable the monitor. Finishing sets the `onboarded`
+setting, and the root layout's `Stack.Protected` guard swaps
+to the main tabs. **Settings > Reset all data** deletes scans, detections and all
 settings, then starts again from onboarding.
 
 **Settings > Appearance** switches between Light (default) and Dark.
-**Settings > Security** enables app lock (device biometrics or screen lock;
-immediate / 1 min / 5 min relock). **Settings > Data** backs up the
-nickname, theme and detector backend to a JSON file and restores them later.
-Scans and detections are not included.
 
 ### Home actions
 
-The Home tab (`src/app/(tabs)/index.tsx`) shows a greeting and date, an
-animated day/night scene with the Maalam fox mascot, an alerts bell with an unread badge, a
-profile avatar shortcut, a weekly activity chart (protected-app screen time
-vs alerts; needs Usage access), coverage stats, two quick actions
-(**Check content** → Scan, **View history** → History), a safety-tip lesson
-card, and a link to the monitor-overlay preview. To add a feature: create
-a screen under `src/app/` and link it with `router.push('/route')`.
+The Home tab (`src/app/(tabs)/index.tsx`) shows the fox mascot scene, an
+alerts bell with an unread badge, the protection status with its next action
+(`ProtectionCard`, `useProtection`), shortcuts to each kind of check, and the
+latest three results. To add a feature: create a screen under `src/app/` and
+link it with `router.push('/route')`.
 
-The floating tab bar shows Home, Scan, History and Learn plus a center
-protection button that opens `/apps` and reflects the monitor state
-(Protected / Paused / Enable / Reconnect / Choose apps / Set up).
+The floating tab bar shows Home, Scan, History and Protection. The Protection
+icon has a coloured dot when it needs attention.
 
 ### Offline-first data flow
 
@@ -228,7 +209,6 @@ Edit `android.package` in `app.json` (currently
 | Bubble/overlay missing over a protected app | Check the app is in the allow list and monitoring isn't paused on the Protected apps screen; toggle Maalam off/on in Accessibility settings to reconnect. |
 | Screen share won't start | Use the Android prompt to pick a window or display; a foreground notification with a Stop action means it's already sharing. |
 | `npm install` fails on litert-lm postinstall | It tries to fetch iOS frameworks; run `SKIP_IOS_FRAMEWORK_DOWNLOAD=1 npm install`. |
-| App asks to unlock every time | App lock is on; change the relock delay in Settings > Security or turn it off. |
 
 ## Verify (for maintainers)
 

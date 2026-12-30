@@ -3,11 +3,16 @@ package expo.modules.appmonitor
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.res.ColorStateList
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -20,6 +25,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import android.view.Display
 import android.view.Gravity
 import android.view.MotionEvent
@@ -53,6 +59,22 @@ class MaalamMonitorService : AccessibilityService() {
   companion object {
     const val PREFS = "maalam_monitor"
     @Volatile var instance: WeakReference<MaalamMonitorService>? = null
+    /** Steps of the latest live check (see src/detection/process.ts). */
+    @Volatile var latestProcess: String? = null
+      private set
+
+    private const val KEEP_ALIVE_CHANNEL = "maalam_protection"
+    private const val KEEP_ALIVE_ID = 4107
+
+    /** Android can refuse a foreground start from the background, so the open app retries it. */
+    fun ensureKeptAlive() {
+      instance?.get()?.let { service -> service.handler.post { service.updateKeepAlive() } }
+    }
+
+    fun reportProcess(process: String) {
+      latestProcess = process
+      instance?.get()?.let { service -> service.handler.post { service.renderProcess() } }
+    }
 
     fun reportResult(frameId: String, result: Map<String, Any?>?, error: String?) {
       instance?.get()?.let { service ->
@@ -139,6 +161,7 @@ class MaalamMonitorService : AccessibilityService() {
   private var modeLiveLabel: TextView? = null
   private var modeManualLabel: TextView? = null
   private var liveSection: View? = null
+  private var processRows: LinearLayout? = null
   private var manualSection: View? = null
   private var motionText: TextView? = null
   private var motionIcon: ImageView? = null
@@ -170,6 +193,7 @@ class MaalamMonitorService : AccessibilityService() {
 
   private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
     loadConfig()
+    updateKeepAlive()
     refreshBubble()
     restartHeartbeat()
     // Theme/config flips repaint an open tools popup in place.
@@ -189,8 +213,55 @@ class MaalamMonitorService : AccessibilityService() {
     prefs.registerOnSharedPreferenceChangeListener(prefListener)
     instance = WeakReference(this)
     loadConfig()
+    updateKeepAlive()
     onForegroundCandidate(null)
     restartHeartbeat()
+  }
+
+  private var keptAlive = false
+
+  /**
+   * Swiping the app out of recents kills its process, and Android then marks the
+   * accessibility service as crashed and does not bind it again until the user
+   * turns it off and on. A process with a foreground service is not killed, so
+   * the monitor runs as one while protection is on.
+   */
+  private fun updateKeepAlive() {
+    if (instance?.get() !== this) return
+    val wanted = enabled && packages.isNotEmpty()
+    if (wanted == keptAlive) return
+    if (!wanted) {
+      stopForeground(STOP_FOREGROUND_REMOVE)
+      keptAlive = false
+      return
+    }
+    try {
+      val notification = keepAliveNotification()
+      if (Build.VERSION.SDK_INT >= 34) {
+        startForeground(KEEP_ALIVE_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+      } else startForeground(KEEP_ALIVE_ID, notification)
+      keptAlive = true
+    } catch (error: RuntimeException) {
+      Log.w("MaalamMonitor", "Android refused the foreground start; the open app will retry.", error)
+    }
+  }
+
+  private fun keepAliveNotification(): Notification {
+    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      getSystemService(NotificationManager::class.java).createNotificationChannel(
+        NotificationChannel(KEEP_ALIVE_CHANNEL, "Protection status", NotificationManager.IMPORTANCE_LOW)
+      )
+      Notification.Builder(this, KEEP_ALIVE_CHANNEL)
+    } else @Suppress("DEPRECATION") Notification.Builder(this)
+    packageManager.getLaunchIntentForPackage(packageName)?.let {
+      builder.setContentIntent(PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE))
+    }
+    return builder
+      .setSmallIcon(android.R.drawable.ic_menu_view)
+      .setContentTitle("Maalam protection is on")
+      .setContentText("Checking only the apps you chose.")
+      .setOngoing(true)
+      .build()
   }
 
   override fun onUnbind(intent: Intent?): Boolean {
@@ -831,6 +902,52 @@ class MaalamMonitorService : AccessibilityService() {
     else if (live && isMonitoredForeground()) scheduleScan()
   }
 
+  /** Lists the steps of the latest live check in the open panel. */
+  private fun renderProcess() {
+    val rows = processRows ?: return
+    rows.removeAllViews()
+    val steps = runCatching { JSONObject(latestProcess ?: return).getJSONArray("steps") }.getOrNull() ?: return
+    for (index in 0 until steps.length()) {
+      val step = steps.getJSONObject(index)
+      val state = step.optString("state")
+      val (mark, color) = when (state) {
+        "done" -> "✓" to accentColor()
+        "running" -> "…" to accentColor()
+        "failed" -> "!" to flagInk()
+        else -> "–" to dimColor()
+      }
+      val row = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(dp(4), dp(7), dp(4), 0)
+      }
+      row.addView(TextView(this).apply {
+        text = mark
+        textSize = 13f
+        setTextColor(color)
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+      }, LinearLayout.LayoutParams(dp(20), LinearLayout.LayoutParams.WRAP_CONTENT))
+      val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+      column.addView(TextView(this).apply {
+        text = step.optString("title")
+        textSize = 13f
+        setTextColor(inkColor())
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+      })
+      val detail = listOf(step.optString("detail"), step.optString("text").replace('\n', ' '))
+        .filter { it.isNotBlank() }.joinToString("\n")
+      if (detail.isNotEmpty()) column.addView(TextView(this).apply {
+        text = detail
+        textSize = 12f
+        maxLines = 3
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        setTextColor(subColor())
+      })
+      row.addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+      rows.addView(row)
+    }
+  }
+
   /** Slides the knob, recolors the toggle, crossfades the active-mode label
    *  and swaps the manual tools section for the live status hint. */
   private fun applyModeUi(animate: Boolean) {
@@ -1339,8 +1456,16 @@ class MaalamMonitorService : AccessibilityService() {
     liveHint.addView(text(
       "Live Mode is auto-scanning this screen. Switch to Manual Mode to inspect on demand.",
       12.5f, sub), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-    liveSection = liveHint
-    card.addView(liveHint, LinearLayout.LayoutParams(
+    val steps = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    processRows = steps
+    val liveColumn = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      addView(liveHint)
+      addView(steps)
+    }
+    renderProcess()
+    liveSection = liveColumn
+    card.addView(liveColumn, LinearLayout.LayoutParams(
       LinearLayout.LayoutParams.MATCH_PARENT,
       LinearLayout.LayoutParams.WRAP_CONTENT
     ).apply { topMargin = dp(8) })
@@ -1973,6 +2098,7 @@ class MaalamMonitorService : AccessibilityService() {
     modeLiveLabel = null
     modeManualLabel = null
     liveSection = null
+    processRows = null
     manualSection = null
     motionText = null
     motionIcon = null
