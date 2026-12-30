@@ -1,9 +1,6 @@
 package expo.modules.appmonitor
 
 import android.app.Activity
-import android.app.AppOpsManager
-import android.app.usage.UsageEvents
-import android.app.usage.UsageStatsManager
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
@@ -17,7 +14,6 @@ import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
-import android.os.Process
 import android.provider.Settings
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.view.accessibility.AccessibilityManager
@@ -241,86 +237,6 @@ class AppMonitorModule : Module() {
       }
     }
 
-    Function("hasUsageAccess") { hasUsageAccessSafely() }
-
-    Function("openUsageAccessSettings") {
-      // Some Android builds do not expose the dedicated Usage access page.
-      val settingsIntents = listOf(
-        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
-        Intent(Settings.ACTION_SETTINGS)
-      )
-      var opened = false
-      for (settingsIntent in settingsIntents) {
-        val launched = runCatching {
-          context.startActivity(settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.isSuccess
-        if (launched) {
-          opened = true
-          break
-        }
-      }
-      opened
-    }
-
-    // Foreground milliseconds spent in `packages` for each day. `dayStarts` are
-    // ascending local-midnight timestamps from JS; the last day runs until now.
-    AsyncFunction("getDailyUsage") { packages: List<String>, dayStarts: List<Double> ->
-      val totals = DoubleArray(dayStarts.size)
-      if (dayStarts.isEmpty() || packages.isEmpty() || !hasUsageAccessSafely()) return@AsyncFunction totals.toList()
-      val starts = dayStarts.map { it.toLong() }
-      val rangeStart = starts.first()
-      val now = System.currentTimeMillis()
-      val targets = packages.toSet()
-
-      fun add(from: Long, to: Long) {
-        for (i in starts.indices) {
-          val dayEnd = if (i + 1 < starts.size) starts[i + 1] else now
-          val overlap = minOf(to, dayEnd) - maxOf(from, starts[i])
-          if (overlap > 0) totals[i] += overlap.toDouble()
-        }
-      }
-
-      val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-      val events = try {
-        usm.queryEvents(rangeStart, now)
-      } catch (_: SecurityException) {
-        return@AsyncFunction totals.toList()
-      }
-      val event = UsageEvents.Event()
-      // Only one activity is in the foreground at a time; track it by package + class.
-      var currentPkg: String? = null
-      var currentClass: String? = null
-      var since = 0L
-      var sawAny = false
-      fun close(at: Long) {
-        if (currentPkg?.let { it in targets } == true) add(since, at)
-        currentPkg = null
-        currentClass = null
-      }
-      while (events.hasNextEvent()) {
-        events.getNextEvent(event)
-        val ts = event.timeStamp
-        when (event.eventType) {
-          EVENT_RESUMED -> {
-            close(ts)
-            currentPkg = event.packageName
-            currentClass = event.className
-            since = ts
-          }
-          EVENT_PAUSED, EVENT_STOPPED -> {
-            if (currentPkg == event.packageName && currentClass == event.className) close(ts)
-            // Already in the foreground before the range began.
-            else if (!sawAny && currentPkg == null && event.packageName in targets) add(rangeStart, ts)
-          }
-          EVENT_SCREEN_OFF, EVENT_KEYGUARD_SHOWN, EVENT_SHUTDOWN -> close(ts)
-        }
-        sawAny = true
-      }
-      close(now)
-      totals.toList()
-    }
-
     RegisterActivityContracts {
       screenCaptureLauncher = registerForActivityResult(ScreenCaptureContract()) { _, _ -> }
     }
@@ -359,30 +275,8 @@ class AppMonitorModule : Module() {
     }.getOrDefault(false)
   }
 
-  private fun hasUsageAccess(): Boolean {
-    val ops = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-    @Suppress("DEPRECATION")
-    val mode = ops.checkOpNoThrow(
-      AppOpsManager.OPSTR_GET_USAGE_STATS,
-      Process.myUid(),
-      context.packageName
-    )
-    // Usage access is a special app-op. The manifest permission alone does not
-    // grant it, so the app-op's allowed state is the source of truth.
-    return mode == AppOpsManager.MODE_ALLOWED
-  }
-
-  private fun hasUsageAccessSafely(): Boolean = runCatching { hasUsageAccess() }.getOrDefault(false)
-
   private companion object {
     const val AUDIO_TEST = "audio-test"
-    // UsageEvents.Event types as literals; several constants are API 28/29+.
-    const val EVENT_RESUMED = 1
-    const val EVENT_PAUSED = 2
-    const val EVENT_SCREEN_OFF = 16
-    const val EVENT_KEYGUARD_SHOWN = 17
-    const val EVENT_STOPPED = 23
-    const val EVENT_SHUTDOWN = 26
   }
 
   private fun cacheIcon(pm: PackageManager, pkg: String, drawable: Drawable?): String {

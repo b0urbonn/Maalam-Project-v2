@@ -84,10 +84,6 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     Promise.race([loadSettings(), timeout])
       .then((loaded) => {
         if (!active) return;
-        if (loaded.onboarded && !loaded.joinedAt) {
-          loaded.joinedAt = Date.now();
-          saveSetting('joinedAt', loaded.joinedAt).catch(() => {});
-        }
         persistedSettings.current = loaded;
         settingsRef.current = loaded;
         setSettings(loaded);
@@ -181,22 +177,20 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         return Promise.resolve();
       const version = (writeVersions.current.get(key) ?? 0) + 1;
       writeVersions.current.set(key, version);
-      const durable = key === 'appLockEnabled' || key === 'appLockTimeout';
       const apply = (next: Settings[K]) => {
         settingsRef.current = { ...settingsRef.current, [key]: next };
         setSettings(settingsRef.current);
       };
-      if (!durable) apply(value);
+      apply(value);
       const preceding = pendingWrites.current.get(key) ?? Promise.resolve();
       const saved = preceding
         .catch(() => {})
         .then(() => saveSetting(key, value))
         .then(() => {
           persistedSettings.current = { ...persistedSettings.current, [key]: value };
-          if (durable) apply(value);
         })
         .catch((error) => {
-          if (!durable && writeVersions.current.get(key) === version)
+          if (writeVersions.current.get(key) === version)
             apply(persistedSettings.current[key]);
           throw error;
         })

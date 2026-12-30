@@ -4,19 +4,15 @@ import React, { useEffect, useState } from 'react';
 import {
   Image,
   type ImageSourcePropType,
-  Keyboard,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppPicker } from '@/components/AppPicker';
 import { Button } from '@/components/Button';
-import { AVATAR_OPTIONS, ProfileAvatar } from '@/components/ProfileAvatar';
-import { SmoothPressable } from '@/components/SmoothPressable';
 import { ONBOARDING_IMAGES } from '@/generated/onboardingImages';
 import {
   openAccessibilitySettings,
@@ -32,17 +28,12 @@ const SLIDES: { image: number; title: string; body: string }[] = [
   {
     image: ONBOARDING_IMAGES[0],
     title: 'Welcome to Maalam',
-    body: 'Check if an image is a deepfake and scan text or audio for harmful content — right from your phone.',
+    body: 'Get a warning when a video looks AI-generated or sounds like a scam, right on your phone.',
   },
   {
     image: ONBOARDING_IMAGES[1],
     title: 'Detect deepfakes',
-    body: 'Attach a photo and Maalam inspects it for AI-generation and manipulation artifacts, then gives you a verdict.',
-  },
-  {
-    image: ONBOARDING_IMAGES[2],
-    title: 'Spot harmful content',
-    body: 'Paste a message or record a voice clip to flag hate speech, threats, scams and other harmful content.',
+    body: 'Pick a video, photo, voice clip or message. Maalam checks it for signs of AI generation and scams. Results can be wrong, so treat them as warnings.',
   },
   {
     image: ONBOARDING_IMAGES[3],
@@ -53,15 +44,13 @@ const SLIDES: { image: number; title: string; body: string }[] = [
 
 // Every platform gets "choose apps to protect" and "turn on protection"
 // steps; on web they double as a preview of the monitor feature.
-const EXTRA_STEPS = 3;
+const EXTRA_STEPS = 2;
 
 export default function OnboardingScreen() {
   const theme = useTheme();
   const { settings, update } = useSettings();
   const [step, setStep] = useState(0);
   const [cachedSlideImages, setCachedSlideImages] = useState<Record<number, ImageSourcePropType>>({});
-  const [nickname, setNickname] = useState(settings.nickname);
-  const [avatar, setAvatar] = useState(settings.profileAvatar);
   const [picked, setPicked] = useState<MonitoredApp[]>(settings.monitoredApps);
   const { enabled: serviceOn, connected } = useMonitorService();
 
@@ -92,81 +81,22 @@ export default function OnboardingScreen() {
     return () => { cancelled = true; };
   }, []);
 
-  const isNicknameStep = step === SLIDES.length;
-  const isAppsStep = step === SLIDES.length + 1;
-  const isProtectionStep = step === SLIDES.length + 2;
-  const trimmed = nickname.trim();
+  const isAppsStep = step === SLIDES.length;
+  const isProtectionStep = step === SLIDES.length + 1;
 
   const finish = () => {
-    update('nickname', trimmed);
-    update('profileAvatar', avatar);
     update('monitoredApps', picked);
-    if (!settings.joinedAt) update('joinedAt', Date.now());
     // Flipping this flag makes the root layout switch to the main app.
     update('onboarded', true);
   };
 
-  const next = () => {
-    // Drop the nickname keyboard so it can't cover the footer on later steps.
-    if (isNicknameStep) Keyboard.dismiss();
-    setStep(step + 1);
-  };
-
-  const shuffleAvatar = () => {
-    const choices = AVATAR_OPTIONS.filter((opt) => opt.id !== avatar);
-    const nextAvatar = choices[Math.floor(Math.random() * choices.length)];
-    if (nextAvatar) setAvatar(nextAvatar.id);
-  };
+  const next = () => setStep(step + 1);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <View style={isAppsStep ? styles.pickerContent : styles.content}>
-          {isNicknameStep ? (
-            <>
-              <SmoothPressable
-                accessibilityRole="button"
-                accessibilityLabel="Shuffle to a new avatar"
-                onPress={shuffleAvatar}
-                style={({ pressed }) => [styles.avatarWrap, { opacity: pressed ? 0.75 : 1 }]}
-              >
-                <ProfileAvatar avatarId={avatar} size={88} />
-                <View
-                  style={[
-                    styles.avatarShuffleBadge,
-                    { backgroundColor: theme.buttonPrimary, borderColor: theme.background },
-                  ]}
-                >
-                  <Ionicons name="shuffle" size={14} color="#FFFFFF" />
-                </View>
-              </SmoothPressable>
-              <Text style={[styles.title, { color: theme.text }]}>
-                What should we call you?
-              </Text>
-              <Text style={[styles.body, { color: theme.textSecondary }]}>
-                Pick a nickname.
-              </Text>
-              <TextInput
-                accessibilityLabel="Nickname"
-                value={nickname}
-                onChangeText={setNickname}
-                placeholder="Your nickname"
-                placeholderTextColor={theme.textSecondary}
-                autoFocus
-                maxLength={30}
-                returnKeyType="done"
-                onSubmitEditing={() => trimmed && next()}
-                style={[
-                  styles.input,
-                  {
-                    color: theme.text,
-                    backgroundColor: theme.inputBackground,
-                    borderColor: theme.border,
-                  },
-                ]}
-              />
-            </>
-          ) : isAppsStep ? (
+          {isAppsStep ? (
             <>
               <Text style={[styles.title, { color: theme.text }]}>
                 Choose apps to protect
@@ -246,7 +176,6 @@ export default function OnboardingScreen() {
               <Button label={step > 0 ? 'Back' : 'Skip'} variant="secondary" onPress={() => setStep(step > 0 ? step - 1 : SLIDES.length)} />
               <Button
                 label="Next"
-                disabled={isNicknameStep && !trimmed}
                 onPress={next}
               />
             </>
@@ -274,29 +203,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   slideImage: { width: '100%', maxWidth: 320, height: 200 },
-  avatarWrap: { width: 88, height: 88, position: 'relative' },
-  avatarShuffleBadge: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 3,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   title: { fontSize: 26, fontWeight: '700', textAlign: 'center' },
   body: { fontSize: 16, textAlign: 'center', lineHeight: 22 },
-  input: {
-    alignSelf: 'stretch',
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 17,
-    marginTop: 8,
-  },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 16 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   footer: {

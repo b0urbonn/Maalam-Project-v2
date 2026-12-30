@@ -109,26 +109,6 @@ export function setMonitorConfig(_config: MonitorConfig): void {}
 
 export function reportResult(_frameId: string, _result: MonitorResult | null, _error?: string): void {}
 
-let simulatedUsageAccess = false;
-
-export function hasUsageAccess(): boolean {
-  return simulatedUsageAccess;
-}
-
-export function openUsageAccessSettings(): boolean {
-  simulatedUsageAccess = true;
-  return true;
-}
-
-/** Deterministic demo minutes per app per day so the chart has a stable shape. */
-export async function getDailyUsage(packages: string[], dayStarts: number[]): Promise<number[]> {
-  if (!simulatedUsageAccess) return dayStarts.map(() => 0);
-  return dayStarts.map((start) => {
-    const day = Math.floor(start / 86400000);
-    return packages.length * (18 + ((day * 37) % 41)) * 60000;
-  });
-}
-
 export function reportQuickReply(_requestId: string, _reply: string | null, _error: string | null): void {}
 
 export function getMonitorServiceStatus(): { enabled: boolean; connected: boolean; sharing: boolean } {

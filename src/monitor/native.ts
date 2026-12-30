@@ -114,9 +114,6 @@ interface AppMonitorModule {
   setConfig(config: MonitorConfig): void;
   reportResult(frameId: string, result: MonitorResult | null, error: string | null): void;
   reportQuickReply(requestId: string, reply: string | null, error: string | null): void;
-  hasUsageAccess(): boolean;
-  openUsageAccessSettings(): boolean;
-  getDailyUsage(packages: string[], dayStarts: number[]): Promise<number[]>;
 }
 
 const native = requireOptionalNativeModule<AppMonitorModule>('AppMonitor');
@@ -154,20 +151,6 @@ export function setMonitorConfig(config: MonitorConfig): void {
 
 export function reportResult(frameId: string, result: MonitorResult | null, error?: string): void {
   native?.reportResult(frameId, result, error ?? null);
-}
-
-/** Whether the user granted Settings > Usage access (needed for screen time). */
-export function hasUsageAccess(): boolean {
-  return native?.hasUsageAccess() ?? false;
-}
-
-export function openUsageAccessSettings(): boolean {
-  return native?.openUsageAccessSettings() ?? false;
-}
-
-/** Foreground ms in `packages` per day, one entry per local-midnight in `dayStarts`. */
-export async function getDailyUsage(packages: string[], dayStarts: number[]): Promise<number[]> {
-  return native?.getDailyUsage(packages, dayStarts) ?? dayStarts.map(() => 0);
 }
 
 export function reportQuickReply(requestId: string, reply: string | null, error: string | null): void {

@@ -1,15 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-  xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
   <!-- Playback capture for the audio test; the mic permission also gates it. -->
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
-  <!-- Special app access granted by the user in Settings > Usage access; used
-       only to total time spent in the apps chosen for protection. -->
-  <uses-permission
-    android:name="android.permission.PACKAGE_USAGE_STATS"
-    tools:ignore="ProtectedPermissions" />
   <queries>
     <intent>
       <action android:name="android.speech.RecognitionService" />

@@ -25,7 +25,7 @@ export const PRIVACY_POLICY: LegalDoc = {
       heading: 'Data stored on your device',
       body: [
         'The text you scan and the AI verdicts are saved in a local database on your phone. Images and voice clips you attach are stored in the app\'s private storage.',
-        'Your settings (nickname, theme, protected apps and detector options) are saved locally.',
+        'Your settings (theme, protected apps and detector options) are saved locally.',
         'This data stays on your device until you clear your scans, use "Reset all data", or uninstall the app.',
       ],
     },
@@ -42,12 +42,6 @@ export const PRIVACY_POLICY: LegalDoc = {
       body: [
         'If you ask Maalam to check a link, it opens that public page to read its text and preview media. The website can see your IP address, as with any visit.',
         'Speech in audio and video scans is turned into text by the speech recognizer on your phone. If your phone has no on-device recognizer, Android may use its default speech service, which can process the audio online under that provider\'s own privacy policy.',
-      ],
-    },
-    {
-      heading: 'Backups',
-      body: [
-        '"Back up data" creates a file with your nickname, theme and detector setting. Scans, detections, images and recordings are not included. You choose where the file goes.',
       ],
     },
     {
@@ -110,7 +104,7 @@ export const TERMS: LegalDoc = {
     {
       heading: 'Your content',
       body: [
-        'Your scans belong to you and are stored only on your device. You are responsible for keeping backups. Data that is deleted or lost cannot be recovered by us.',
+        'Your scans belong to you and are stored only on your device. Data that is deleted or lost cannot be recovered by us.',
       ],
     },
     {

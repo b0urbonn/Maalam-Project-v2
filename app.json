@@ -60,7 +60,6 @@
         }
       ],
       "expo-font",
-      "expo-sharing",
       [
         "expo-audio",
         {

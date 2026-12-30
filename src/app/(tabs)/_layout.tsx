@@ -23,7 +23,7 @@ export default function TabLayout() {
   const reduceMotion = useReduceMotion();
   return (
     <Tabs
-      // Floating pill for Home, Scan, History and Learn.
+      // Floating pill for Home, Scan and History.
       tabBar={(props) => <FloatingTabBar {...props} />}
       // Keep inactive web scenes detached so they cannot remain focusable or
       // contribute duplicate route content to the page.
@@ -55,10 +55,6 @@ export default function TabLayout() {
       <Tabs.Screen
         name="history"
         options={{ title: 'History', tabBarIcon: tabIcon('time', 'time-outline') }}
-      />
-      <Tabs.Screen
-        name="learn"
-        options={{ title: 'Learn', tabBarIcon: tabIcon('school', 'school-outline') }}
       />
     </Tabs>
   );

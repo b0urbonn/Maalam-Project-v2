@@ -1,21 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { useRouter, type Href } from 'expo-router';
-import React, { useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { exportBackup, pickBackup, restoreBackup } from '@/backup/backup';
+import React from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
-import { AnimatedSwitch } from '@/components/AnimatedSwitch';
 import { Section } from '@/components/Section';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { clearLegacyChat } from '@/db/legacyChat';
 import { clearAllDetections } from '@/db/detections';
 import { clearAllScans } from '@/db/scans';
-import { authenticateWithDevice, getDeviceSecurityLevel } from '@/security/deviceAuthentication';
 import { useSettings } from '@/settings/SettingsContext';
 import type { ThemeMode } from '@/settings/storage';
 import { useTheme, type Theme } from '@/theme';
-import { confirmAction, showMessage } from '@/utils/confirm';
+import { confirmAction } from '@/utils/confirm';
 
 const THEME_OPTIONS: { id: ThemeMode; label: string; icon: 'sunny-outline' | 'moon-outline' }[] = [
   { id: 'light', label: 'Light', icon: 'sunny-outline' },
@@ -27,120 +24,10 @@ export default function SettingsScreen() {
   const theme = useTheme();
   const router = useRouter();
   const { settings, update, reset } = useSettings();
-  const [busy, setBusy] = useState(false);
-  const [checkingAppLock, setCheckingAppLock] = useState(false);
-  const appLockRequest = useRef(false);
-  const [appLockNotice, setAppLockNotice] = useState<string | null>(null);
-  const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
-
-  const run = async (job: () => Promise<string>) => {
-    if (busy) return;
-    setBusy(true);
-    setStatus(null);
-    try {
-      setStatus({ text: await job(), error: false });
-    } catch (e) {
-      setStatus({
-        text: e instanceof Error ? e.message : 'Something went wrong.',
-        error: true,
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const backup = () =>
-    run(async () => {
-      await exportBackup(settings);
-      return 'Backup created.';
-    });
-
-  const setAppLockEnabled = async (enabled: boolean) => {
-    if (appLockRequest.current) return;
-    if (Platform.OS !== 'android') {
-      showMessage('Android only', 'App lock is available on Android devices.');
-      return;
-    }
-
-    appLockRequest.current = true;
-    setCheckingAppLock(true);
-    setAppLockNotice(null);
-    try {
-      if (!enabled) {
-        await update('appLockEnabled', false);
-        return;
-      }
-      const level = await getDeviceSecurityLevel();
-      if (level === 0) {
-        showMessage(
-          'Screen lock required',
-          'Set up a PIN, pattern, password, fingerprint, or face unlock in your phone settings before enabling app lock.'
-        );
-        return;
-      }
-      // The setting stays off until Android confirms biometrics or the device credential.
-      const result = await authenticateWithDevice('enable');
-      if (!result.success) {
-        const cancelled = ['user_cancel', 'system_cancel', 'app_cancel'].includes(result.error);
-        setAppLockNotice(cancelled
-          ? 'Authentication cancelled. App lock is still off.'
-          : 'Identity could not be confirmed. App lock is still off. Try again.');
-        return;
-      }
-      await update('appLockEnabled', true);
-      setAppLockNotice('Identity confirmed. App lock is enabled.');
-    } catch (error) {
-      showMessage(
-        'Could not change app lock',
-        error instanceof Error ? error.message : 'Check your phone’s security settings and try again.'
-      );
-    } finally {
-      appLockRequest.current = false;
-      setCheckingAppLock(false);
-    }
-  };
-
-  const restore = async () => {
-    if (busy) return;
-    setBusy(true);
-    setStatus(null);
-    try {
-      const b = await pickBackup();
-      setBusy(false);
-      if (!b) return; // picker cancelled
-      confirmAction(
-        'Restore backup?',
-        `This replaces your nickname, theme and detector setting with the backup from ${new Date(b.createdAt).toLocaleString()}.`,
-        'Restore',
-        () =>
-          void (async () => {
-            setBusy(true);
-            try {
-              await restoreBackup(b, update);
-              setStatus({ text: 'Backup restored.', error: false });
-            } catch (e) {
-              setStatus({
-                text: e instanceof Error ? e.message : 'Restore failed.',
-                error: true,
-              });
-            } finally {
-              setBusy(false);
-            }
-          })()
-      );
-    } catch (e) {
-      setStatus({
-        text: e instanceof Error ? e.message : 'Something went wrong.',
-        error: true,
-      });
-      setBusy(false);
-    }
-  };
-
   const resetAllData = () =>
     confirmAction(
       'Reset all data?',
-      'This deletes your scans, detections, nickname, and settings, along with any chat messages and API key saved by an older version. The app will start again from onboarding.',
+      'This deletes your scans, detections and settings, along with any chat messages and API key saved by an older version. The app will start again from onboarding.',
       'Reset',
       async () => {
         const bounded = (job: () => Promise<unknown>, label: string) =>
@@ -202,101 +89,6 @@ export default function SettingsScreen() {
         </View>
       </Section>
 
-      <Section title="Security" theme={theme}>
-        <Text style={{ color: theme.textSecondary, fontSize: 13, marginBottom: 12 }}>
-          Require your phone’s screen lock to open Maalam and return to it after leaving. Android uses biometrics when available and falls back to your PIN, pattern, or password.
-        </Text>
-
-        <View style={styles.settingRow}>
-          <View style={{ flex: 1, paddingRight: 12 }}>
-            <Text style={{ color: theme.text, fontSize: 15, fontWeight: '600' }}>
-              Lock when leaving app
-            </Text>
-            <Text style={{ color: theme.textSecondary, fontSize: 13, marginTop: 2 }}>
-              {checkingAppLock ? 'Confirm using your phone’s security prompt…' : 'Face, fingerprint, PIN, pattern, or password'}
-            </Text>
-          </View>
-          <AnimatedSwitch
-            accessibilityLabel="Lock when leaving app"
-            value={settings.appLockEnabled}
-            onValueChange={(val) => void setAppLockEnabled(val)}
-            disabled={Platform.OS !== 'android' || checkingAppLock}
-            trackColor={{ false: theme.border, true: theme.buttonPrimary }}
-          />
-        </View>
-
-        {appLockNotice && (
-          <Text accessibilityLiveRegion="polite" style={{ color: theme.textSecondary, fontSize: 13, marginTop: 8 }}>
-            {appLockNotice}
-          </Text>
-        )}
-
-        {settings.appLockEnabled && (
-          <View style={{ marginTop: 14 }}>
-            <Text style={[styles.label, { color: theme.text, fontSize: 13, marginBottom: 6 }]}>
-              Require authentication
-            </Text>
-            <View style={styles.segmented}>
-              {(
-                [
-                  { id: 'immediate', label: 'Immediately' },
-                  { id: '1m', label: 'After 1 min' },
-                  { id: '5m', label: 'After 5 min' },
-                ] as const
-              ).map((t) => {
-                const active = settings.appLockTimeout === t.id;
-                return (
-                  <SmoothPressable
-                    key={t.id}
-                    accessibilityRole="radio"
-                    accessibilityLabel={t.label}
-                    accessibilityState={{ checked: active }}
-                    onPress={() => update('appLockTimeout', t.id)}
-                    style={[
-                      styles.segment,
-                      {
-                        backgroundColor: active ? theme.buttonPrimary : theme.buttonSecondary,
-                        minHeight: 40,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        color: active ? '#FFFFFF' : theme.textSecondary,
-                        fontWeight: active ? '700' : '400',
-                        fontSize: 13,
-                      }}
-                    >
-                      {t.label}
-                    </Text>
-                  </SmoothPressable>
-                );
-              })}
-            </View>
-          </View>
-        )}
-      </Section>
-
-      <Section title="Data" theme={theme}>
-        <Text style={{ color: theme.textSecondary, fontSize: 13 }}>
-          Save your nickname, theme and detector setting to a file, or restore
-          them later. Scans and detections are not included.
-        </Text>
-        <Button label="Back up data" icon="cloud-upload-outline" onPress={backup} disabled={busy} style={{ marginTop: 12 }} />
-        <Button label="Restore from backup" icon="cloud-download-outline" variant="secondary" onPress={restore} disabled={busy} style={{ marginTop: 10 }} />
-        {status && (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={{
-              color: status.error ? theme.danger : theme.success,
-              marginTop: 8,
-            }}
-          >
-            {status.text}
-          </Text>
-        )}
-      </Section>
-
       <Section title="About" theme={theme}>
         <Row label="App" value={Constants.expoConfig?.name ?? '-'} theme={theme} />
         <Row label="Version" value={Constants.expoConfig?.version ?? '-'} theme={theme} />
@@ -346,7 +138,6 @@ function LinkRow({
 
 const styles = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 48 },
-  label: { fontSize: 15, fontWeight: '600', marginBottom: 6 },
   segmented: {
     flexDirection: 'row',
     gap: 10,
@@ -362,6 +153,5 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
-  settingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 },
   linkRow: { minHeight: 48, alignItems: 'center', marginTop: 5, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 10 },
 });

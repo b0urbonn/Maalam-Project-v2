@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -12,16 +12,11 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { ActivityChart } from '@/components/ActivityChart';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
 import { IconButton } from '@/components/Button';
 import { MascotImage } from '@/components/MascotImage';
-import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { countDetectionsSince } from '@/db/detections';
-import { useWeeklyActivity } from '@/hooks/useWeeklyActivity';
-import { LESSONS } from '@/learn/lessons';
-import { openUsageAccessSettings } from '@/monitor/native';
 import { enter, exitFade, fadeIn, pop, SPRING_BOUNCY } from '@/motion';
 import { useSettings } from '@/settings/SettingsContext';
 import { useTheme } from '@/theme';
@@ -164,12 +159,6 @@ export default function HomeScreen() {
   useEffect(() => { alertsSeenRef.current = settings.alertsSeenAt; });
 
   const appCount = settings.monitoredApps.length;
-  const packages = useMemo(
-    () => settings.monitoredApps.map((a) => a.packageName),
-    [settings.monitoredApps]
-  );
-  const activity = useWeeklyActivity(packages);
-
   useFocusEffect(
     useCallback(() => {
       let active = true;
@@ -253,7 +242,6 @@ export default function HomeScreen() {
   const now = new Date();
   const hour = now.getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const name = settings.nickname.trim();
   const phase: ScenePhase = hour < 5 ? 'night' : hour < 8 ? 'dawn' : hour < 17 ? 'day' : hour < 20 ? 'dusk' : 'night';
   const pal = SCENE_PALETTE[phase];
   const dateLine = now.toLocaleDateString(undefined, {
@@ -261,8 +249,6 @@ export default function HomeScreen() {
     month: 'long',
     day: 'numeric',
   });
-
-  const featuredLesson = LESSONS.find((lesson) => lesson.id === 'verify-sharing') ?? LESSONS[0];
 
   return (
     <ScrollView
@@ -287,25 +273,13 @@ export default function HomeScreen() {
               )}
             </View>
             <IconButton icon="settings-outline" label="Settings" variant="ghost" onPress={() => router.push('/settings' as Href)} />
-            <SmoothPressable
-              accessibilityRole="button"
-              accessibilityLabel={name ? `Profile, ${name}` : 'Profile'}
-              accessibilityHint="Opens your profile page"
-              onPress={() => router.push('/profile' as Href)}
-              style={({ pressed }) => [
-                styles.avatar,
-                { opacity: pressed ? 0.85 : 1 },
-              ]}
-            >
-              <ProfileAvatar avatarId={settings.profileAvatar} size={38} />
-            </SmoothPressable>
           </View>
         </Animated.View>
         <Animated.Text entering={enter(0)} style={[styles.dateLine, { color: theme.textSecondary }]}>
           {dateLine}
         </Animated.Text>
         <Animated.Text entering={enter(1)} style={[styles.greeting, { color: theme.text }]}>
-          {greeting}{name ? `, ${name}` : ''}.
+          {greeting}.
         </Animated.Text>
 
         <Animated.View entering={enter(2)} style={styles.scene}>
@@ -365,27 +339,6 @@ export default function HomeScreen() {
         </Animated.View>
 
         <Animated.View entering={enter(3)} style={styles.contentSection}>
-          <ActivityChart
-            days={activity.days}
-            usageAccess={activity.usageAccess}
-            hasApps={appCount > 0}
-            onAllowUsage={() => {
-              const opened = openUsageAccessSettings();
-              if (Platform.OS === 'web') {
-                // The web stub grants access synchronously; Android re-checks on resume.
-                activity.reload().catch(() => {});
-              } else if (!opened) {
-                Alert.alert(
-                  'Could not open Settings',
-                  'Open Android Settings > Apps > Special app access > Usage access, then allow Maalam.'
-                );
-              }
-            }}
-            onChooseApps={() => router.push('/protected-apps' as Href)}
-          />
-        </Animated.View>
-
-        <Animated.View entering={enter(4)} style={styles.contentSection}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Your coverage</Text>
           <View style={styles.statsRow}>
             <SmoothPressable
@@ -421,7 +374,7 @@ export default function HomeScreen() {
           </View>
         </Animated.View>
 
-        <Animated.View entering={enter(5)} style={styles.contentSection}>
+        <Animated.View entering={enter(4)} style={styles.contentSection}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Quick actions</Text>
           <View style={styles.actionsRow}>
             <SmoothPressable
@@ -455,31 +408,6 @@ export default function HomeScreen() {
               <Text style={[styles.actionHint, { color: theme.textSecondary }]}>Review past scans and alerts</Text>
             </SmoothPressable>
           </View>
-        </Animated.View>
-
-        <Animated.View entering={enter(6)} style={styles.contentSection}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Safety tip</Text>
-          <SmoothPressable
-            accessibilityRole="button"
-            accessibilityLabel={`${featuredLesson.title}. ${featuredLesson.readMinutes} minute read`}
-            onPress={() => router.push(`/learn/${featuredLesson.id}` as Href)}
-            style={({ pressed }) => [
-              styles.tipCard,
-              { backgroundColor: theme.card, opacity: pressed ? 0.85 : 1 },
-            ]}
-          >
-            <View style={[styles.tipIcon, { backgroundColor: theme.buttonSecondary }]}>
-              <Ionicons name={featuredLesson.icon} size={22} color={theme.tint} />
-            </View>
-            <View style={styles.tipCopy}>
-              <Text style={[styles.actionTitle, { color: theme.text }]}>{featuredLesson.title}</Text>
-              <Text style={[styles.actionHint, { color: theme.textSecondary }]} numberOfLines={2}>
-                {featuredLesson.summary}
-              </Text>
-              <Text style={[styles.tipLink, { color: theme.tint }]}>{featuredLesson.readMinutes} min read · Read tip</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-          </SmoothPressable>
         </Animated.View>
 
       </View>
@@ -709,16 +637,6 @@ const styles = StyleSheet.create({
   actionIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 3 },
   actionTitle: { fontSize: 14, fontWeight: '700' },
   actionHint: { fontSize: 12, lineHeight: 17 },
-  tipCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 16,
-    padding: 14,
-  },
-  tipIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  tipCopy: { flex: 1, gap: 3 },
-  tipLink: { fontSize: 12, fontWeight: '700', marginTop: 2 },
   topHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -744,11 +662,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });
