@@ -181,8 +181,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         return Promise.resolve();
       const version = (writeVersions.current.get(key) ?? 0) + 1;
       writeVersions.current.set(key, version);
-      const durable =
-        key === 'systemPrompt' || key === 'appLockEnabled' || key === 'appLockTimeout';
+      const durable = key === 'appLockEnabled' || key === 'appLockTimeout';
       const apply = (next: Settings[K]) => {
         settingsRef.current = { ...settingsRef.current, [key]: next };
         setSettings(settingsRef.current);

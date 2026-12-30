@@ -9,7 +9,6 @@ import { Button } from '@/components/Button';
 import { AppLockScreen } from '@/components/AppLockScreen';
 import { preloadMascotAssets } from '@/components/MascotImage';
 import { getDb } from '@/db/client';
-import { FloatingChatButton } from '@/components/FloatingChatButton';
 import { PopupProvider } from '@/components/Popup';
 import { AccessibilityPreferences, useReduceMotion } from '@/components/AccessibilityPreferences';
 import { useMonitorSync } from '@/monitor/useMonitorSync';
@@ -153,7 +152,7 @@ function RootNavigator() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: reduceMotion || Platform.OS === 'web' ? 'none' : 'fade' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
           <Stack.Screen name="profile" options={{ title: 'Profile' }} />
-          <Stack.Screen name="chat-settings" options={{ title: 'Detector & AI settings' }} />
+          <Stack.Screen name="detector-settings" options={{ title: 'Detector settings' }} />
           <Stack.Screen name="audio-test" options={{ title: 'Audio capture test' }} />
           <Stack.Screen name="privacy" options={{ title: 'Privacy Policy' }} />
           <Stack.Screen name="terms" options={{ title: 'Terms & Conditions' }} />
@@ -167,7 +166,6 @@ function RootNavigator() {
         </Stack.Protected>
       </Stack>
       </View>
-      {settings.onboarded && !isLocked && <FloatingChatButton />}
       {isLocked && Platform.OS === 'android' && (
         <AppLockScreen
           nickname={settings.nickname}

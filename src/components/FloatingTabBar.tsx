@@ -14,15 +14,14 @@ import Animated, {
   useSharedValue,
   withSequence,
   withSpring,
-  withTiming,
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PulseRing } from '@/components/PulseRing';
 import { SmoothPressable } from '@/components/SmoothPressable';
-import { useDetectorStatus } from '@/hooks/useAiStatus';
+import { useDetectorStatus } from '@/hooks/useDetectorStatus';
 import { useMonitorService } from '@/monitor/useMonitorService';
-import { EASE_OUT, pop, SPRING, SPRING_BOUNCY } from '@/motion';
+import { pop, SPRING, SPRING_BOUNCY } from '@/motion';
 import { useSettings } from '@/settings/SettingsContext';
 import { useTheme } from '@/theme';
 
@@ -30,7 +29,6 @@ type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tab
 
 export const TAB_BAR_HEIGHT = 64;
 export const TAB_BAR_GAP = 12;
-const CHAT_ROUTE = 'chat';
 const PROTECT_GREEN = '#178548';
 const ITEM_INSET = 4;
 const PROTECTION_SIZE = 76;
@@ -59,7 +57,6 @@ export function FloatingTabBar({ state, descriptors, navigation }: TabBarProps) 
   };
 
   const focusedKey = state.routes[state.index]?.key;
-  const chatFocused = state.routes[state.index]?.name === CHAT_ROUTE;
   const appCount = settings.monitoredApps.length;
   const protectionState: ProtectionState =
     !settings.monitoringEnabled ? 'paused'
@@ -105,17 +102,6 @@ export function FloatingTabBar({ state, descriptors, navigation }: TabBarProps) 
     transform: [{ translateX: indicatorX.get() }],
   }));
 
-  // Slide the whole bar away while Chat is open instead of popping it out.
-  const hiddenOffset = TAB_BAR_HEIGHT + TAB_BAR_GAP + insets.bottom + 16;
-  const visibility = useSharedValue(chatFocused ? 0 : 1);
-  useEffect(() => {
-    visibility.set(chatFocused ? withTiming(0, { duration: 180, easing: EASE_OUT }) : withSpring(1, SPRING));
-  }, [chatFocused, visibility]);
-  const wrapStyle = useAnimatedStyle(() => ({
-    opacity: visibility.get(),
-    transform: [{ translateY: (1 - visibility.get()) * hiddenOffset }],
-  }));
-
   const onItemLayout = (key: string) => (e: LayoutChangeEvent) => {
     const { x, width } = e.nativeEvent.layout;
     setLayouts((prev) =>
@@ -125,8 +111,8 @@ export function FloatingTabBar({ state, descriptors, navigation }: TabBarProps) 
 
   return (
     <Animated.View
-      pointerEvents={chatFocused ? 'none' : 'box-none'}
-      style={[styles.wrap, { bottom: insets.bottom + TAB_BAR_GAP }, wrapStyle]}
+      pointerEvents="box-none"
+      style={[styles.wrap, { bottom: insets.bottom + TAB_BAR_GAP }]}
     >
       <View style={styles.pill}>
         {Platform.OS === 'web' ? (
@@ -163,7 +149,6 @@ export function FloatingTabBar({ state, descriptors, navigation }: TabBarProps) 
           style={[styles.indicator, { backgroundColor: theme.buttonPrimary }, indicatorStyle]}
         />
         {state.routes
-          .filter((route) => route.name !== CHAT_ROUTE)
           .map((route) => {
             const focused = focusedKey === route.key;
             const { title, tabBarIcon } = descriptors[route.key].options;

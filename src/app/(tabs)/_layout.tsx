@@ -23,7 +23,7 @@ export default function TabLayout() {
   const reduceMotion = useReduceMotion();
   return (
     <Tabs
-      // Floating pill for Home, Scan, History and Learn. Chat is a global FAB.
+      // Floating pill for Home, Scan, History and Learn.
       tabBar={(props) => <FloatingTabBar {...props} />}
       // Keep inactive web scenes detached so they cannot remain focusable or
       // contribute duplicate route content to the page.
@@ -59,15 +59,6 @@ export default function TabLayout() {
       <Tabs.Screen
         name="learn"
         options={{ title: 'Learn', tabBarIcon: tabIcon('school', 'school-outline') }}
-      />
-      <Tabs.Screen
-        name="chat"
-        options={{
-          href: null,
-          title: 'Chat',
-          sceneStyle: { backgroundColor: theme.background, paddingTop: insets.top, paddingBottom: insets.bottom },
-          tabBarIcon: tabIcon('chatbubble-ellipses', 'chatbubble-ellipses-outline'),
-        }}
       />
     </Tabs>
   );

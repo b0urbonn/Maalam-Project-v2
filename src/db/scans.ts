@@ -1,5 +1,5 @@
 // Manual scan results staged on the Scan tab. Media lives in
-// documentDirectory/scans/ so "Clear chat" (attachments/) doesn't wipe it.
+// documentDirectory/scans/.
 import { deleteAllScanMedia } from '@/attachments/files';
 import { isOwnedMediaFile } from '@/attachments/ownedFile';
 import { getDb } from '@/db/client';

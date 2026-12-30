@@ -78,7 +78,6 @@ class MaalamMonitorService : AccessibilityService() {
   private var detectedLinks = emptyList<String>()
   private var detectedLinkIndex = -1
   private val quickHistory = JSONArray()
-  private var quickPrompt = ""
   private var queuedQuickTask: Runnable? = null
   private val quickWatchdog = Runnable {
     if (quickRequestId != null) onQuickReply(quickRequestId!!, null, "The check timed out. Please try again.")
@@ -144,9 +143,9 @@ class MaalamMonitorService : AccessibilityService() {
   private var motionText: TextView? = null
   private var motionIcon: ImageView? = null
   private var verdictCard: View? = null
-  private var chatThreadView: LinearLayout? = null
-  private var chatScrollView: ScrollView? = null
-  private var renderChat: (() -> Unit)? = null
+  private var threadView: LinearLayout? = null
+  private var threadScrollView: ScrollView? = null
+  private var renderThread: (() -> Unit)? = null
 
   private val debounceScan = Runnable { scanScheduled = false; tryScan() }
   private val hideAlertBarTask = Runnable { hideAlertBar() }
@@ -901,7 +900,7 @@ class MaalamMonitorService : AccessibilityService() {
 
   /** Mini verdict card: verdict + confidence + summary with "View result"
    *  (full report) and "Open app ›" (deep link into Maalam) actions. Used
-   *  standalone in live mode and inside the chat thread in manual mode. */
+   *  standalone in live mode and inside the results thread in manual mode. */
   private fun verdictBubbleView(result: Map<String, Any?>): View {
     val ink = inkColor()
     val accent = accentColor()
@@ -967,8 +966,8 @@ class MaalamMonitorService : AccessibilityService() {
     return flag
   }
 
-  private fun scrollChatToEnd() {
-    chatScrollView?.post { chatScrollView?.fullScroll(View.FOCUS_DOWN) }
+  private fun scrollThreadToEnd() {
+    threadScrollView?.post { threadScrollView?.fullScroll(View.FOCUS_DOWN) }
   }
 
   private val screenUrlPattern = Regex(
@@ -1039,7 +1038,7 @@ class MaalamMonitorService : AccessibilityService() {
     if (urls.isEmpty()) {
       detectedLinks = emptyList()
       detectedLinkIndex = -1
-      quickReplyView?.text = "No link visible on this screen — tap Capture screen to check what you are watching, or copy the post link and press Paste."
+      quickReplyView?.text = "No link visible on this screen — attach a screenshot of what you are watching, or copy the post link and press Paste link."
       return
     }
     if (urls != detectedLinks) { detectedLinks = urls; detectedLinkIndex = -1 }
@@ -1062,7 +1061,7 @@ class MaalamMonitorService : AccessibilityService() {
     val pasted = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(this)?.toString() else null
     if (!pasted.isNullOrBlank()) {
       input.setText(pasted.take(5000)); input.setSelection(input.text.length)
-    } else quickReplyView?.text = "Copy the post link first, then tap Paste. You can also touch and hold the message field to paste."
+    } else quickReplyView?.text = "Copy the post link first, then tap Paste link. You can also touch and hold the text field to paste."
   }
 
   /** Manual mode opens with the top visible link already read off the
@@ -1087,7 +1086,7 @@ class MaalamMonitorService : AccessibilityService() {
    *  - Live: status hint only — Manual: action chips + input
    *  - Action chips: Detect link, Paste link, Take screenshot
    *  - Staged screenshot chip
-   *  - Input pill & Send button to run detection verdict or ask questions
+   *  - Input pill & Send button to check it on this phone
    */
   private fun showUtilityBar() {
     if (popupView != null) return
@@ -1313,7 +1312,7 @@ class MaalamMonitorService : AccessibilityService() {
     track.post { positionModeKnob(false) }
 
     // Verdict summary card — live mode shows it standalone; manual mode
-    // renders the same bubble inside the chat thread instead.
+    // renders the same bubble inside the results thread instead.
     alertResult?.let { result ->
       val flag = verdictBubbleView(result)
       flag.visibility = if (liveMonitoring) View.VISIBLE else View.GONE
@@ -1379,10 +1378,10 @@ class MaalamMonitorService : AccessibilityService() {
       ).apply { topMargin = dp(8) })
     }
 
-    // Chat thread: user bubbles (with attached images), assistant replies,
+    // Results thread: submitted content (with attached images), check results,
     // the scan verdict, and a transient status bubble — scrollable.
     fun rebuildThread() {
-      val t = chatThreadView ?: return
+      val t = threadView ?: return
       t.removeAllViews()
       fun msgBubble(content: JSONObject, isUser: Boolean): LinearLayout {
         val bubble = LinearLayout(this).apply {
@@ -1406,9 +1405,7 @@ class MaalamMonitorService : AccessibilityService() {
             }
           }
         }
-        val display = content.optString("display").takeIf { it.isNotBlank() }
-          ?: content.optString("content")
-        bubble.addView(text(display, 13.5f, if (isUser) Color.WHITE else ink).apply {
+        bubble.addView(text(content.optString("content"), 13.5f, if (isUser) Color.WHITE else ink).apply {
           maxWidth = dp(250)
         })
         return bubble
@@ -1426,7 +1423,7 @@ class MaalamMonitorService : AccessibilityService() {
           LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { if (t.childCount > 0) topMargin = dp(6) })
       }
-      // Scan verdict as a chat bubble.
+      // Scan verdict as a bubble.
       alertResult?.let { result ->
         val row = LinearLayout(this).apply {
           orientation = LinearLayout.HORIZONTAL
@@ -1478,30 +1475,30 @@ class MaalamMonitorService : AccessibilityService() {
       ).apply { if (t.childCount > 0) topMargin = dp(6) })
       // Empty convo → seed the status bubble with the hint.
       if (quickHistory.length() == 0 && alertResult == null && quickRequestId == null) {
-        statusText.text = "Ask a question, detect a link on this screen, or attach a screenshot to verify."
+        statusText.text = "Paste text or a link, detect a link on this screen, or attach a screenshot to check."
       }
       // Keep the thread bounded: wrap when tiny, fixed 220dp once the convo
       // grows so the popup can't outgrow the screen.
-      chatScrollView?.let { sv ->
+      threadScrollView?.let { sv ->
         val lp = sv.layoutParams as? LinearLayout.LayoutParams ?: return@let
         val target = if (quickHistory.length() > 1 || alertResult != null)
           dp(220) else LinearLayout.LayoutParams.WRAP_CONTENT
         if (lp.height != target) { lp.height = target; sv.layoutParams = lp }
       }
-      scrollChatToEnd()
+      scrollThreadToEnd()
     }
-    renderChat = { rebuildThread() }
-    val chatScroll = ScrollView(this).apply {
+    renderThread = { rebuildThread() }
+    val threadScroll = ScrollView(this).apply {
       isVerticalScrollBarEnabled = false
       overScrollMode = View.OVER_SCROLL_NEVER
     }
     val thread = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    chatScroll.addView(thread, FrameLayout.LayoutParams(
+    threadScroll.addView(thread, FrameLayout.LayoutParams(
       FrameLayout.LayoutParams.MATCH_PARENT,
       FrameLayout.LayoutParams.WRAP_CONTENT))
-    chatThreadView = thread
-    chatScrollView = chatScroll
-    manual.addView(chatScroll, LinearLayout.LayoutParams(
+    threadView = thread
+    threadScrollView = threadScroll
+    manual.addView(threadScroll, LinearLayout.LayoutParams(
       LinearLayout.LayoutParams.MATCH_PARENT,
       LinearLayout.LayoutParams.WRAP_CONTENT
     ).apply { topMargin = dp(8) })
@@ -1578,8 +1575,8 @@ class MaalamMonitorService : AccessibilityService() {
     }
     inputPill.addView(plus, LinearLayout.LayoutParams(dp(36), dp(36)).apply { rightMargin = dp(8) })
     val input = EditText(this).apply {
-      hint = "Ask, paste text or link to verify…"
-      contentDescription = "Message or public URL"
+      hint = "Paste text or link to check…"
+      contentDescription = "Text or link to check"
       setTextColor(ink)
       setHintTextColor(dim)
       textSize = 14f
@@ -1602,9 +1599,9 @@ class MaalamMonitorService : AccessibilityService() {
         shape = GradientDrawable.OVAL
         setColor(accent)
       }
-      contentDescription = "Send to Maalam"
+      contentDescription = "Check with Maalam"
       applyRipple(this)
-      setOnClickListener { submitQuickChat(input.text.toString()) }
+      setOnClickListener { submitManualCheck(input.text.toString()) }
       addView(icon(R.drawable.ic_send, Color.WHITE),
         FrameLayout.LayoutParams(dp(17), dp(17), Gravity.CENTER))
     }
@@ -1653,44 +1650,32 @@ class MaalamMonitorService : AccessibilityService() {
     }
   }
 
-  private fun submitQuickChat(prompt: String) {
+  private fun submitManualCheck(prompt: String) {
     if (manualCapturePending) {
-      quickReplyView?.text = "Your screenshot is queued or being scanned. You can paste your next message now and send it when the screen check finishes."
+      quickReplyView?.text = "Your screenshot is queued or being scanned. You can paste your next text now and check it when the screen check finishes."
       return
     }
     if ((prompt.isBlank() && stagedAttachmentUri == null) || quickRequestId != null) return
     val trimmed = prompt.trim()
-    val submitted = when {
-      trimmed.isBlank() -> "Inspect this attached content for AI manipulation, deepfakes, and harmful content."
-      screenUrlPattern.matchEntire(trimmed) != null ->
-        "Check this link for AI-generated or manipulated media, deepfakes, scams and harmful content, then give a clear verdict: $trimmed"
-      else -> trimmed
-    }
     val id = UUID.randomUUID().toString()
     quickRequestId = id
-    quickPrompt = submitted
     quickSend?.isEnabled = false
     quickInput?.isEnabled = false
     quickChips.forEach { it.isEnabled = false }
-    // Chat thread shows the user's message right away; the AI context keeps
-    // the older history so the current prompt is not sent twice.
-    val historyJson = quickHistory.toString()
-    val userDisplay = trimmed.ifBlank {
-      if (stagedAttachmentUri != null) "Attached a screenshot" else submitted
-    }
+    // The thread shows what the user sent right away.
+    val userDisplay = trimmed.ifBlank { "Attached a screenshot" }
     quickHistory.put(JSONObject().apply {
       put("role", "user")
-      put("content", submitted)
-      put("display", userDisplay)
+      put("content", userDisplay)
       stagedAttachmentUri?.let { put("image", it) }
     })
     while (quickHistory.length() > 12) quickHistory.remove(0)
-    renderChat?.invoke()
+    renderThread?.invoke()
     val task = object : Runnable {
       override fun run() {
         if (quickRequestId != id) return
         if (scanInFlight || captureInFlight) {
-          quickReplyView?.text = "Finishing the screen scan before checking your message…"
+          quickReplyView?.text = "Finishing the screen scan before checking this…"
           handler.postDelayed(this, 300)
           return
         }
@@ -1699,13 +1684,13 @@ class MaalamMonitorService : AccessibilityService() {
         handler.postDelayed(quickWatchdog, 120_000)
         try {
           startService(Intent(this@MaalamMonitorService, MaalamScanTaskService::class.java).apply {
-            putExtra("frameId", id); putExtra("mode", "quickChat")
-            putExtra("prompt", submitted); putExtra("history", historyJson)
+            putExtra("frameId", id); putExtra("mode", "manualCheck")
+            putExtra("prompt", trimmed)
             putExtra("attachmentUri", stagedAttachmentUri)
             putExtra("attachmentKind", stagedAttachmentKind)
           })
         } catch (_: Exception) {
-          onQuickReply(id, null, "Could not start chat. Open Maalam and try again.")
+          onQuickReply(id, null, "Could not start the check. Open Maalam and try again.")
         }
       }
     }
@@ -1731,12 +1716,12 @@ class MaalamMonitorService : AccessibilityService() {
     }
     // Rebuild the thread (adds the reply bubble / shows the user bubble),
     // then route the transient status text through the fresh status bubble.
-    renderChat?.invoke()
-    quickReplyView?.text = error ?: if (reply == null) "No answer returned. Try again." else ""
+    renderThread?.invoke()
+    quickReplyView?.text = error ?: if (reply == null) "No result returned. Try again." else ""
     if (popupView == null) scheduleScan()
   }
 
-  /** Drops the staged-attachment fields without deleting the file — a chat
+  /** Drops the staged-attachment fields without deleting the file — a thread
    *  bubble may still be displaying it. */
   private fun consumeStagedAttachment() {
     stagedAttachmentUri = null
@@ -1756,7 +1741,7 @@ class MaalamMonitorService : AccessibilityService() {
 
   private fun pickOverlayAttachment(kind: String) {
     if (manualCapturePending || captureInFlight) { quickReplyView?.text = "Wait for your captured screenshot to finish checking before attaching another file."; return }
-    if (quickRequestId != null) { quickReplyView?.text = "Wait for the current message check to finish."; return }
+    if (quickRequestId != null) { quickReplyView?.text = "Wait for the current check to finish."; return }
     attachmentTargetPackage = foregroundPkg
     dismissPopup(false, resume = false)
     try {
@@ -1992,9 +1977,9 @@ class MaalamMonitorService : AccessibilityService() {
     motionText = null
     motionIcon = null
     verdictCard = null
-    chatThreadView = null
-    chatScrollView = null
-    renderChat = null
+    threadView = null
+    threadScrollView = null
+    renderThread = null
     quickReplyView = null
     quickSend = null
     quickInput = null

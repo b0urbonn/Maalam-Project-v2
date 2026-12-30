@@ -4,7 +4,6 @@ Maalam uses **ScrollShield**, a built-in **2-Stage Cascaded FP16 `.tflite` pipel
 
 - **Zero model download**: both FP16 `.tflite` models and the rule dictionary ship inside `src/assets/models/` and warm up automatically on launch.
 - **100% offline detection**: Live Screen Share (`MediaProjection`), Protected-App Monitoring (`AccessibilityService`), and manual **Video**, **Image**, **Audio**, and **Text** scans all run on-device without a network connection or API key.
-- **Gemini Cloud is Chatbot-only**: Google Gemini is used exclusively for conversational replies in **Maalam Assistant Chat**.
 
 ## Two-Stage Pipeline Architecture
 
@@ -13,7 +12,7 @@ Maalam uses **ScrollShield**, a built-in **2-Stage Cascaded FP16 `.tflite` pipel
 - **Architecture**: `MobileNetV3-Small` spatial stream + Steganalysis Rich Model (SRM) high-pass residual kernels + 1st/2nd-order temporal flicker head.
 - **Output**: `float32 [1, 4]` → `[Real, AI_Generated_Video, Face_Deepfake, NonVideo_UI_Scroll]`.
   - `fakeConfidence = P(AI_Generated_Video) + P(Face_Deepfake)` — UI/scroll frames are **not** counted as fake.
-- **Delegate**: Android GPU (`OpenCL`) by default with automatic XNNPACK CPU fallback (selectable in **Detector & AI settings**).
+- **Delegate**: Android GPU (`OpenCL`) by default with automatic XNNPACK CPU fallback (selectable in **Detector settings**).
 
 ### Stage 2: `scrollshield_stage2_harm_fp16.tflite` (2.09 MB) — TEXT-ONLY
 - **Input**: `utf8_bytes` — `int32 [1, 512]` raw UTF-8 byte IDs (`0` = pad, `1..255` = UTF-8 bytes, zero external tokenizer file, natively supporting **English + Tagalog/Taglish**). No image input — it classifies the *text content* of the detected media (OCR text + speech transcript + visible URLs).

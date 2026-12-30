@@ -1,41 +1,11 @@
 // Attachments: images picked from the gallery and voice recordings, copied
-// into the app's private storage and sent to the cloud provider as base64.
+// into the app's private storage.
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { newId } from '@/db/client';
-import { assertAttachmentSize, MAX_ATTACHMENT_BYTES } from './limits';
 
 const attachmentsDir = () => `${FileSystem.documentDirectory}attachments/`;
 export const scansDir = () => `${FileSystem.documentDirectory}scans/`;
-
-const VIDEO_MIME_BY_EXT: Record<string, string> = {
-  mp4: 'video/mp4',
-  mov: 'video/quicktime',
-  webm: 'video/webm',
-  '3gp': 'video/3gpp',
-  mkv: 'video/x-matroska',
-};
-
-const MIME_BY_EXT: Record<string, string> = {
-  png: 'image/png',
-  webp: 'image/webp',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  aac: 'audio/aac',
-  m4a: 'audio/mp4',
-  ogg: 'audio/ogg',
-  wav: 'audio/wav',
-  mp3: 'audio/mpeg',
-  webm: 'audio/webm',
-};
-
-export type AttachmentKind = 'image' | 'audio' | 'video';
-
-function mimeOf(uri: string, kind?: AttachmentKind): string {
-  const ext = uri.split('.').pop()?.toLowerCase() ?? '';
-  if (kind === 'video') return VIDEO_MIME_BY_EXT[ext] ?? 'video/mp4';
-  return MIME_BY_EXT[ext] ?? (kind === 'audio' ? 'audio/aac' : 'image/jpeg');
-}
 
 function extOf(mimeType?: string): string {
   if (mimeType === 'image/png') return 'png';
@@ -55,7 +25,7 @@ async function copyIntoAttachments(
   return dest;
 }
 
-/** Copy a picked or recorded file into scan storage (survives "Clear chat"). */
+/** Copy a picked or recorded file into scan storage. */
 export async function copyIntoScans(from: string, id: string): Promise<string> {
   const ext = from.split('?')[0].split('.').pop()?.toLowerCase() || 'bin';
   const dest = `${scansDir()}${id}.${ext}`;
@@ -111,23 +81,7 @@ export async function saveRecording(tmpUri: string): Promise<string> {
   return copyIntoAttachments(tmpUri, ext);
 }
 
-/** Read a stored attachment as base64 for a Gemini inlineData part. */
-export async function readAttachmentBase64(
-  uri: string,
-  kind?: AttachmentKind,
-  maxBytes = MAX_ATTACHMENT_BYTES
-): Promise<{ mimeType: string; data: string }> {
-  const info = await FileSystem.getInfoAsync(uri);
-  if (!info.exists || info.isDirectory) throw new Error('Attachment is no longer available.');
-  assertAttachmentSize(info.size, maxBytes);
-  const data = await FileSystem.readAsStringAsync(uri, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
-  assertAttachmentSize(Math.floor(data.length * 3 / 4) - (data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0), maxBytes);
-  return { mimeType: mimeOf(uri, kind), data };
-}
-
-/** Remove every stored attachment (chat cleared, data reset, restore). */
+/** Remove every stored attachment (data reset). */
 export async function deleteAllAttachments(): Promise<void> {
   await FileSystem.deleteAsync(attachmentsDir(), { idempotent: true });
 }

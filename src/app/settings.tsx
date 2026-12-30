@@ -8,7 +8,7 @@ import { Button } from '@/components/Button';
 import { AnimatedSwitch } from '@/components/AnimatedSwitch';
 import { Section } from '@/components/Section';
 import { SmoothPressable } from '@/components/SmoothPressable';
-import { clearAllConversations } from '@/db/conversations';
+import { clearLegacyChat } from '@/db/legacyChat';
 import { clearAllDetections } from '@/db/detections';
 import { clearAllScans } from '@/db/scans';
 import { authenticateWithDevice, getDeviceSecurityLevel } from '@/security/deviceAuthentication';
@@ -22,7 +22,7 @@ const THEME_OPTIONS: { id: ThemeMode; label: string; icon: 'sunny-outline' | 'mo
   { id: 'dark', label: 'Dark', icon: 'moon-outline' },
 ];
 
-/** App-wide (system) settings. Detector options live in chat-settings.tsx. */
+/** App-wide (system) settings. Detector options live in detector-settings.tsx. */
 export default function SettingsScreen() {
   const theme = useTheme();
   const router = useRouter();
@@ -50,7 +50,10 @@ export default function SettingsScreen() {
   };
 
   const backup = () =>
-    run(async () => `Backup created (${await exportBackup(settings)} messages).`);
+    run(async () => {
+      await exportBackup(settings);
+      return 'Backup created.';
+    });
 
   const setAppLockEnabled = async (enabled: boolean) => {
     if (appLockRequest.current) return;
@@ -107,7 +110,7 @@ export default function SettingsScreen() {
       if (!b) return; // picker cancelled
       confirmAction(
         'Restore backup?',
-        `This replaces your current chat and settings with the backup from ${new Date(b.createdAt).toLocaleString()} (${b.messages.length} messages).`,
+        `This replaces your nickname, theme and detector setting with the backup from ${new Date(b.createdAt).toLocaleString()}.`,
         'Restore',
         () =>
           void (async () => {
@@ -137,7 +140,7 @@ export default function SettingsScreen() {
   const resetAllData = () =>
     confirmAction(
       'Reset all data?',
-      'This deletes your scans, detections, chat history, nickname, settings, and saved API key. The app will start again from onboarding.',
+      'This deletes your scans, detections, nickname, and settings, along with any chat messages and API key saved by an older version. The app will start again from onboarding.',
       'Reset',
       async () => {
         const bounded = (job: () => Promise<unknown>, label: string) =>
@@ -147,7 +150,7 @@ export default function SettingsScreen() {
           ]).then((r) => {
             if (r === 'timeout') console.warn(`Reset step "${label}" timed out.`);
           }).catch((error) => console.warn(`Reset step "${label}" failed:`, error));
-        await bounded(clearAllConversations, 'conversations');
+        await bounded(clearLegacyChat, 'legacy chat');
         await bounded(clearAllDetections, 'detections');
         await bounded(clearAllScans, 'scans');
         await reset();
@@ -276,8 +279,8 @@ export default function SettingsScreen() {
 
       <Section title="Data" theme={theme}>
         <Text style={{ color: theme.textSecondary, fontSize: 13 }}>
-          Save your chat and settings to a file, or restore them later. Your
-          Gemini API key is never included in a backup.
+          Save your nickname, theme and detector setting to a file, or restore
+          them later. Scans and detections are not included.
         </Text>
         <Button label="Back up data" icon="cloud-upload-outline" onPress={backup} disabled={busy} style={{ marginTop: 12 }} />
         <Button label="Restore from backup" icon="cloud-download-outline" variant="secondary" onPress={restore} disabled={busy} style={{ marginTop: 10 }} />

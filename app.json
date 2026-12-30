@@ -64,7 +64,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow $(PRODUCT_NAME) to record voice messages for the AI."
+          "microphonePermission": "Allow $(PRODUCT_NAME) to record audio that you want to scan."
         }
       ],
       "expo-asset",

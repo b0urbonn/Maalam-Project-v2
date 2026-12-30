@@ -5,7 +5,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { detectionStatsByApp, type AppDetectionStats } from '@/db/detections';
-import { useDetectorStatus } from '@/hooks/useAiStatus';
+import { useDetectorStatus } from '@/hooks/useDetectorStatus';
 import {
   appIconUri,
   launchApp,
@@ -62,7 +62,7 @@ export default function ProtectedAppsScreen() {
     state === 'protected' ? 'shield-checkmark'
     : state === 'paused' ? 'shield-outline'
     : 'shield-half-outline';
-  const protectionLabel = state === 'protected' ? 'Protected' : state === 'paused' ? 'Paused' : !serviceOn ? 'Enable accessibility' : !connected ? 'Reconnect service' : appCount === 0 ? 'Choose apps' : 'Set up AI';
+  const protectionLabel = state === 'protected' ? 'Protected' : state === 'paused' ? 'Paused' : !serviceOn ? 'Enable accessibility' : !connected ? 'Reconnect service' : appCount === 0 ? 'Choose apps' : 'Check detector';
   const action: { label: string; icon: IconName; primary: boolean; onPress: () => void } =
     !serviceOn
       ? { label: 'Turn on protection', icon: 'shield-checkmark-outline', primary: true, onPress: openAccessibilitySettings }
@@ -71,7 +71,7 @@ export default function ProtectedAppsScreen() {
       : appCount === 0
         ? { label: 'Choose apps', icon: 'apps-outline', primary: true, onPress: () => router.push('/protected-apps' as Href) }
         : problem
-          ? { label: 'Set up AI', icon: 'sparkles-outline', primary: true, onPress: () => router.push('/chat-settings' as Href) }
+          ? { label: 'Check detector', icon: 'sparkles-outline', primary: true, onPress: () => router.push('/detector-settings' as Href) }
           : state === 'paused'
             ? { label: 'Resume protection', icon: 'play-outline', primary: true, onPress: () => void update('monitoringEnabled', true) }
             : { label: 'Pause protection', icon: 'pause-outline', primary: false, onPress: () => void update('monitoringEnabled', false) };

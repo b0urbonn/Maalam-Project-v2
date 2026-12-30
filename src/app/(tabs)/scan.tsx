@@ -30,7 +30,7 @@ import { SmoothPressable } from '@/components/SmoothPressable';
 import { analyzeContent, type ScanInput } from '@/detection/analyze';
 import { newId } from '@/db/client';
 import { insertScan } from '@/db/scans';
-import { useDetectorStatus } from '@/hooks/useAiStatus';
+import { useDetectorStatus } from '@/hooks/useDetectorStatus';
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
 import { useMonitorService } from '@/monitor/useMonitorService';
 import {
@@ -336,7 +336,7 @@ export default function ScanScreen() {
           <SmoothPressable
             accessibilityRole="button"
             accessibilityLabel={`AI engine: ${providerLabel}. Tap to change settings.`}
-            onPress={() => router.push('/chat-settings' as Href)}
+            onPress={() => router.push('/detector-settings' as Href)}
             style={[
               styles.enginePill,
               {
@@ -378,7 +378,7 @@ export default function ScanScreen() {
           <Button
             label="Configure"
             variant="secondary"
-            onPress={() => router.push('/chat-settings' as Href)}
+            onPress={() => router.push('/detector-settings' as Href)}
             style={styles.compactBtn}
           />
         </Animated.View>

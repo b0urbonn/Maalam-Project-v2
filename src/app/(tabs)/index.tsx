@@ -18,9 +18,7 @@ import { IconButton } from '@/components/Button';
 import { MascotImage } from '@/components/MascotImage';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { SmoothPressable } from '@/components/SmoothPressable';
-import { StreakDetailsModal } from '@/components/StreakDetailsModal';
 import { countDetectionsSince } from '@/db/detections';
-import { useHistoryStreak } from '@/hooks/useHistoryStreak';
 import { useWeeklyActivity } from '@/hooks/useWeeklyActivity';
 import { LESSONS } from '@/learn/lessons';
 import { openUsageAccessSettings } from '@/monitor/native';
@@ -158,12 +156,10 @@ export default function HomeScreen() {
   const router = useRouter();
   const { settings } = useSettings();
   const [unread, setUnread] = useState(0);
-  const [streakModalOpen, setStreakModalOpen] = useState(false);
   const [lineIndex, setLineIndex] = useState(() =>
     Math.floor(Math.random() * MASCOT_LINES.length)
   );
   const [typed, setTyped] = useState(0);
-  const streakInfo = useHistoryStreak();
   const alertsSeenRef = useRef(0);
   useEffect(() => { alertsSeenRef.current = settings.alertsSeenAt; });
 
@@ -276,33 +272,6 @@ export default function HomeScreen() {
     >
       <View style={styles.contentWrap}>
         <Animated.View entering={fadeIn()} style={styles.topHeaderRow}>
-          {/* Upper Left: Safety Streak Icon */}
-          <SmoothPressable
-            accessibilityRole="button"
-            accessibilityLabel={`Safety streak: ${streakInfo.streak} day${streakInfo.streak === 1 ? '' : 's'}. Based on daily alerts and scans in history. Tap to view details.`}
-            accessibilityHint="Opens streak details breakdown"
-            onPress={() => setStreakModalOpen(true)}
-            style={({ pressed }) => [
-              styles.streakPill,
-              { backgroundColor: theme.card, opacity: pressed ? 0.85 : 1 },
-            ]}
-          >
-            <Ionicons
-              name={streakInfo.streak > 0 ? 'flame' : 'flame-outline'}
-              size={15}
-              color={streakInfo.streak > 0 ? '#FF6B00' : theme.textSecondary}
-            />
-            <Text
-              style={[
-                styles.streakNumber,
-                { color: streakInfo.streak > 0 ? theme.text : theme.textSecondary },
-              ]}
-            >
-              {streakInfo.streak}
-            </Text>
-          </SmoothPressable>
-
-          {/* Upper Right: Actions */}
           <View style={styles.headerRightActions}>
             <View>
               <IconButton
@@ -472,18 +441,18 @@ export default function HomeScreen() {
             </SmoothPressable>
             <SmoothPressable
               accessibilityRole="button"
-              accessibilityLabel="Ask Maalam a question"
-              onPress={() => router.push('/(tabs)/chat' as Href)}
+              accessibilityLabel="Open your scan and alert history"
+              onPress={() => router.push('/(tabs)/history' as Href)}
               style={({ pressed }) => [
                 styles.actionCard,
                 { backgroundColor: theme.card, opacity: pressed ? 0.85 : 1 },
               ]}
             >
               <View style={[styles.actionIcon, { backgroundColor: theme.buttonSecondary }]}>
-                <Ionicons name="chatbubble-ellipses-outline" size={22} color={theme.tint} />
+                <Ionicons name="time-outline" size={22} color={theme.tint} />
               </View>
-              <Text style={[styles.actionTitle, { color: theme.text }]}>Ask Maalam</Text>
-              <Text style={[styles.actionHint, { color: theme.textSecondary }]}>Get help with a concern</Text>
+              <Text style={[styles.actionTitle, { color: theme.text }]}>View history</Text>
+              <Text style={[styles.actionHint, { color: theme.textSecondary }]}>Review past scans and alerts</Text>
             </SmoothPressable>
           </View>
         </Animated.View>
@@ -514,15 +483,6 @@ export default function HomeScreen() {
         </Animated.View>
 
       </View>
-      <StreakDetailsModal
-        visible={streakModalOpen}
-        onClose={() => setStreakModalOpen(false)}
-        streak={streakInfo.streak}
-        todayAlerts={streakInfo.todayAlerts}
-        todayScans={streakInfo.todayScans}
-        activeToday={streakInfo.activeToday}
-        historyDays={streakInfo.historyDays}
-      />
     </ScrollView>
   );
 }
@@ -762,22 +722,9 @@ const styles = StyleSheet.create({
   topHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     width: '100%',
     marginTop: 8,
-  },
-  streakPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
-  },
-  streakNumber: {
-    fontSize: 15,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
   },
   headerRightActions: {
     flexDirection: 'row',

@@ -2,15 +2,11 @@ import Storage from 'expo-sqlite/kv-store';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-export type ProviderId = 'cloud';
 export type LocalBackend = 'auto' | 'npu' | 'gpu' | 'cpu';
 export type ThemeMode = 'light' | 'dark';
 
 const KEYS = {
-  provider: 'provider',
-  geminiModel: 'geminiModel',
   localBackend: 'localBackend',
-  systemPrompt: 'systemPrompt',
   nickname: 'nickname',
   profileAvatar: 'profileAvatar',
   onboarded: 'onboarded',
@@ -25,19 +21,8 @@ const KEYS = {
 
 export type AppLockTimeout = 'immediate' | '1m' | '5m';
 
-const API_KEY_KEY = 'gemini_api_key';
-
-export const DEFAULT_SYSTEM_PROMPT = `You are Maalam, an AI safety analyst that helps users spot deepfakes, scams, phishing, and harmful content.
-
-When the user sends an image, inspect it for signs of AI generation or manipulation: warped or asymmetric facial features, plastic or overly smooth skin, blurry or inconsistent edges around the face/hair, distorted hands, teeth or eyes, mismatched lighting or shadows, background warping, garbled text or logos. Reply with a verdict first - LIKELY DEEPFAKE, POSSIBLY MANIPULATED, LIKELY AUTHENTIC or UNCERTAIN - then a confidence note and the specific artifacts you observed. Image analysis is heuristic, so never claim certainty.
-
-When the user sends text, classify it for harmful content: hate speech, threats or violence, harassment, sexual exploitation, self-harm, scams or fraud, dangerous misinformation. State the verdict first (SAFE, CAUTION or HARMFUL), the category if any, a severity level (low/medium/high) and a one-line explanation.
-
-For voice recordings, assess whether the audio sounds synthetic or manipulated and check the spoken content for the same harmful categories.
-
-Be concise, factual and calm. If the request is unrelated to detecting deepfakes or harmful content, answer briefly and remind the user what Maalam is for.`;
-/** 'auto' = pick the best model the API key can use (see pickBestModel). */
-export const DEFAULT_GEMINI_MODEL = 'auto';
+/** Saved by versions that had the assistant chat; only ever deleted now. */
+const LEGACY_API_KEY = 'gemini_api_key';
 
 export interface MonitoredApp {
   packageName: string;
@@ -45,11 +30,7 @@ export interface MonitoredApp {
 }
 
 export interface Settings {
-  provider: ProviderId;
-  geminiApiKey: string;
-  geminiModel: string;
   localBackend: LocalBackend;
-  systemPrompt: string;
   nickname: string;
   profileAvatar: string;
   onboarded: boolean;
@@ -65,11 +46,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  provider: 'cloud',
-  geminiApiKey: '',
-  geminiModel: DEFAULT_GEMINI_MODEL,
   localBackend: 'auto',
-  systemPrompt: DEFAULT_SYSTEM_PROMPT,
   nickname: '',
   profileAvatar: 'kai',
   onboarded: false,
@@ -84,9 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export async function loadSettings(): Promise<Settings> {
   const [
-    geminiModel,
     localBackend,
-    systemPrompt,
     nickname,
     profileAvatar,
     onboarded,
@@ -97,11 +72,8 @@ export async function loadSettings(): Promise<Settings> {
     alertsSeenAt,
     appLockEnabled,
     appLockTimeout,
-    apiKey,
   ] = await Promise.all([
-    Storage.getItem(KEYS.geminiModel),
     Storage.getItem(KEYS.localBackend),
-    Storage.getItem(KEYS.systemPrompt),
     Storage.getItem(KEYS.nickname),
     Storage.getItem(KEYS.profileAvatar),
     Storage.getItem(KEYS.onboarded),
@@ -112,23 +84,12 @@ export async function loadSettings(): Promise<Settings> {
     Storage.getItem(KEYS.alertsSeenAt),
     Storage.getItem(KEYS.appLockEnabled),
     Storage.getItem(KEYS.appLockTimeout),
-    Platform.OS === 'web'
-      ? Promise.resolve(
-          typeof sessionStorage === 'undefined'
-            ? null
-            : sessionStorage.getItem(API_KEY_KEY)
-        )
-      : SecureStore.getItemAsync(API_KEY_KEY),
   ]);
   return {
-    provider: 'cloud',
-    geminiApiKey: apiKey ?? '',
-    geminiModel: geminiModel || DEFAULT_GEMINI_MODEL,
     localBackend:
       localBackend === 'npu' || localBackend === 'gpu' || localBackend === 'cpu'
         ? localBackend
         : 'auto',
-    systemPrompt: systemPrompt ?? DEFAULT_SYSTEM_PROMPT,
     nickname: nickname ?? '',
     profileAvatar: profileAvatar ?? 'kai',
     onboarded: onboarded === 'true',
@@ -150,26 +111,8 @@ export async function saveSetting<K extends keyof Settings>(
   value: Settings[K]
 ): Promise<void> {
   switch (key) {
-    case 'geminiApiKey':
-      if (Platform.OS === 'web') {
-        if (value) sessionStorage.setItem(API_KEY_KEY, value as string);
-        else sessionStorage.removeItem(API_KEY_KEY);
-        return;
-      }
-      if (value) {
-        await SecureStore.setItemAsync(API_KEY_KEY, value as string);
-      } else {
-        await SecureStore.deleteItemAsync(API_KEY_KEY);
-      }
-      return;
-    case 'provider':
-      return Storage.setItemAsync(KEYS.provider, value as string);
-    case 'geminiModel':
-      return Storage.setItemAsync(KEYS.geminiModel, value as string);
     case 'localBackend':
       return Storage.setItemAsync(KEYS.localBackend, value as string);
-    case 'systemPrompt':
-      return Storage.setItemAsync(KEYS.systemPrompt, value as string);
     case 'nickname':
       return Storage.setItemAsync(KEYS.nickname, value as string);
     case 'profileAvatar':
@@ -210,16 +153,8 @@ function parseMonitoredApps(raw: string | null): MonitoredApp[] {
   }
 }
 
-/** Erase every saved setting (including the API key). */
+/** Erase every saved setting, including an API key left by an older version. */
 export async function resetSettings(): Promise<void> {
   await Storage.clearAsync();
-  await saveSetting('geminiApiKey', '');
-}
-
-/** System prompt sent to the chatbot AI, personalised with the user's nickname. */
-export function buildSystemPrompt(settings: Settings): string {
-  const name = settings.nickname.trim();
-  return name
-    ? `${settings.systemPrompt}\nThe user's name is ${name}.`.trim()
-    : settings.systemPrompt;
+  if (Platform.OS !== 'web') await SecureStore.deleteItemAsync(LEGACY_API_KEY);
 }

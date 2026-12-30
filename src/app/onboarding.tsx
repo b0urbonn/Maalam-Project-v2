@@ -47,7 +47,7 @@ const SLIDES: { image: number; title: string; body: string }[] = [
   {
     image: ONBOARDING_IMAGES[3],
     title: 'Private by design',
-    body: 'Your scans stay on this device. Use Gemini in the cloud, or download Gemma to analyze fully offline.',
+    body: 'The detector runs on this phone and your scans are saved only here. Checking a link opens its page online.',
   },
 ];
 

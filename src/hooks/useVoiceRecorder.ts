@@ -1,5 +1,4 @@
-// Voice recording for chat attachments, capped at two minutes.
-// Records AAC ADTS so Gemini accepts the file as audio/aac.
+// Voice recording for audio scans, capped at two minutes.
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
@@ -11,7 +10,7 @@ import {
 import { useCallback } from 'react';
 import { saveRecording } from '@/attachments/files';
 
-/** Voice messages are capped at this length; chat.tsx stops at the cap. */
+/** Voice messages are capped at this length. */
 export const MAX_RECORDING_MS = 120_000;
 
 const VOICE_OPTIONS: RecordingOptions = {
@@ -44,7 +43,7 @@ export function useVoiceRecorder(): VoiceRecorder {
   const start = useCallback(async () => {
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) {
-      throw new Error('Microphone permission is needed for voice messages.');
+      throw new Error('Microphone permission is needed to record audio.');
     }
     await setAudioModeAsync({ allowsRecording: true });
     await recorder.prepareToRecordAsync();

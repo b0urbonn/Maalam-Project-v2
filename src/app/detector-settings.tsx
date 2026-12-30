@@ -3,15 +3,11 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Keyboard,
-  Linking,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
-import { AUTO_MODEL, listGeminiModels } from '@/ai/gemini';
 import {
   getScrollShieldEngine,
   supportsScrollShield,
@@ -20,11 +16,9 @@ import { Button } from '@/components/Button';
 import { Dropdown, type DropdownOption } from '@/components/Dropdown';
 import { LocalHardwareStatus } from '@/components/LocalHardwareStatus';
 import { Section } from '@/components/Section';
-import { clearAllConversations } from '@/db/conversations';
 import { useLocalDevice, useSettings } from '@/settings/SettingsContext';
 import type { LocalBackend } from '@/settings/storage';
 import { useTheme, type Theme } from '@/theme';
-import { confirmAction, showMessage } from '@/utils/confirm';
 
 const BACKENDS: DropdownOption<LocalBackend>[] = [
   {
@@ -49,49 +43,15 @@ const BACKENDS: DropdownOption<LocalBackend>[] = [
   },
 ];
 
-/** Detector & Chatbot AI settings. */
-export default function ChatSettingsScreen() {
+/** Detector status, hardware delegate and capture tests. */
+export default function DetectorSettingsScreen() {
   const theme = useTheme();
   const router = useRouter();
-  const { settings, update } = useSettings();
-  const [promptDraft, setPromptDraft] = useState(settings.systemPrompt);
-  const [savingPrompt, setSavingPrompt] = useState(false);
-  const [promptSaved, setPromptSaved] = useState(false);
-
-  const savePrompt = async () => {
-    if (savingPrompt) return;
-    setSavingPrompt(true);
-    try {
-      await update('systemPrompt', promptDraft);
-      setPromptSaved(true);
-      Keyboard.dismiss();
-    } catch (error) {
-      showMessage(
-        'Unable to save prompt',
-        error instanceof Error ? error.message : 'Please try again.'
-      );
-    } finally {
-      setSavingPrompt(false);
-    }
-  };
-
-  const confirmClear = () => {
-    confirmAction(
-      'Clear chat?',
-      'All chatbot messages will be deleted.',
-      'Clear',
-      async () => {
-        await clearAllConversations();
-        router.back();
-      }
-    );
-  };
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.background }}
       contentContainerStyle={styles.scroll}
-      keyboardShouldPersistTaps="handled"
     >
       <ScrollShieldSection theme={theme} />
 
@@ -106,48 +66,6 @@ export default function ChatSettingsScreen() {
           onPress={() => router.push('/audio-test')}
         />
       </Section>
-
-      <CloudChatbotSection theme={theme} />
-
-      <Section title="Chatbot system prompt" theme={theme}>
-        <TextInput
-          style={[
-            styles.input,
-            styles.multiline,
-            {
-              backgroundColor: theme.inputBackground,
-              borderColor: theme.border,
-              color: theme.text,
-            },
-          ]}
-          accessibilityLabel="System prompt"
-          value={promptDraft}
-          onChangeText={(text) => {
-            setPromptDraft(text);
-            setPromptSaved(false);
-          }}
-          editable={!savingPrompt}
-          multiline
-          placeholder="Customize how Maalam answers in Assistant chat."
-          placeholderTextColor={theme.textSecondary}
-        />
-        <Button
-          label={promptSaved ? 'Saved' : 'Save'}
-          icon={promptSaved ? 'checkmark' : 'save-outline'}
-          onPress={savePrompt}
-          loading={savingPrompt}
-          disabled={promptDraft === settings.systemPrompt}
-          style={{ marginTop: 12 }}
-        />
-      </Section>
-
-      <Button
-        label="Clear chat history"
-        icon="trash-outline"
-        variant="destructiveSecondary"
-        onPress={confirmClear}
-        style={{ marginTop: 8 }}
-      />
     </ScrollView>
   );
 }
@@ -276,109 +194,8 @@ function ScrollShieldSection({ theme }: { theme: Theme }) {
   );
 }
 
-/** Gemini API key + model picker for Assistant Chatbot ONLY. */
-function CloudChatbotSection({ theme }: { theme: Theme }) {
-  const { settings, update } = useSettings();
-  const [apiKeyDraft, setApiKeyDraft] = useState(settings.geminiApiKey);
-  const [modelList, setModelList] = useState<{
-    key: string;
-    models?: string[];
-    error?: string;
-  } | null>(null);
-
-  useEffect(() => {
-    const key = settings.geminiApiKey;
-    if (!key) return;
-    let cancelled = false;
-    listGeminiModels(key)
-      .then((models) => !cancelled && setModelList({ key, models }))
-      .catch((e) => {
-        const error =
-          e instanceof Error ? e.message : 'Failed to load models.';
-        if (!cancelled) setModelList({ key, error });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [settings.geminiApiKey]);
-
-  const current = modelList?.key === settings.geminiApiKey ? modelList : null;
-  const loadingModels = !!settings.geminiApiKey && !current;
-  const models = current?.models ?? [];
-
-  const modelOptions: DropdownOption<string>[] = [
-    {
-      value: AUTO_MODEL,
-      label: 'Auto (best available)',
-      description: 'Matches each message; skips rate-limited models',
-    },
-    ...[...new Set([...models, settings.geminiModel])]
-      .filter((m) => m !== AUTO_MODEL)
-      .map((m) => ({ value: m, label: m })),
-  ];
-
-  return (
-    <Section title="Chatbot AI (Gemini Cloud)" theme={theme}>
-      <Text style={[styles.sectionNote, { color: theme.textSecondary }]}>
-        Used exclusively for conversational replies in Maalam Assistant Chat.
-        Media scans and live protection always run offline on ScrollShield.
-      </Text>
-      <Text style={[styles.label, { color: theme.text }]}>API key</Text>
-      <TextInput
-        style={[
-          styles.input,
-          {
-            backgroundColor: theme.inputBackground,
-            borderColor: theme.border,
-            color: theme.text,
-          },
-        ]}
-        accessibilityLabel="Gemini API key"
-        value={apiKeyDraft}
-        onChangeText={setApiKeyDraft}
-        onBlur={() => void update('geminiApiKey', apiKeyDraft.trim())}
-        placeholder="Paste your Gemini API key for Chatbot"
-        placeholderTextColor={theme.textSecondary}
-        secureTextEntry
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      <Button
-        label="Get API key"
-        icon="open-outline"
-        variant="secondary"
-        onPress={() => Linking.openURL('https://aistudio.google.com/apikey')}
-        style={{ marginTop: 8, alignSelf: 'flex-start' }}
-      />
-
-      <View style={{ marginTop: 12 }}>
-        <Dropdown
-          label="Chatbot model"
-          value={settings.geminiModel}
-          options={modelOptions}
-          onChange={(m) => void update('geminiModel', m)}
-          theme={theme}
-        />
-      </View>
-      <Text style={[styles.hint, { color: theme.textSecondary }]}>
-        Switches automatically if a model is rate-limited.
-      </Text>
-      {loadingModels && <ActivityIndicator color={theme.tint} />}
-      {current?.error && (
-        <Text style={{ color: theme.danger }}>{current.error}</Text>
-      )}
-      {!settings.geminiApiKey && (
-        <Text style={[styles.hint, { color: theme.textSecondary }]}>
-          Add an API key to enable conversational Assistant chat.
-        </Text>
-      )}
-    </Section>
-  );
-}
-
 const styles = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 48 },
-  label: { fontSize: 15, fontWeight: '600', marginBottom: 6 },
   sectionNote: { fontSize: 13, lineHeight: 19, marginBottom: 12 },
   badgeBox: {
     borderWidth: 1,
@@ -389,13 +206,4 @@ const styles = StyleSheet.create({
   badgeHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   badgeTitle: { fontSize: 14, fontWeight: '700' },
   badgeDetail: { fontSize: 13, lineHeight: 18 },
-  input: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-  },
-  multiline: { minHeight: 80, textAlignVertical: 'top' },
-  hint: { fontSize: 13, marginTop: 8 },
 });

@@ -2,7 +2,7 @@
 // attachments are stored as data URLs. They persist in SQLite across
 // reloads, unlike blob: URLs.
 import * as ImagePicker from 'expo-image-picker';
-import { assertAttachmentSize, assertDataUrlSize, MAX_ATTACHMENT_BYTES } from './limits';
+import { assertAttachmentSize, assertDataUrlSize } from './limits';
 
 /** Read any fetchable URI into a base64 data URL. */
 async function toDataUrl(uri: string): Promise<string> {
@@ -26,8 +26,6 @@ async function checkedDataUrl(uri: string, size?: number): Promise<string> {
  * Pick one image from the browser's file chooser.
  * Returns a data URL, or null if the user cancelled.
  */
-export type AttachmentKind = 'image' | 'audio' | 'video';
-
 /** Pick a video clip through the browser's file chooser. */
 export async function pickVideo(): Promise<{ uri: string; name: string; size: number } | null> {
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'] });
@@ -69,24 +67,10 @@ export async function pickImage(): Promise<string | null> {
 
 /**
  * Store a finished voice recording as a data URL. Keeps the browser's
- * real mime type (audio/webm, audio/ogg...), which Gemini accepts.
+ * real mime type (audio/webm, audio/ogg...).
  */
 export async function saveRecording(tmpUri: string): Promise<string> {
   return toDataUrl(tmpUri);
-}
-
-/** Parse a stored data URL back into mime + base64 for a Gemini inlineData part. */
-export async function readAttachmentBase64(
-  uri: string,
-  _kind?: AttachmentKind,
-  maxBytes = MAX_ATTACHMENT_BYTES
-): Promise<{ mimeType: string; data: string }> {
-  assertDataUrlSize(uri, maxBytes);
-  const match = /^data:([^;,]+)(?:;[^;,]*)*;base64,([\s\S]*)$/.exec(uri);
-  if (!match) {
-    throw new Error('Attachment is not a base64 data URL.');
-  }
-  return { mimeType: match[1], data: match[2] };
 }
 
 /** Nothing to clean up on web - attachments live inside the database rows. */

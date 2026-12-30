@@ -7,8 +7,7 @@ import { getDb, newId } from '@/db/client';
 import { detectionsDir, insertDetection } from '@/db/detections';
 import { analyzeFrame, type MonitorFrame } from '@/detection/analyze';
 import { framesToDelete } from '@/detection/liveFrames';
-import { quickChat } from '@/detection/quickChat';
-import type { ChatMessage } from '@/ai';
+import { manualCheck, type CheckAttachment } from '@/detection/manualCheck';
 import { annotateDetectedRegions, reportQuickReply, reportResult, type MonitorFinding } from '@/monitor/native';
 import { loadSettings } from '@/settings/storage';
 
@@ -16,31 +15,19 @@ export default async function maalamScanTask(
   data: MonitorFrame & {
     mode?: string;
     prompt?: string;
-    history?: string;
     attachmentUri?: string;
     attachmentKind?: string;
   }
 ): Promise<void> {
   const frameId = data?.frameId;
   if (!frameId) return;
-  if (data.mode === 'quickChat') {
+  if (data.mode === 'manualCheck') {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 110_000);
     try {
       const settings = await loadSettings();
       if (!settings.onboarded) throw new Error('Complete setup in Maalam first.');
-      const raw: unknown = JSON.parse(data.history || '[]');
-      const history: ChatMessage[] = Array.isArray(raw)
-        ? raw
-            .filter(
-              (m): m is ChatMessage =>
-                Boolean(m) &&
-                (m.role === 'user' || m.role === 'assistant') &&
-                typeof m.content === 'string'
-            )
-            .slice(-6)
-        : [];
-      const attachment: Partial<ChatMessage> = {};
+      let attachment: CheckAttachment | undefined;
       if (data.attachmentUri) {
         const directory = `${FileSystem.cacheDirectory}monitor-attachments/`;
         const name = data.attachmentUri.slice(directory.length);
@@ -50,16 +37,15 @@ export default async function maalamScanTask(
         ) {
           throw new Error('Attachment is unavailable. Choose the file again.');
         }
-        if (data.attachmentKind === 'image') attachment.imageUri = data.attachmentUri;
-        else if (data.attachmentKind === 'video') attachment.videoUri = data.attachmentUri;
-        else if (data.attachmentKind === 'audio') attachment.audioUri = data.attachmentUri;
-        else throw new Error('Unsupported attachment type.');
+        const kind = data.attachmentKind;
+        if (kind !== 'image' && kind !== 'video' && kind !== 'audio') {
+          throw new Error('Unsupported attachment type.');
+        }
+        attachment = { kind, uri: data.attachmentUri };
       }
-      const reply = await quickChat(
+      const reply = await manualCheck(
         (data.prompt || '').slice(0, 5000),
-        history,
         settings,
-        frameId,
         controller.signal,
         attachment
       );

@@ -23,8 +23,8 @@ estimates use total physical RAM.
 The module also exposes `prepareAudio(uri)`. It accepts a recording saved under
 this app's files or cache directory and converts it to mono 16 kHz PCM WAV with
 Android `MediaExtractor` and `MediaCodec`. It returns a temporary private path;
-JavaScript deletes the WAV after local inference. The original attachment is
-kept for chat playback.
+JavaScript deletes the WAV after local inference. The original recording is
+kept.
 
 ## Build integration
 

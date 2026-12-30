@@ -9,7 +9,7 @@ export interface LegalDoc {
   sections: LegalSection[];
 }
 
-const EFFECTIVE = 'October 13, 2026';
+const EFFECTIVE = 'December 30, 2026';
 
 export const PRIVACY_POLICY: LegalDoc = {
   title: 'Privacy Policy',
@@ -25,9 +25,7 @@ export const PRIVACY_POLICY: LegalDoc = {
       heading: 'Data stored on your device',
       body: [
         'The text you scan and the AI verdicts are saved in a local database on your phone. Images and voice clips you attach are stored in the app\'s private storage.',
-        'Your settings (nickname, theme, AI provider, model choice and system prompt) are saved locally.',
-        'Your Gemini API key, if you enter one, is stored encrypted in Android secure storage.',
-        'The local AI model file (about 2.6 GB) is saved in the app\'s private storage after you download it.',
+        'Your settings (nickname, theme, protected apps and detector options) are saved locally.',
         'This data stays on your device until you clear your scans, use "Reset all data", or uninstall the app.',
       ],
     },
@@ -35,33 +33,21 @@ export const PRIVACY_POLICY: LegalDoc = {
       heading: 'Protected-app monitoring',
       body: [
         'If you choose apps to protect, an Accessibility service watches them while they are on screen and captures screenshots and visible text when the screen changes, so the AI can check them for deepfakes, AI-generated and harmful content.',
-        'When Cloud AI (Gemini) is selected, these screenshots and screen text are sent to Google to be analysed. When Local AI is selected, analysis stays on your device.',
+        'The detection models run on your phone. Maalam does not send these screenshots or screen text anywhere.',
         'Captured frames are analysed and deleted right away. Only when something is flagged is the screenshot kept, in the app\'s private storage, as part of the detection record. You can delete individual detections or wipe them with "Reset all data".',
       ],
     },
     {
-      heading: 'Local AI (Gemma on-device)',
+      heading: 'When the internet is used',
       body: [
-        'When you use Local AI, your messages are processed entirely on your device and never leave it.',
-      ],
-    },
-    {
-      heading: 'Cloud AI (Google Gemini)',
-      body: [
-        'When you choose Cloud AI, the text, images or voice clips you submit, the scan history, the system prompt (which includes your nickname if you set one) and your API key are sent over an encrypted connection directly to Google\'s Gemini API to generate a verdict.',
-        'Google processes this data under its own terms and privacy policy. Avoid sending sensitive personal information to Cloud AI.',
-      ],
-    },
-    {
-      heading: 'Model download',
-      body: [
-        'Downloading the local model connects to Hugging Face (huggingface.co). As with any download, that service can see your IP address.',
+        'If you ask Maalam to check a link, it opens that public page to read its text and preview media. The website can see your IP address, as with any visit.',
+        'Speech in audio and video scans is turned into text by the speech recognizer on your phone. If your phone has no on-device recognizer, Android may use its default speech service, which can process the audio online under that provider\'s own privacy policy.',
       ],
     },
     {
       heading: 'Backups',
       body: [
-        '"Back up data" creates a file with your scans and settings. Your API key, attached images, voice clips and the model file are not included. You choose where the file goes, and anyone who has the file can read your scans.',
+        '"Back up data" creates a file with your nickname, theme and detector setting. Scans, detections, images and recordings are not included. You choose where the file goes.',
       ],
     },
     {
@@ -94,7 +80,7 @@ export const TERMS: LegalDoc = {
     {
       heading: 'The app',
       body: [
-        'Maalam is an AI-powered detector for deepfakes and harmful content. It can run the Gemma model on your device, or use Google Gemini with an API key that you provide.',
+        'Maalam is an AI-powered detector for deepfakes and harmful content. Its detection models are built into the app and run on your phone.',
       ],
     },
     {
@@ -107,20 +93,18 @@ export const TERMS: LegalDoc = {
       heading: 'Your responsibilities',
       body: [
         'Use the app lawfully and do not use it to create harmful or illegal content.',
-        'You are responsible for your Gemini API key, how it is used, and any usage limits or charges from Google.',
-        'When you use Cloud AI you must also follow Google\'s Gemini API terms. The local model is subject to the Gemma terms of use.',
       ],
     },
     {
       heading: 'Third-party services',
       body: [
-        'Google Gemini and Hugging Face are third-party services with their own terms. We are not responsible for their availability or behaviour.',
+        'Websites you ask Maalam to check and your phone\'s speech service are run by others under their own terms. We are not responsible for their availability or behaviour.',
       ],
     },
     {
       heading: 'Device resources',
       body: [
-        'The local model needs about 2.6 GB of storage and a lot of memory and battery. Downloading it over mobile data may incur charges.',
+        'Live checking uses extra battery and memory while it is on. Opening links to check uses your internet data.',
       ],
     },
     {

@@ -158,7 +158,7 @@ export default function ProfileScreen() {
           icon="shield-checkmark-outline"
           label="Detector engine"
           value="ScrollShield"
-          onPress={() => router.push('/chat-settings' as Href)}
+          onPress={() => router.push('/detector-settings' as Href)}
           theme={theme}
         />
       </Section>

@@ -1,10 +1,9 @@
 // Bound raw media reads before allocating base64 (which adds roughly one third).
 export const MAX_ATTACHMENT_BYTES = 14 * 1024 * 1024;
-export const MAX_INLINE_REQUEST_CHARS = 18 * 1024 * 1024;
 
 export function assertAttachmentSize(size: number, budget = MAX_ATTACHMENT_BYTES): void {
   if (!Number.isFinite(size) || size < 0 || size > Math.min(MAX_ATTACHMENT_BYTES, budget)) {
-    throw new Error('Media is too large to process safely. Use a smaller file or start a new chat with fewer attachments.');
+    throw new Error('Media is too large to process safely. Use a smaller file.');
   }
 }
 

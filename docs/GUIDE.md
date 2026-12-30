@@ -17,28 +17,21 @@ An Android app built with **React Native + Expo** that already has:
 | Feature | Where |
 | --- | --- |
 | Onboarding slides + nickname/avatar + protected-apps + accessibility steps (first launch only) | `src/app/onboarding.tsx` |
-| Home with greeting, fox mascot scene, streak pill, alerts bell, weekly activity chart and quick actions | `src/app/(tabs)/index.tsx` |
+| Home with greeting, fox mascot scene, alerts bell, weekly activity chart and quick actions | `src/app/(tabs)/index.tsx` |
 | Scan tab: Live (app monitor or screen share), Image, Video, Audio, Text | `src/app/(tabs)/scan.tsx` |
 | Verdict reports with confidence, findings and AI-localized region crops | `src/components/VerdictReport.tsx`, `src/app/scans/[id].tsx` |
 | Protected-app monitoring with a floating overlay (Live/Manual modes) | `modules/app-monitor/`, `src/monitor/` |
-| History tab: scan + detection timeline, streak, coverage rings, filters | `src/app/(tabs)/history.tsx` |
+| History tab: scan + detection timeline, coverage rings, filters | `src/app/(tabs)/history.tsx` |
 | Learn tab: offline deepfake-safety lessons | `src/app/(tabs)/learn.tsx`, `src/learn/lessons.ts` |
-| AI chat screen (streaming replies, retry, stop), opened from a floating button | `src/app/(tabs)/chat.tsx`, `src/components/FloatingChatButton.tsx` |
-| Context ring that shows how much the AI still remembers | `src/components/ContextRing.tsx` |
 | Alerts inbox for monitor detections | `src/app/alerts.tsx` |
 | Protected-apps dashboard + allow-list editor | `src/app/apps/`, `src/app/protected-apps.tsx` |
 | Profile: avatar, nickname, join date, protection summary | `src/app/profile.tsx` |
 | System settings (theme, app lock, backup/restore, about, reset all data) | `src/app/settings.tsx` |
-| Detector settings (AI provider, API key, model, local model, detection prompt) | `src/app/chat-settings.tsx` |
+| Detector settings (status, hardware delegate, audio capture test) | `src/app/detector-settings.tsx` |
 | Offline storage (SQLite database on the phone) | `src/db/` |
-| Cloud AI: Google Gemini (free API key) | `src/ai/gemini.ts` |
-| Local AI: Gemma 4 E2B running on the phone, no internet | `src/ai/local.ts` |
 
 **Offline-first** means the app saves everything on the device. It works
-without internet; Gemini replies, public-link lookups and the initial
-local-model download need a connection. Image, video and voice attachments
-can be sent to the cloud provider; the local provider takes text, images
-and voice.
+without internet, except for opening a link you ask it to check.
 
 ---
 
@@ -51,7 +44,7 @@ and voice.
 | OS | Windows 10/11, macOS 12+, or Linux | Any of these, 64-bit |
 | RAM | 8 GB | 16 GB if you also use Android Studio (optional) |
 | Free disk | 5 GB | 25 GB+ if you also use Android Studio (optional) |
-| Internet | Needed for `npm install`, cloud builds and Gemini | Wi-Fi for the 2.6 GB local model download |
+| Internet | Needed for `npm install` and cloud builds | Stable Wi-Fi |
 
 ### Software
 
@@ -72,19 +65,13 @@ servers with **EAS Build** (section 6.2).
 
 - **A real Android phone with an ARM processor** (almost every phone is ARM).
 - Android **8.0 (API 26) or newer**.
-- For **local AI**: **6–8 GB RAM** is recommended and **about 3 GB free
-  storage** for the model. Compatibility is estimated from the phone’s total
-  physical RAM. Available RAM is displayed live, but operating-system or
-  native-engine allocation limits can still affect loading.
 - The phone and your computer on the **same Wi-Fi** while developing.
 
-> Android **emulators** on Windows/Intel PCs (x86_64) **cannot run local AI**.
-> They can still run the rest of the app and Gemini.
+> Test detection on a real phone. This project has not been checked on
+> emulators.
 
 ### Accounts
 
-- A **Google account** to make a free Gemini API key at
-  <https://aistudio.google.com/apikey>.
 - A free **Expo account** at <https://expo.dev/signup> (for cloud builds).
 - Optional: a GitHub account to save and share your project.
 
@@ -127,19 +114,19 @@ Everything below is installed **automatically by `npm install`** from
 | `react-native-safe-area-context` | ~5.7 | Keeps content away from the notch/status bar |
 | `react-native-reanimated` | 4.5 | Animations (floating tab bar, mascot scene) |
 | `react-native-worklets` | 0.10 | Shared worklet runtime required by Reanimated 4 |
-| `react-native-gesture-handler` | ~2.32 | Draggable floating chat button |
+| `react-native-gesture-handler` | ~2.32 | Touch gestures |
 | `@expo/vector-icons` | ^15.0 | Icons (Ionicons) |
-| `react-native-svg` | 15.15.4 | Draws the context ring and coverage rings |
+| `react-native-svg` | 15.15.4 | Draws the coverage rings |
 | `expo-blur` | ~57.0 | Blur behind the tab bar and popup dialogs |
 | `expo-font` | ~57.0 | Loads fonts/icons |
 | `expo-splash-screen` | ~57.0 | Splash screen while the app starts |
 | `expo-status-bar` | ~57.0 | Phone status bar style |
 | `expo-system-ui` | ~57.0 | Background colour behind the app |
-| `expo-linking` | ~57.0 | Opening links (e.g. the API key page) |
+| `expo-linking` | ~57.0 | Deep links into the app |
 | `expo-constants` | ~57.0 | Reads the app name/version for Settings > About |
 | `expo-asset` | ~57.0 | Bundles the mascot animation |
-| `expo-image-picker` | ~57.0 | Picks images/videos for scans and chat attachments |
-| `expo-audio` | ~57.0 | Records voice clips for scans and chat |
+| `expo-image-picker` | ~57.0 | Picks images/videos for scans |
+| `expo-audio` | ~57.0 | Records voice clips for scans |
 | `expo-local-authentication` | ~57.0 | Biometric / screen-lock app lock |
 | `@dicebear/core` + `@dicebear/micah` | ^9.4 | Offline avatar generation for the profile |
 
@@ -147,22 +134,19 @@ Everything below is installed **automatically by `npm install`** from
 
 | Package | Version | What it's for |
 | --- | --- | --- |
-| `expo-sqlite` | ~57.0 | Local database for chat, scans and detections; also stores settings (`kv-store`) |
-| `expo-secure-store` | ~57.0 | Encrypted storage for the Gemini API key |
-| `expo-file-system` | ~57.0 | Downloads and stores the local AI model file; manages scan/attachment media |
+| `expo-sqlite` | ~57.0 | Local database for scans and detections; also stores settings (`kv-store`) |
+| `expo-secure-store` | ~57.0 | Deletes the API key saved by versions that had a chat, on reset |
+| `expo-file-system` | ~57.0 | Manages scan media |
 | `expo-sharing` | ~57.0 | Shares/saves the backup file |
 | `expo-document-picker` | ~57.0 | Picks a backup file or audio file to restore/scan |
-| `@react-native-community/netinfo` | 12.0.1 | Detects online/offline |
-| `base64-js` | ^1.5 | Encodes small images for the Gemini REST API |
+| `base64-js` | ^1.5 | Decodes image frames for the detector |
 
 **AI**
 
 | Package | Version | What it's for |
 | --- | --- | --- |
-| `react-native-litert-lm` | ^0.7.0 | Runs Gemma 4 E2B on the phone (LiteRT-LM). Android only |
-| `react-native-nitro-modules` | ^0.37 | Native bridge that `react-native-litert-lm` needs |
+| `react-native-nitro-modules` | ^0.37 | Native bridge that `react-native-fast-tflite` needs |
 | `htmlparser2` | ^12.0 | Extracts text and preview media from public web links |
-| *(none for Gemini)* | | Gemini is called with plain `fetch` over HTTPS; no SDK |
 
 **Dev tools** (only used on your computer)
 
@@ -178,9 +162,8 @@ Everything below is installed **automatically by `npm install`** from
 | What | Size | When |
 | --- | --- | --- |
 | Android build tools | Nothing on your computer | EAS Build runs them on Expo's servers |
-| Gemma 4 E2B model (`gemma-4-E2B-it.litertlm`) | ~2.6 GB | When you tap **Download model** in the app |
 
-> Packages with native code (`react-native-litert-lm`, `expo-sqlite`,
+> Packages with native code (`react-native-fast-tflite`, `expo-sqlite`,
 > `react-native-svg`, etc.) are why **Expo Go doesn't work**. You build your
 > own version of the app once with EAS Build (a "development build"). Every
 > time you add a package with native code, build it again.
@@ -288,14 +271,12 @@ npx expo start --web
 Open <http://localhost:8081>. Changes reload automatically.
 
 In the browser:
-- Onboarding, Home, Scan, History, Learn, Settings and **Gemini** chat and
-  manual scans work.
-- **Local AI does not work** (it needs the phone's hardware). Detector settings
+- Onboarding, Home, Scan, History, Learn and Settings work.
+- **Detection does not work** (it needs the Android app). Detector settings
   shows a note instead.
 - **Protected-app monitoring, screen share, app lock and usage stats do not
   work** — they're native Android features. Home's monitor card opens an
   in-app preview instead.
-- The Gemini key is only kept for the current browser tab.
 
 ### 6.2 On your Android phone (with Expo, no Android Studio)
 
@@ -407,39 +388,10 @@ Skip this unless you want unlimited builds on your own PC.
 
 ---
 
-## 7. Set up the AI
+## 7. The detector
 
-### 7.1 Cloud AI (Gemini, free)
-
-1. Go to <https://aistudio.google.com/apikey> and create an API key.
-2. In the app: **Chat** > gear icon > **AI provider: Cloud AI (Gemini)**.
-3. Paste the key and save. The app picks the best model for your key
-   (**Auto**). You can choose another model from the dropdown.
-4. Chat. The free tier has rate limits; if you see "rate limit", wait a
-   minute and tap the failed message to retry.
-
-> **Keep your API key secret.** Don't put it in the code, screenshots,
-> GitHub, or group chats. The app stores it in the phone's secure storage.
-> If it leaks, delete it in AI Studio and make a new one.
-
-### 7.2 Local AI (Gemma 4 E2B, offline)
-
-1. **Chat** > gear icon > **AI provider: Local AI (Gemma 4 E2B)**.
-2. Tap **Download model** (~2.6 GB, **use Wi-Fi**). You can cancel and
-   resume.
-3. Tap **Load model**. Wait until it says it's loaded.
-4. Chat, now fully offline. **Unload** frees memory; **Delete** frees
-   storage.
-5. The app checks device hardware and uses total RAM for its compatibility
-   estimate. Select an available backend in Detector settings; CPU is the broadest
-   compatibility option, while GPU or NPU may accelerate supported operations.
-   A runtime allocation can still fail even when the total-RAM estimate passes.
-
-### 7.3 Context ring
-
-The ring at the top of the chat fills up as the conversation gets longer.
-When it's full, the AI starts forgetting the oldest messages. Tap it for
-details. Clear the chat in Detector settings to start fresh.
+The detection models are inside the app, so there is nothing to download or set
+up. See [LOCAL-AI.md](LOCAL-AI.md).
 
 ---
 
@@ -453,8 +405,7 @@ apps, and offers a shortcut to Android accessibility settings — skip those
 steps by simplifying `onboarding.tsx` if your project doesn't need them.
 
 To see onboarding again: **Settings > Reset all data** (at the bottom).
-This deletes everything (chat, scans, detections, settings, API key,
-local model).
+This deletes everything (scans, detections, settings).
 
 ### 8.2 Add a screen and a Home button
 
@@ -481,15 +432,11 @@ local model).
    `FloatingTabBar` renders them automatically. (Keep the center protection
    button in mind: it is inserted after the `scan` route.)
 
-### 8.3 Change how the AI behaves
+### 8.3 Change the detector
 
-- **Personality/instructions**: edit the system prompt in Detector settings and
-  press **Save**. The default is in `src/settings/storage.ts`
-  (`buildSystemPrompt()`).
-- **Use the AI in your own screen**: use `getProvider(settings)` from
-  `src/ai/index.ts`; see how `src/app/(tabs)/chat.tsx` calls `generate()`.
-- **Add another AI provider**: implement `ChatProvider` from
-  `src/ai/types.ts` and add it to `getProvider()`.
+- **Scam rules**: edit `src/assets/models/scam_rules.json`.
+- **Verdict logic**: see `src/detection/analyze.ts`.
+- **Use the detector in your own screen**: call `analyzeContent()`.
 
 ### 8.4 Save your own data offline
 
@@ -497,7 +444,7 @@ local model).
   `src/settings/storage.ts`, then read/update it with `useSettings()`.
 - Lists/records (notes, tasks): add a table as a **new migration** in
   `src/db/client.ts` (never edit old migrations), then write a repository
-  file like `src/db/messages.ts`.
+  file like `src/db/scans.ts`.
 
 ### 8.5 Add packages
 
@@ -518,11 +465,10 @@ app.json                 App name, package ID, icons, plugins
 src/app/                 Screens (file name = route)
   _layout.tsx            Startup: database, settings, onboarding gate, app lock
   onboarding.tsx         Intro slides + nickname/avatar + protection setup
-  (tabs)/index.tsx       Home (streak, activity chart, quick actions)
+  (tabs)/index.tsx       Home (activity chart, quick actions)
   (tabs)/scan.tsx        Scan: Live, Image, Video, Audio, Text
-  (tabs)/history.tsx     History timeline, streak, coverage rings
+  (tabs)/history.tsx     History timeline, coverage rings
   (tabs)/learn.tsx       Offline safety lessons
-  (tabs)/chat.tsx        Assistant chat (opened by the floating button)
   apps/                  Protection dashboard + per-app history
   protected-apps.tsx     Allow-list editor
   alerts.tsx             Detection inbox
@@ -530,25 +476,25 @@ src/app/                 Screens (file name = route)
   scans/[id].tsx         Manual scan report
   learn/[id].tsx         Lesson reader
   settings.tsx           System settings
-  chat-settings.tsx      Detector/AI settings
+  detector-settings.tsx  Detector settings
   profile.tsx            Avatar, nickname, summary
-src/ai/                  Gemini + local AI providers, device capabilities
-src/detection/           Verdict pipeline, quick chat, public links, headless task
-src/db/                  SQLite database (conversations, messages, scans, detections)
+src/ai/                  On-device detector, device capabilities
+src/detection/           Verdict pipeline, manual checks, public links, headless task
+src/db/                  SQLite database (scans, detections)
 src/monitor/             Bridge to the app-monitor native module
 src/attachments/         File/image/audio staging, region crops, clipboard
 src/backup/              Backup/restore to a JSON file
 src/settings/            Saved settings + useSettings()
 src/components/          Reusable UI pieces (FloatingTabBar, VerdictReport, ...)
-src/hooks/               useNetwork, useAiStatus
+src/hooks/               useDetectorStatus, useVoiceRecorder
 src/learn/               Lesson content
 src/security/            App lock (device authentication)
 src/theme.ts             Colours
 modules/                 Local Expo modules (app-monitor, local-ai-device)
 ```
 
-See the [documentation index](README.md) for the architecture, local model,
-cloud routing, and native hardware notes.
+See the [documentation index](README.md) for the architecture, detector
+and native hardware notes.
 
 ---
 
@@ -563,14 +509,11 @@ cloud routing, and native hardware notes.
 - [ ] Replaced icons/splash in `assets/images/` (optional but recommended)
 - [ ] Updated the root [README](../README.md) and `LICENSE`
 - [ ] App runs in the browser: `npx expo start --web`
-- [ ] Created a Gemini API key and tested a chat
 - [ ] (Android) Expo account created, `eas-cli` installed, `eas login` done
 - [ ] (Android) `eas init` run in your project folder
 - [ ] (Android) Development build installed on the phone
       (`eas build --profile development --platform android`)
 - [ ] (Android) `npx expo start` running and the phone app connects
-- [ ] (Local AI) Model downloaded and loaded on a real phone
-- [ ] Checked no API key is written anywhere in the code
 - [ ] First commit: `git add . && git commit -m "Start from Maalam"`
 
 ---
@@ -613,15 +556,8 @@ project.
 | *(Android Studio only)* `SDK location not found` | Set `ANDROID_HOME` (section 6.3) and open a new terminal. |
 | *(Android Studio only)* `adb devices` shows nothing | Use a data cable, enable USB debugging, accept the prompt on the phone. |
 | Port 8081 already in use | Close the other `expo start` terminal, or run `npx expo start --port 8082`. |
-| Chat controls are hidden by the keyboard | Update `softwareKeyboardLayoutMode` in `app.json`; the chat uses keyboard avoidance and keeps its composer in one row. Rebuild the Android development client after changing native config. |
 | App opens in Expo Go and crashes | Expo Go isn't supported. Use your development build (section 6.2). |
 | Blank screen / stale code in browser | Stop the server and run `npx expo start --web --clear`. |
-| "Invalid API key" | Re-paste the key in Detector settings; set model to **Auto**. |
-| "Rate limit reached" | Free-tier limit; wait a minute and retry. |
-| Local AI unavailable in browser | Expected. Local AI only works in the Android app. |
-| Local model won't load / app closes | Check the total-RAM compatibility status, confirm the model finished downloading and retry with **Auto** or **CPU**. A runtime memory allocation can still fail. |
-| Local AI on emulator fails | Emulators on x86 PCs aren't supported. Use a real phone. |
-| "Video scan requires Cloud AI" | The local model can't take video. Switch to Gemini or attach a screenshot instead. |
 | Monitor bubble doesn't appear | Enable Maalam in Android Settings > Accessibility, check the app is in the allow list (Protected apps), and that monitoring isn't paused. |
 | Screen share won't start | Pick a window or display in the Android consent prompt. A persistent notification with a Stop action means sharing is already running. |
 | App keeps asking to unlock | App lock is on; change the delay or turn it off in Settings > Security. |

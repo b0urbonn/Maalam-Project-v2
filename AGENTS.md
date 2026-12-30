@@ -1,6 +1,6 @@
 # AGENTS
 
-Android-only Expo (SDK 57) offline-first chatbot. No Expo Go — native
+Android-only Expo (SDK 57) offline-first deepfake and scam detector. No Expo Go — native
 modules require a development build.
 
 ## Verification commands

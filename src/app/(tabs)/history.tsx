@@ -9,7 +9,6 @@ import { TimelineList } from '@/components/history/TimelineList';
 import { listDetections, type Detection } from '@/db/detections';
 import { listScans, type Scan } from '@/db/scans';
 import {
-  calculateHistoryStreak,
   filterHistory,
   historyWeekStarts,
   localDayStart,
@@ -18,7 +17,6 @@ import {
   type HistoryDay,
   type HistoryFilter,
 } from '@/history/data';
-import { StreakDetailsModal } from '@/components/StreakDetailsModal';
 import { getDailyUsage, hasUsageAccess } from '@/monitor/native';
 import { useSettings } from '@/settings/SettingsContext';
 import { useTheme } from '@/theme';
@@ -44,7 +42,6 @@ export default function HistoryScreen() {
   const [available, setAvailable] = useState({ alerts: false, scans: false });
   const [error, setError] = useState('');
   const [usage, setUsage] = useState<{ key: string; values: number[] | null }>({ key: '', values: null });
-  const [streakModalOpen, setStreakModalOpen] = useState(false);
   const refreshRef = useRef<(() => Promise<void>) | null>(null);
   const packages = useMemo(() => settings.monitoredApps.map(app => app.packageName), [settings.monitoredApps]);
   const starts = useMemo(() => historyWeekStarts(today), [today]);
@@ -113,10 +110,6 @@ export default function HistoryScreen() {
     scans: scans.length,
     items: allItems,
   }), [starts, screenUsage, detections, scans, allItems]);
-  const streakInfo = useMemo(
-    () => calculateHistoryStreak(detections, scans, today),
-    [detections, scans, today]
-  );
   const items = filterHistory(allItems, filter);
   const [showAll, setShowAll] = useState(false);
   const recentItems = items.slice(0, RECENT_LIMIT);
@@ -136,16 +129,6 @@ export default function HistoryScreen() {
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={loading && loaded} onRefresh={refresh} tintColor={theme.tint} colors={[theme.tint]} />}>
       <View style={styles.headerRow}>
         <Text accessibilityRole="header" style={[typography.screenTitle, styles.title, { color: theme.text }]}>History</Text>
-        <SmoothPressable
-          accessibilityRole="button"
-          accessibilityLabel={`Safety streak: ${streakInfo.streak} day${streakInfo.streak === 1 ? '' : 's'}. Based on daily alerts and scans. Tap to view details.`}
-          onPress={() => setStreakModalOpen(true)}
-          style={[styles.streakBadge, { backgroundColor: theme.card, borderColor: streakInfo.streak > 0 ? 'rgba(255, 107, 0, 0.4)' : theme.border }]}
-        >
-          <Ionicons name={streakInfo.streak > 0 ? 'flame' : 'flame-outline'} size={16} color={streakInfo.streak > 0 ? '#FF6B00' : theme.textSecondary} />
-          <Text style={[styles.streakNumber, { color: streakInfo.streak > 0 ? theme.text : theme.textSecondary }]}>{streakInfo.streak}</Text>
-          <Text style={[styles.streakLabel, { color: theme.textSecondary }]}>{streakInfo.streak === 1 ? 'day streak' : 'days streak'}</Text>
-        </SmoothPressable>
       </View>
       <View accessibilityRole="toolbar" accessibilityLabel="Filter history" style={styles.filters}>
         {FILTERS.map(option => <SmoothPressable key={option.id} hitSlop={0} accessibilityLabel={`${option.label} filter`} accessibilityState={{ selected: filter === option.id }} onPress={() => { setFilter(option.id); setShowAll(false); }} style={[styles.chip, { backgroundColor: filter === option.id ? theme.buttonPrimary : theme.buttonSecondary }]}>
@@ -204,15 +187,6 @@ export default function HistoryScreen() {
         </SmoothPressable>
       )}
     </ScrollView>
-    <StreakDetailsModal
-      visible={streakModalOpen}
-      onClose={() => setStreakModalOpen(false)}
-      streak={streakInfo.streak}
-      todayAlerts={streakInfo.todayAlerts}
-      todayScans={streakInfo.todayScans}
-      activeToday={streakInfo.activeToday}
-      historyDays={streakInfo.historyDays}
-    />
   </View>;
 }
 
@@ -222,9 +196,6 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 24, flexGrow: 1 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, marginBottom: 16 },
   title: { marginBottom: 0 },
-  streakBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
-  streakNumber: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  streakLabel: { fontSize: 12, fontWeight: '600' },
   filters: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   chip: { minHeight: 40, paddingHorizontal: 16, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
   timelineHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 },
