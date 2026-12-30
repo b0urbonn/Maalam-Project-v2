@@ -13,6 +13,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
@@ -163,6 +164,50 @@ class AppMonitorModule : Module() {
       MaalamProjectionService.stop(context)
     }
 
+    Function("supportsAudioCaptureTest") { Build.VERSION.SDK_INT >= 29 }
+
+    // Resolves true once measuring starts, false when the user declines.
+    AsyncFunction("startAudioCaptureTest") { packageName: String, promise: Promise ->
+      if (Build.VERSION.SDK_INT < 29) {
+        promise.reject("AUDIO_TEST_UNSUPPORTED", "Audio capture needs Android 10 or later.", null)
+        return@AsyncFunction
+      }
+      if (!::screenCaptureLauncher.isInitialized) {
+        promise.reject("AUDIO_TEST_UNAVAILABLE", "The capture prompt is not ready.", null)
+        return@AsyncFunction
+      }
+      if (MaalamProjectionService.isRunning() || MaalamAudioTestService.runningPackage != null) {
+        promise.reject("AUDIO_TEST_BUSY", "Stop the current screen share or audio test first.", null)
+        return@AsyncFunction
+      }
+      screenCaptureLauncher.launch(AUDIO_TEST) { result ->
+        val data = result.data
+        if (result.resultCode != Activity.RESULT_OK || data == null) {
+          promise.resolve(false)
+          return@launch
+        }
+        runCatching {
+          MaalamAudioTestService.start(context, result.resultCode, data, packageName)
+        }.onSuccess {
+          promise.resolve(true)
+        }.onFailure { error ->
+          promise.reject("AUDIO_TEST_START_FAILED", error.message ?: "Could not start the audio test.", error)
+        }
+      }
+    }
+
+    Function("stopAudioCaptureTest") {
+      if (Build.VERSION.SDK_INT >= 29) MaalamAudioTestService.stop(context)
+    }
+
+    Function("getAudioCaptureTestState") {
+      if (Build.VERSION.SDK_INT < 29) mapOf("running" to null, "results" to "{}")
+      else mapOf(
+        "running" to MaalamAudioTestService.runningPackage,
+        "results" to MaalamAudioTestService.resultsJson(context)
+      )
+    }
+
     Function("setConfig") { config: Map<String, Any?> ->
       val prefs = context.getSharedPreferences(
         MaalamMonitorService.PREFS, Context.MODE_PRIVATE)
@@ -278,9 +323,14 @@ class AppMonitorModule : Module() {
   }
 
   private class ScreenCaptureContract : AppContextActivityResultContract<String, ActivityResult> {
-    override fun createIntent(context: Context, input: String) =
-      (context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager)
-        .createScreenCaptureIntent()
+    override fun createIntent(context: Context, input: String): Intent {
+      val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+      // Offer only the full display for audio tests: sharing one app could
+      // limit which audio is captured and confuse the result.
+      return if (input == AUDIO_TEST && Build.VERSION.SDK_INT >= 34) {
+        manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+      } else manager.createScreenCaptureIntent()
+    }
 
     override fun parseResult(input: String, resultCode: Int, intent: Intent?) =
       ActivityResult(resultCode, intent)
@@ -321,6 +371,7 @@ class AppMonitorModule : Module() {
   private fun hasUsageAccessSafely(): Boolean = runCatching { hasUsageAccess() }.getOrDefault(false)
 
   private companion object {
+    const val AUDIO_TEST = "audio-test"
     // UsageEvents.Event types as literals; several constants are API 28/29+.
     const val EVENT_RESUMED = 1
     const val EVENT_PAUSED = 2

@@ -3,6 +3,15 @@
 All notable changes to Maalam are documented here. Each release APK is
 attached to the matching GitHub Release.
 
+## [Unreleased]
+
+### Added
+- **Audio capture test** (Detector & AI settings): measures, per protected
+  app, whether Android lets Maalam capture its playback audio. Saves sound
+  levels only, never audio. Needs Android 10 or later.
+
+---
+
 ## [1.1.0] — 2026-12-04
 
 ### Added

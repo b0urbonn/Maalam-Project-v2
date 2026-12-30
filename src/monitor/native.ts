@@ -3,6 +3,7 @@
 // native monitor service.
 import { requireOptionalNativeModule } from 'expo';
 import * as FileSystem from 'expo-file-system/legacy';
+import { parseAudioTestResults, type AudioTestState } from './audioTest';
 
 export interface InstalledApp {
   packageName: string;
@@ -105,6 +106,10 @@ interface AppMonitorModule {
   getMonitorServiceStatus(): { enabled: boolean; connected: boolean; sharing: boolean };
   requestScreenShare(): Promise<boolean>;
   stopScreenShare(): void;
+  supportsAudioCaptureTest?: () => boolean;
+  startAudioCaptureTest?: (packageName: string) => Promise<boolean>;
+  stopAudioCaptureTest?: () => void;
+  getAudioCaptureTestState?: () => { running: string | null; results: string };
   supportsScreenshots(): boolean;
   openAccessibilitySettings(): void;
   setConfig(config: MonitorConfig): void;
@@ -181,6 +186,24 @@ export async function requestScreenShare(): Promise<boolean> {
 
 export function stopScreenShare(): void {
   native?.stopScreenShare();
+}
+
+export function supportsAudioCaptureTest(): boolean {
+  return native?.supportsAudioCaptureTest?.() ?? false;
+}
+
+/** Shows Android's capture prompt, then measures one app's sound for 30 s. */
+export async function startAudioCaptureTest(packageName: string): Promise<boolean> {
+  return native?.startAudioCaptureTest?.(packageName) ?? false;
+}
+
+export function stopAudioCaptureTest(): void {
+  native?.stopAudioCaptureTest?.();
+}
+
+export function getAudioCaptureTestState(): AudioTestState {
+  const state = native?.getAudioCaptureTestState?.();
+  return { running: state?.running ?? null, results: parseAudioTestResults(state?.results ?? '{}') };
 }
 
 /** Older APKs continue scanning until rebuilt with OpenCV support. */

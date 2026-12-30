@@ -95,6 +95,18 @@ export default function ChatSettingsScreen() {
     >
       <ScrollShieldSection theme={theme} />
 
+      <Section title="Audio capture test" theme={theme}>
+        <Text style={[styles.sectionNote, { color: theme.textSecondary }]}>
+          Check which protected apps let Maalam hear their videos.
+        </Text>
+        <Button
+          label="Open audio test"
+          icon="volume-high-outline"
+          variant="secondary"
+          onPress={() => router.push('/audio-test')}
+        />
+      </Section>
+
       <CloudChatbotSection theme={theme} />
 
       <Section title="Chatbot system prompt" theme={theme}>

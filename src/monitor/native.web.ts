@@ -1,6 +1,8 @@
 // Web stand-in for native.ts: protected-app monitoring is Android-only, so
 // this module serves demo data that lets the monitor UI be previewed in the
 // browser.
+import type { AudioTestState } from './audioTest';
+
 export interface InstalledApp {
   packageName: string;
   label: string;
@@ -138,6 +140,11 @@ export async function requestScreenShare(): Promise<boolean> {
 }
 
 export function stopScreenShare(): void {}
+
+export function supportsAudioCaptureTest(): boolean { return false; }
+export async function startAudioCaptureTest(_packageName: string): Promise<boolean> { return false; }
+export function stopAudioCaptureTest(): void {}
+export function getAudioCaptureTestState(): AudioTestState { return { running: null, results: {} }; }
 
 export async function cropDetectedRegions(_uri: string, _regions: DetectedRegion[]): Promise<(string | null)[]> { return []; }
 export async function annotateDetectedRegions(_uri: string, _regions: DetectedRegion[]): Promise<string | null> { return null; }

@@ -3,6 +3,8 @@
   <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+  <!-- Playback capture for the audio test; the mic permission also gates it. -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
   <!-- Special app access granted by the user in Settings > Usage access; used
        only to total time spent in the apps chosen for protection. -->
   <uses-permission
@@ -37,6 +39,10 @@
       android:exported="false" />
     <service
       android:name=".MaalamProjectionService"
+      android:exported="false"
+      android:foregroundServiceType="mediaProjection" />
+    <service
+      android:name=".MaalamAudioTestService"
       android:exported="false"
       android:foregroundServiceType="mediaProjection" />
   </application>
