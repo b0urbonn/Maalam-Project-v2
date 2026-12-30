@@ -15,6 +15,13 @@ attached to the matching GitHub Release.
   120 ms apart instead of single frames, and live frames are cropped to the
   video area before Stage 1, matching how the model was trained. Text
   recognition still reads the full frame. Not yet measured on a device.
+- Region crops and highlight boxes now use Android's own graphics classes.
+  Highlight boxes are cyan as intended; they were drawn almost black before.
+
+### Removed
+- **Monitor overlay preview**: it saved simulated detections into the real
+  detection history.
+- OpenCV (about 23 MB in the APK) and unused source files.
 
 ---
 

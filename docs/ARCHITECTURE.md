@@ -55,7 +55,7 @@ verdict parser:
   `deepfake | ai_generated | harmful | safe` and each finding may carry a
   normalized `region` (0–1 coordinates). Safe results are returned and
   persisted too. The media file is copied into `documentDirectory/scans/`,
-  image findings get OpenCV-cropped region images
+  image findings get cropped region images
   (`src/attachments/regionCrops.ts` → native `cropDetectedRegions`), and the
   row lands in the `scans` table (`src/db/scans.ts`) before the app navigates
   to `src/app/scans/[id].tsx`.
@@ -236,8 +236,6 @@ History coverage rings come from Android's Usage access permission —
 `hasUsageAccess`, `openUsageAccessSettings`, `getDailyUsage` — never from
 accessibility capture.
 
-`src/app/monitor-preview.tsx` is an in-app simulation of this overlay used
-for design iteration and as the web stand-in; keep it visually in sync with
-`MaalamMonitorService`. `src/app/protected-apps.tsx` edits the monitored
+`src/app/protected-apps.tsx` edits the monitored
 list, and `src/app/apps/index.tsx` is the protection dashboard (status,
 launcher grid, per-app alert stats).

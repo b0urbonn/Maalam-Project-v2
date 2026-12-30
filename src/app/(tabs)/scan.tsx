@@ -207,10 +207,7 @@ export default function ScanScreen() {
 
   const handleLaunchLiveScan = async (app: SelectedLiveTarget) => {
     if (Platform.OS === 'web') {
-      router.push({
-        pathname: '/monitor-preview',
-        params: { app: app.label, autoScan: 'true' },
-      } as Href);
+      showMessage('Android only', 'Live scanning works in the Android app.');
       return;
     }
 
@@ -256,10 +253,7 @@ export default function ScanScreen() {
 
   const startLiveScreenScan = async () => {
     if (Platform.OS === 'web') {
-      router.push({
-        pathname: '/monitor-preview',
-        params: { app: 'Live Video Call Stream', autoScan: 'true' },
-      } as Href);
+      showMessage('Android only', 'Live scanning works in the Android app.');
       return;
     }
 

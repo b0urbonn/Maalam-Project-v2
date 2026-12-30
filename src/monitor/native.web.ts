@@ -149,9 +149,3 @@ export function getAudioCaptureTestState(): AudioTestState { return { running: n
 export async function cropDetectedRegions(_uri: string, _regions: DetectedRegion[]): Promise<(string | null)[]> { return []; }
 export async function annotateDetectedRegions(_uri: string, _regions: DetectedRegion[]): Promise<string | null> { return null; }
 export async function detectContentCredentials(_uri: string): Promise<ContentCredentialsResult> { return {}; }
-
-export async function readClipboardText(): Promise<string> {
-  return navigator.clipboard.readText();
-}
-
-export async function captureScreenOnce(): Promise<string | null> { return null; }

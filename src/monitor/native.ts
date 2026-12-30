@@ -92,8 +92,6 @@ export interface ExtractedAudioSignals {
 }
 
 interface AppMonitorModule {
-  captureScreenOnce?: () => Promise<string | null>;
-  readClipboardText?: () => Promise<string>;
   cropDetectedRegions?: (uri: string, regions: DetectedRegion[]) => Promise<(string | null)[]>;
   annotateDetectedRegions?: (uri: string, regions: DetectedRegion[]) => Promise<string | null>;
   detectContentCredentials?: (uri: string) => Promise<ContentCredentialsResult>;
@@ -207,7 +205,7 @@ export function getAudioCaptureTestState(): AudioTestState {
   return { running: state?.running ?? null, results: parseAudioTestResults(state?.results ?? '{}') };
 }
 
-/** Older APKs continue scanning until rebuilt with OpenCV support. */
+/** Older APKs continue scanning until rebuilt with region crop support. */
 export async function cropDetectedRegions(uri: string, regions: DetectedRegion[]): Promise<(string | null)[]> {
   return native?.cropDetectedRegions?.(uri, regions) ?? [];
 }
@@ -223,16 +221,6 @@ export async function annotateDetectedRegions(uri: string, regions: DetectedRegi
  *  file is unavailable or carries no manifest. */
 export async function detectContentCredentials(uri: string): Promise<ContentCredentialsResult> {
   return native?.detectContentCredentials?.(uri) ?? {};
-}
-
-export async function readClipboardText(): Promise<string> {
-  if (!native?.readClipboardText) throw new Error('Touch and hold the message field, then choose Paste. The Paste button needs the updated APK.');
-  return native.readClipboardText();
-}
-
-export async function captureScreenOnce(): Promise<string | null> {
-  if (!native?.captureScreenOnce) throw new Error('This installed APK has no screen-capture button support. Install the updated APK, or attach a screenshot with Screenshot / image.');
-  return native.captureScreenOnce();
 }
 
 export async function extractImageSignals(uri: string, includeOcr = true): Promise<ExtractedImageSignals> {

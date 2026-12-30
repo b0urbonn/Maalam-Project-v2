@@ -532,7 +532,6 @@ src/app/                 Screens (file name = route)
   settings.tsx           System settings
   chat-settings.tsx      Detector/AI settings
   profile.tsx            Avatar, nickname, summary
-  monitor-preview.tsx    In-app preview of the overlay
 src/ai/                  Gemini + local AI providers, device capabilities
 src/detection/           Verdict pipeline, quick chat, public links, headless task
 src/db/                  SQLite database (conversations, messages, scans, detections)

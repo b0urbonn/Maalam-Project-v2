@@ -1926,7 +1926,7 @@ class MaalamMonitorService : AccessibilityService() {
           if (crop.parentFile == File(filesDir, "detection-crops").canonicalFile) {
             val bitmap = BitmapFactory.decodeFile(crop.path)
             if (bitmap != null) {
-              card.addView(text("Suspected region · OpenCV crop", 11.5f, color = dim).apply {
+              card.addView(text("Suspected region", 11.5f, color = dim).apply {
                 setPadding(0, dp(4), 0, dp(2))
               })
               card.addView(ImageView(this).apply {

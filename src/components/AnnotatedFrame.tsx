@@ -3,7 +3,7 @@ import { Image, type ImageStyle, type StyleProp } from 'react-native';
 import { annotateDetectedRegions, type MonitorFinding } from '@/monitor/native';
 
 /**
- * Shows the captured frame with OpenCV highlight boxes drawn around each
+ * Shows the captured frame with highlight boxes drawn around each
  * finding's region. Falls back to the plain image when no regions exist or
  * annotation is unavailable.
  */

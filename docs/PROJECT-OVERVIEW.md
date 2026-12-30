@@ -14,7 +14,7 @@ What it does:
 - **Verdict reports** — every scan ends with a verdict
   (`deepfake` / `ai_generated` / `harmful` / `safe`), a confidence score,
   a summary and per-finding chips (`src/components/VerdictReport.tsx`).
-  AI-localized image regions are cropped natively (OpenCV) and shown inline.
+  AI-localized image regions are cropped natively and shown inline.
   Results persist in SQLite and open at `src/app/scans/[id].tsx`.
 - **Protection monitoring** — pick apps to watch
   (`src/app/protected-apps.tsx`); a native accessibility service
@@ -167,7 +167,6 @@ src/app/apps/[packageName].tsx Per-app detection log + launcher
 src/app/alerts.tsx             Unread detections inbox (marks alertsSeenAt)
 src/app/protected-apps.tsx     Choose apps (searchable AppPicker allow list)
 src/app/profile.tsx            Avatar, nickname, join date, protection summary
-src/app/monitor-preview.tsx    In-app simulation of the monitor tools overlay
 src/app/settings.tsx           System settings: theme, app lock, backup/restore,
                                about, privacy/terms links, reset all data
 src/app/chat-settings.tsx      Detector settings: provider, API key, model,
@@ -184,14 +183,13 @@ src/monitor/native.ts          AppMonitor Expo-module bridge
 src/monitor/useMonitorSync.ts  Pushes monitor config to the native service
 src/monitor/useMonitorService.ts  Live enabled/connected/sharing status
 src/attachments/               Pickers, storage, size limits, region crops,
-                               temp linked media, screen capture, clipboard
+                               temp linked media
 src/db/client.ts               SQLite open + PRAGMA user_version migrations
 src/db/conversations.ts        Conversation row + clear-all
 src/db/messages.ts             Message repository (status: done|pending|error)
 src/db/scans.ts                Manual-scan rows + scan media cleanup
 src/db/detections.ts           Monitor detection rows + per-day/app stats
 src/history/data.ts            Timeline merge, streak calculation, day grouping
-src/history/sampleData.ts      Sample data for design previews
 src/learn/lessons.ts           Offline lesson content
 src/security/                  Device authentication (app lock)
 src/legal/content.ts           Privacy policy + terms text
@@ -289,7 +287,7 @@ Running a manual scan:
 1. The Scan tab stages one attachment per kind (or pasted text).
 2. `analyzeContent()` in `src/detection/analyze.ts` asks the selected
    provider for a strict-JSON verdict; the media file is copied into
-   `documentDirectory/scans/`, image findings get OpenCV region crops,
+   `documentDirectory/scans/`, image findings get region crops,
    and the result is inserted into `scans`.
 3. The result screen `src/app/scans/[id].tsx` shows the report; History
    lists it alongside detections. Safe results are kept too.

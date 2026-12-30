@@ -76,7 +76,7 @@ export function VerdictReport({
             />
           </View>
           {f.cropUri && <View style={{ gap: 4, marginVertical: 8 }}>
-            <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Suspected region · AI-localized, OpenCV crop</Text>
+            <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Suspected region · located by AI</Text>
             <Image source={{ uri: f.cropUri }} accessibilityLabel={`Suspected region: ${f.label}`} style={{ width: '100%', height: 180, borderRadius: 8, backgroundColor: '#101820' }} resizeMode="contain" />
           </View>}
           {!!f.description && (
